@@ -99,7 +99,7 @@ svg{width:22px;height:22px;display:block}
 .selbox{position:absolute;border:1.5px dashed #8a2d5a;background:rgba(138,45,90,.05);border-radius:3px;pointer-events:none}
 #mmbar,#selbar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:4px;background:var(--bar);border:1px solid var(--ln);border-radius:16px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.2);z-index:15}
 #mmbar,#selbar{flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 24px)}#mmbar button.on{background:var(--act);color:var(--ac)}#mmbar button,#selbar button{white-space:nowrap;height:44px;padding:0 14px;border-radius:11px;display:flex;align-items:center;gap:8px;font-weight:500}#selbar button:hover{background:var(--act)}
-#selbar span{align-self:center;padding:0 10px;color:var(--mut);font-size:14px}
+#selbar span{align-self:center;padding:0 10px;color:var(--mut);font-size:14px}#selbar .sbc{display:flex;align-items:center;gap:2px;padding:0 4px;border-left:1px solid var(--ln);border-right:1px solid var(--ln)}#selbar .sbc[hidden]{display:none}#selbar .sbc .sw{width:28px;height:28px;padding:0;margin:0 2px}
 #zl{min-width:52px;text-align:center;font-size:14px;font-variant-numeric:tabular-nums;flex:none}
 #pgn{font-size:14px;color:var(--mut);padding:0 8px;flex:none;font-variant-numeric:tabular-nums}
 #sc{flex:1;overflow:auto;touch-action:none;position:relative;overscroll-behavior:contain}
@@ -159,7 +159,7 @@ svg{width:22px;height:22px;display:block}
   <div id="sc"><div id="pages"></div></div>
   <div id="pop" hidden></div>
   <div id="mmbar" hidden><button data-n="kid" title="Tak toevoegen (Tab)">+ Tak</button><button data-n="sib" title="Tak op hetzelfde niveau (Enter)">+ Naast</button><button data-n="fold" id="mmfold">Inklappen</button><button data-n="lay" title="Hele mindmap netjes herschikken">Herschikken</button><button data-n="txt">Tekst</button><button data-n="bo" class="fz" title="Vet" style="font-family:Georgia,serif">B</button><button data-n="it" class="fz" title="Cursief" style="font-family:Georgia,serif;font-style:italic">I</button><button data-n="ul" class="fz" title="Onderstreept" style="font-family:Georgia,serif;text-decoration:underline">U</button><button data-n="fm" title="Tekst kleiner" class="fz">A−</button><button data-n="fp" title="Tekst groter" class="fz big">A+</button><button data-n="del">Verwijderen</button><button data-n="ok">Klaar</button></div>
-  <div id="selbar" hidden><span id="seln"></span><button data-s="fm" title="Tekst kleiner" class="fz">A−</button><button data-s="fp" title="Tekst groter" class="fz big">A+</button><button data-s="dup">Dupliceren</button><button data-s="del"><span class="si"></span>Verwijderen</button><button data-s="ok">Klaar</button></div>
+  <div id="selbar" hidden><span id="seln"></span><span class="sbc" id="sbc"></span><button data-s="fm" title="Tekst kleiner" class="fz">A−</button><button data-s="fp" title="Tekst groter" class="fz big">A+</button><button data-s="dup">Dupliceren</button><button data-s="del"><span class="si"></span>Verwijderen</button><button data-s="ok">Klaar</button></div>
   <div id="menu" hidden>
     <button data-m="pdf"><span class="mi"></span>Notitieboek als PDF</button>
     <button data-m="ren"><span class="mi"></span>Notitieboek hernoemen</button>
@@ -785,7 +785,7 @@ function showSel(){
  if(sel&&!sel.im)sel.im=[];if(sel&&!sel.n)sel.n=[];if(sel&&!sel.f)sel.f=[];
  if(!sel||(!sel.s.length&&!sel.t.length&&!sel.im.length&&!sel.n.length&&!sel.f.length)){sel=null;$('#selbar').hidden=true;return}
  const[x0,y0,x1,y1]=selBox(),d=document.createElement('div');d.className='selbox';Object.assign(d.style,{left:x0+'px',top:y0+'px',width:x1-x0+'px',height:y1-y0+'px',borderWidth:1.5/z+'px'});const hd=document.createElement('i');hd.style.width=hd.style.height=18/z+'px';d.append(hd);sel.p.ly.append(d);sel.box=[x0,y0,x1,y1];
- const n=sel.s.length+sel.t.length+sel.im.length+sel.n.length+sel.f.length;document.querySelectorAll('#selbar .fz').forEach(x=>x.hidden=!(sel.t.length||sel.n.length));$('#seln').textContent=n+' geselecteerd';$('#selbar').hidden=false;
+ const n=sel.s.length+sel.t.length+sel.im.length+sel.n.length+sel.f.length;document.querySelectorAll('#selbar .fz').forEach(x=>x.hidden=!(sel.t.length||sel.n.length));{const cs=sel.s.map(x=>x.c).concat(sel.t.map(x=>x.c),sel.f.map(x=>x.c),sel.n.map(x=>x.c)),one=cs.length&&cs.every(c=>c===cs[0])?cs[0]:null;$('#sbc').hidden=!cs.length;$('#sbc').innerHTML=set.pal.pen.map(c=>`<button class="sw${c===one?' on':''}" data-s="col" data-c="${c}" style="background:${c}" title="Kleur geven"></button>`).join('')+`<button class="sw cc" data-s="clr" title="Andere kleur"></button>`}$('#seln').textContent=n+' geselecteerd';$('#selbar').hidden=false;
 }
 function clearSel(){sel=null;showSel()}
 function selMove(dx,dy){if(sel.box){const[W,H]=DIM[sel.p.d.o];dx=Math.max(-sel.box[0]-6,Math.min(W+6-sel.box[2],dx));dy=Math.max(-sel.box[1]-6,Math.min(H+6-sel.box[3],dy))}for(const m of [...sel.im,...sel.n,...sel.f]){m.x+=dx;m.y+=dy}for(const s of sel.s)for(let i=0;i<s.p.length;i+=3){s.p[i]+=dx;s.p[i+1]+=dy}for(const t of sel.t){t.x+=dx;t.y+=dy;const el=sel.p.ly.querySelector(`.tb[data-id="${t.id}"]`);if(el){el.style.left=t.x+'px';el.style.top=t.y+'px'}}
@@ -802,7 +802,11 @@ $('#mmbar').addEventListener('click',e=>{const a=e.target.closest('[data-n]')?.d
  if(a==='fm'||a==='fp'){const b=snap(p.d);n.f=Math.max(10,Math.min(48,n.f+(a==='fp'?2:-2)));sizeNode(n);push(p.d.id,b);redraw(p);save();showMM();toast('Tekstgrootte '+n.f);return}
  if(a==='del'){const b=snap(p.d),g=mmGraph(p.d),root=rootOf(g,n),gone=n===root?new Set([n.id]):treeOf(g,n).seen;if(n!==root){for(const id of [...gone]){if(id!==n.id&&!treeOf(g,root).seen.has(id))gone.delete(id)}}p.d.n=p.d.n.filter(x=>!gone.has(x.id));p.d.e=(p.d.e||[]).filter(x=>!gone.has(x.a)&&!gone.has(x.b));push(p.d.id,b);redraw(p);save();selNode(null)}
  if(a==='ok')selNode(null)});
+function recolorSel(c){if(!sel)return;const p=sel.p,b=snap(p.d);for(const x of sel.s)x.c=c;for(const x of sel.t)x.c=c;for(const x of sel.f)x.c=c;for(const x of sel.n){x.c=c;for(const e of p.d.e||[])if(e.b===x.id)e.c=c}
+ addRecent('pen',c);push(p.d.id,b);texts(p);redraw(p);save();showSel()}
 $('#selbar').addEventListener('click',e=>{const a=e.target.closest('[data-s]')?.dataset.s;if(!a||!sel)return;const p=sel.p,b=snap(p.d);
+ if(a==='col')return recolorSel(e.target.closest('[data-c]').dataset.c);
+ if(a==='clr'){const cs=sel.s[0]?.c||sel.f[0]?.c||sel.t[0]?.c||'#1d1d1f';return bigPicker(cs,c=>recolorSel(c))}
  if(a==='fm'||a==='fp'){const k=a==='fp'?1.15:1/1.15;for(const t of sel.t)t.f=Math.max(8,Math.min(120,Math.round(t.f*k)));for(const n of sel.n){n.f=Math.max(10,Math.min(48,Math.round(n.f*k)));sizeNode(n)}push(p.d.id,b);texts(p);redraw(p);save();showSel();return}
  if(a==='del'){p.d.f=(p.d.f||[]).filter(f=>!sel.f.includes(f));const gone=new Set(sel.n.map(n=>n.id));p.d.n=(p.d.n||[]).filter(n=>!gone.has(n.id));p.d.e=(p.d.e||[]).filter(e=>!gone.has(e.a)&&!gone.has(e.b));p.d.s=p.d.s.filter(s=>!sel.s.includes(s));p.d.im=(p.d.im||[]).filter(m=>!sel.im.includes(m));p.d.t=p.d.t.filter(t=>!sel.t.includes(t));sel=null;push(p.d.id,b);texts(p);redraw(p);save();showSel()}
  if(a==='dup'){const ns=sel.s.map(s=>({...s,p:s.p.map((v,i)=>i%3===2?v:r1(v+20))})),nt=sel.t.map(t=>({...t,id:uid(),x:t.x+20,y:t.y+20})),ni=sel.im.map(m=>({...m,id:uid(),x:m.x+20,y:m.y+20}));p.d.s.push(...ns);p.d.t.push(...nt);(p.d.im=p.d.im||[]).push(...ni);const idm=new Map(sel.n.map(n=>[n.id,uid()])),nn=sel.n.map(n=>({...n,id:idm.get(n.id),x:n.x+20,y:n.y+20})),ne=(p.d.e||[]).filter(e=>idm.has(e.a)&&idm.has(e.b)).map(e=>({...e,id:uid(),a:idm.get(e.a),b:idm.get(e.b)}));(p.d.n=p.d.n||[]).push(...nn);const nf=sel.f.map(f=>({...f,id:uid(),x:f.x+20,y:f.y+20}));(p.d.f=p.d.f||[]).push(...nf);(p.d.e=p.d.e||[]).push(...ne);push(p.d.id,b);texts(p);redraw(p);save();sel={p,s:ns,t:nt,im:ni,n:nn,f:nf};showSel()}
@@ -994,6 +998,7 @@ $('#szs').addEventListener('input',e=>{if(e.target.id!=='rng')return;const k=set
 $('#szs').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const k=set.tool,i=+b.dataset.w;set[k].pi=i;set[k].w=set.pw[k][i];$('#rng').value=set[k].w;dot();saveSet();retint(hold);if(hold&&hold.ed.isConnected)hold.ed.focus();hold=null});
 $('#szs').addEventListener('change',e=>{if(e.target.id!=='rng')return;saveSet();if(hold&&hold.ed.isConnected)hold.ed.focus();hold=null});
 function retint(h){/* past kleur/grootte toe op het actieve tekstvak of de gekozen mindmapvorm */
+ if(set.tool==='shape'&&sel?.f?.length){const p=sel.p,b=snap(p.d);for(const f of sel.f){f.c=set.shape.c;f.lw=set.shape.w}if(snap(p.d)!==b)push(p.d.id,b);redraw(p);save();return}
  if(set.tool==='mm'&&mmSel){const{p,n}=mmSel,b=snap(p.d);n.c=set.mm.c;n.lw=set.mm.w;(p.d.e||[]).forEach(e=>{if(e.b===n.id)e.c=n.c});if(snap(p.d)!==b)push(p.d.id,b);redraw(p);save();return}
  if(set.tool!=='text')return;let x=h;if(!x){const ed=document.activeElement;if(!ed||!ed.classList.contains('ed')||!lastEd||lastEd.ed!==ed)return;x=lastEd}
  if(!x.ed.isConnected)return;x.t.c=set.text.c;x.t.f=Math.round(set.text.w);x.ed.style.color=x.t.c;x.ed.style.fontSize=x.t.f+'px';touch(x.p.d.id);save();
