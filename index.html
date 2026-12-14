@@ -815,7 +815,7 @@ function recolorSel(c){if(!sel)return;const p=sel.p,b=snap(p.d);for(const x of s
  addRecent('pen',c);push(p.d.id,b);texts(p);redraw(p);save();showSel()}
 $('#selbar').addEventListener('click',e=>{const a=e.target.closest('[data-s]')?.dataset.s;if(!a||!sel)return;const p=sel.p,b=snap(p.d);
  if(a==='col')return recolorSel(e.target.closest('[data-c]').dataset.c);
- if(a==='clr'){const cs=sel.s[0]?.c||sel.f[0]?.c||sel.t[0]?.c||'#1d1d1f';return bigPicker(cs,c=>recolorSel(c))}
+ if(a==='clr'){if(!$('#pop').hidden)return closePop();const cs=sel.s[0]?.c||sel.f[0]?.c||sel.t[0]?.c||'#1d1d1f';return colorPanel(e.target.closest('[data-s]'),null,c=>recolorSel(c),cs)}
  if(a==='fm'||a==='fp'){const k=a==='fp'?1.15:1/1.15;for(const t of sel.t)t.f=Math.max(8,Math.min(120,Math.round(t.f*k)));for(const n of sel.n){n.f=Math.max(10,Math.min(48,Math.round(n.f*k)));sizeNode(n)}push(p.d.id,b);texts(p);redraw(p);save();showSel();return}
  if(a==='del'){p.d.f=(p.d.f||[]).filter(f=>!sel.f.includes(f));const gone=new Set(sel.n.map(n=>n.id));p.d.n=(p.d.n||[]).filter(n=>!gone.has(n.id));p.d.e=(p.d.e||[]).filter(e=>!gone.has(e.a)&&!gone.has(e.b));p.d.s=p.d.s.filter(s=>!sel.s.includes(s));p.d.im=(p.d.im||[]).filter(m=>!sel.im.includes(m));p.d.t=p.d.t.filter(t=>!sel.t.includes(t));sel=null;push(p.d.id,b);texts(p);redraw(p);save();showSel()}
  if(a==='dup'){const ns=sel.s.map(s=>({...s,p:s.p.map((v,i)=>i%3===2?v:r1(v+20))})),nt=sel.t.map(t=>({...t,id:uid(),x:t.x+20,y:t.y+20})),ni=sel.im.map(m=>({...m,id:uid(),x:m.x+20,y:m.y+20}));p.d.s.push(...ns);p.d.t.push(...nt);(p.d.im=p.d.im||[]).push(...ni);const idm=new Map(sel.n.map(n=>[n.id,uid()])),nn=sel.n.map(n=>({...n,id:idm.get(n.id),x:n.x+20,y:n.y+20})),ne=(p.d.e||[]).filter(e=>idm.has(e.a)&&idm.has(e.b)).map(e=>({...e,id:uid(),a:idm.get(e.a),b:idm.get(e.b)}));(p.d.n=p.d.n||[]).push(...nn);const nf=sel.f.map(f=>({...f,id:uid(),x:f.x+20,y:f.y+20}));(p.d.f=p.d.f||[]).push(...nf);(p.d.e=p.d.e||[]).push(...ne);push(p.d.id,b);texts(p);redraw(p);save();sel={p,s:ns,t:nt,im:ni,n:nn,f:nf};showSel()}
@@ -981,9 +981,9 @@ function palPop(btn){const k=set.tool,cur=set.pal[k].join();
  openPop(btn,`<h4>Kleurpaletten</h4>`+palsOf(k).map(([n,c])=>`<button class="po pal${c.join()===cur?' on':''}" data-p="${n}"><span>${n}</span><i>${c.map(x=>`<b style="background:${x}"></b>`).join('')}</i></button>`).join('')+`<button class="po" data-own="1"><span>Eigen kleur kiezen…</span></button>`,null,
   b=>{if(b.dataset.own){closePop();let i=set.pal[k].indexOf(set[k].c);if(i<0)i=4;return editSlot(i)}
    const pl=palsOf(k).find(x=>x[0]===b.dataset.p);set.pal[k]=[...pl[1]];set[k].c=pl[1][0];saveSet();closePop();tools();retint()})}
-function openPop(anchor,html,init,pick){const p=$('#pop');p.innerHTML=html;p.hidden=false;const r=anchor.getBoundingClientRect();p.style.top=r.bottom+8+'px';p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-8,r.left))+'px';if(init)init(p);p.onclick=e=>{const b=e.target.closest('button.po');if(b)pick(b)}}
+function openPop(anchor,html,init,pick){const p=$('#pop');p.innerHTML=html;p.hidden=false;const r=anchor.getBoundingClientRect();p.style.top=(r.bottom+8+p.offsetHeight>innerHeight-8?Math.max(8,r.top-8-p.offsetHeight):r.bottom+8)+'px';p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-8,r.left))+'px';if(init)init(p);p.onclick=e=>{const b=e.target.closest('button.po');if(b)pick(b)}}
 function closePop(){$('#pop').hidden=true}
-document.addEventListener('pointerdown',e=>{if(!$('#pop').hidden&&!e.target.closest('#pop,[data-tool],#ce,#sws,#cpk'))closePop()});
+document.addEventListener('pointerdown',e=>{if(!$('#pop').hidden&&!e.target.closest('#pop,[data-tool],#ce,#sws,#cpk,#sbc'))closePop()});
 $('#ln').onclick=()=>{set.line=!set.line;if(set.line&&set.tool!=='pen'&&set.tool!=='hl')set.tool='pen';saveSet();tools();toast(set.line?'Rechte lijnen aan':'Rechte lijnen uit')};
 const cp=$('#cp');
 function editSlot(i){const k=set.tool;cp.dataset.i=i;cp.dataset.k=k;cp.value=set.pal[k][i];try{cp.showPicker?cp.showPicker():cp.click()}catch(e){cp.click()}}
@@ -1180,19 +1180,19 @@ function l2h(h,s,l){s/=100;l/=100;const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/3
 let cSlot=0;
 function pickColor(c){const k=set.tool;if(!set.pal[k])return;set.pal[k][cSlot]=c;set[k].c=c;addRecent(k,c);tools();retint();
  document.querySelectorAll('#pop .cpc').forEach(b=>b.classList.toggle('on',b.dataset.c===c))}
-function colorPanel(btn,slot){const k=set.tool;if(!set.pal[k])return;cSlot=slot??Math.max(0,set.pal[k].indexOf(set[k].c));
- const pages=[['Recent',recentOf(k)],...CPAGES[kindOf(k)]],cur=set[k].c;
- openPop(btn,`<div class="cpw"><div class="cpg">${pages.map(([n,cs],i)=>`<div class="cpp"><h4>${n}</h4><div class="cpr">${cs.length?cs.map(c=>`<button class="cpc${c===cur?' on':''}" data-c="${c}" style="background:${c}" title="${c}"></button>`).join(''):'<span class="cpe">Kleuren die je kiest, komen hier.</span>'}</div>${i?`<button class="cpu" data-use="${i}">Deze kleuren in de balk zetten</button>`:''}</div>`).join('')}</div>
+function colorPanel(btn,slot,onPick,curC){const k=onPick?'pen':set.tool;if(!onPick&&!set.pal[k])return;if(!onPick)cSlot=slot??Math.max(0,set.pal[k].indexOf(set[k].c));
+ const pages=[['Recent',recentOf(k)],...CPAGES[kindOf(k)]],cur=onPick?curC:set[k].c,pick=onPick?c=>{addRecent(k,c);onPick(c);document.querySelectorAll('#pop .cpc').forEach(b=>b.classList.toggle('on',b.dataset.c===c))}:pickColor;
+ openPop(btn,`<div class="cpw"><div class="cpg">${pages.map(([n,cs],i)=>`<div class="cpp"><h4>${n}</h4><div class="cpr">${cs.length?cs.map(c=>`<button class="cpc${c===cur?' on':''}" data-c="${c}" style="background:${c}" title="${c}"></button>`).join(''):'<span class="cpe">Kleuren die je kiest, komen hier.</span>'}</div>${i&&!onPick?`<button class="cpu" data-use="${i}">Deze kleuren in de balk zetten</button>`:''}</div>`).join('')}</div>
  <div class="cpd"><span>${pages.map((_,i)=>`<button data-pg="${i}" title="${pages[i][0]}"></button>`).join('')}</span><button class="cpm" data-more title="Meer kleuren: monsters en spectrum"></button></div></div>`,el=>{
   const g=el.querySelector('.cpg'),dots=[...el.querySelectorAll('[data-pg]')];
   const mark=()=>{const i=Math.round(g.scrollLeft/g.clientWidth);dots.forEach((d,j)=>d.classList.toggle('on',i===j))};
   let start=pages.findIndex((pg,i)=>i&&pg[1].includes(cur));if(start<0)start=recentOf(k).length?0:1;g.scrollLeft=start*g.clientWidth;mark();
   g.addEventListener('scroll',mark,{passive:true});
   el.querySelector('.cpw').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
-   if(t.dataset.c)return pickColor(t.dataset.c);
+   if(t.dataset.c)return pick(t.dataset.c);
    if(t.dataset.pg)return g.scrollTo({left:+t.dataset.pg*g.clientWidth,behavior:'smooth'});
    if(t.dataset.use){set.pal[k]=pages[+t.dataset.use][1].slice(0,5);set[k].c=set.pal[k][0];saveSet();tools();retint();toast('Balk aangepast');return}
-   if('more' in t.dataset){closePop();bigPicker(set[k].c,c=>pickColor(c))}})},()=>{})}
+   if('more' in t.dataset){closePop();bigPicker(cur||'#1d1d1f',c=>pick(c))}})},()=>{})}
 let pickMode=null;
 function bigPicker(start,done){const o=$('#cpk');let cur=start,[H,S,V]=r2v(...h2r(start)),tab='m';
  const HUES=[0,22,38,52,75,120,160,185,205,228,265,310],L=[97,92,86,79,71,63,55,47,40,33,26,20,13];
