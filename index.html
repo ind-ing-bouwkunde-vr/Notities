@@ -78,8 +78,6 @@ svg{width:22px;height:22px;display:block}
 .sw.on{box-shadow:0 0 0 2px var(--bar),0 0 0 4px var(--ac)}
 .cc{position:relative;overflow:hidden;background:conic-gradient(#e33,#fd3,#3c6,#39f,#c3c,#e33)}.cc input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
 #pp{height:40px;border-radius:10px;border:1px solid var(--ln);background:var(--bar);padding:0 6px;font-size:14px;flex:none;margin-left:6px;max-width:120px}
-#sy{width:10px;height:10px;border-radius:50%;flex:none;margin:0 6px;background:var(--mut)}#sy.ok{background:#1f8a4c}#sy.bezig{background:#c77a12}#sy.fout{background:#c8323b}
-.la #acc svg{width:20px;height:20px}
 #pop{max-height:70vh;overflow:auto;position:fixed;z-index:25;background:var(--bar);border:1px solid var(--ln);border-radius:16px;box-shadow:0 12px 34px rgba(0,0,0,.2);padding:8px;width:auto;min-width:280px}
 #pop h4{margin:4px 10px 8px;font-size:13px;color:var(--mut);font-weight:600}
 .po{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:4px 10px;border-radius:11px;text-align:left}.po:hover{background:var(--act)}.po.on{background:var(--act);color:var(--ac);font-weight:600}
@@ -153,7 +151,7 @@ svg{width:22px;height:22px;display:block}
     <span class="sep"></span>
     <button class="tbtn" id="ap" title="Staande pagina toevoegen"></button>
     <button class="tbtn" id="al" title="Liggende pagina toevoegen"></button>
-    <span id="pgn"></span><span id="sy" hidden></span>
+    <span id="pgn"></span>
     <button class="tbtn" id="mo" title="Meer"></button>
   </nav>
   <div id="sc"><div id="pages"></div></div>
@@ -268,12 +266,12 @@ const allMedia=()=>new Promise(res=>{try{const q=db.transaction('media').objectS
 const allBooks=()=>new Promise(res=>{if(!db)return res([...mem.values()]);try{const q=db.transaction('books').objectStore('books').getAll();q.onsuccess=async()=>{const M=new Map((await allMedia()).map(m=>[m.id,m.d]));M.forEach((_,k)=>storedMedia.add(k));
   for(const b of q.result){b.media=b.media||{};for(const d of b.pages||[])for(const m of d.im||[])if(!b.media[m.m]&&M.has(m.m))b.media[m.m]=M.get(m.m);mem.set(b.id,b)}res(q.result)};q.onerror=()=>res([])}catch(e){res([])}});
 const putLocal=b=>{mem.set(b.id,b);if(!db)return;try{const tx=db.transaction(['books','media'],'readwrite'),ms=tx.objectStore('media');for(const[k,v]of Object.entries(b.media||{}))if(!storedMedia.has(k)){ms.put({id:k,d:v});storedMedia.add(k)}const c={...b};delete c.media;tx.objectStore('books').put(c)}catch(e){}};
-const putBook=b=>{b.metaDirty=1;putLocal(b);schedulePush()};
+const putBook=b=>{putLocal(b)};
 let folders=[],curF=null;
 const getFolders=()=>new Promise(res=>{if(!db)return res(folders);try{const q=db.transaction('meta').objectStore('meta').get('folders');q.onsuccess=()=>{foldersUpd=q.result?.upd||0;foldersDirty=!!q.result?.dirty;res(q.result?.list||[])};q.onerror=()=>res([])}catch(e){res([])}});
 let foldersUpd=0,foldersDirty=false;
 const putFoldersLocal=()=>{if(!db)return;try{db.transaction('meta','readwrite').objectStore('meta').put({id:'folders',list:folders,upd:foldersUpd,dirty:foldersDirty})}catch(e){}};
-const putFolders=()=>{foldersUpd=Date.now();foldersDirty=true;putFoldersLocal();schedulePush()};
+const putFolders=()=>{foldersUpd=Date.now();putFoldersLocal()};
 const delBook=id=>{mem.delete(id);if(!db)return;try{db.transaction('books','readwrite').objectStore('books').delete(id)}catch(e){}};
 
 /* ---------- tekenen ---------- */
@@ -357,14 +355,14 @@ function lib(){
  if(curF&&!folders.some(f=>f.id===curF))curF=null;
  const F=folders.find(f=>f.id===curF),inF=b=>folders.some(f=>f.id===b.f)?b.f:null;
  const list=books.filter(b=>inF(b)===curF).sort((a,b)=>b.upd-a.upd);
- const acts=`<div class="la"><button class="btn ghost" id="acc"></button>${F?'':`<button class="btn ghost" id="nf">${I.fold}Nieuwe map</button>`}<label class="btn" for="pdfl">${I.up}PDF importeren</label></div>`;
+ const acts=`<div class="la">${F?'':`<button class="btn ghost" id="nf">${I.fold}Nieuwe map</button>`}<label class="btn" for="pdfl">${I.up}PDF importeren</label></div>`;
  $('#lhd').innerHTML=(F?`<div class="lt"><button class="up" id="upb">${I.back}Alle notities</button><h1></h1><p>${list.length} notitieboek${list.length===1?'':'en'} in deze map</p></div>`:`<div class="lt"><h1>Notities</h1><p>Schrijf met je pen of typ. Elke pagina leg je staand of liggend, net zoals je wil.</p></div>`)+acts;
- if(F)$('#lhd h1').textContent=F.name;accUI();
+ if(F)$('#lhd h1').textContent=F.name;
  const fc=F?'':folders.map(f=>{const n=books.filter(b=>b.f===f.id).length;return`<article class="card" data-fid="${esc(f.id)}"><div class="fth" style="--fc:${esc(f.c||'#8a2d5a')}">${I.fold}</div><div class="cm"><div><h3>${esc(f.name)}</h3><p>${n} notitieboek${n===1?'':'en'}</p></div><button class="ib" data-m="ren" title="Map hernoemen">${I.edit}</button><button class="ib" data-m="del" title="Map verwijderen">${I.trash}</button></div></article>`}).join('');
  $('#grid').innerHTML=(fc?`<h2 class="sub">Mappen</h2>${fc}<h2 class="sub">${F?'':'Notitieboeken zonder map'}</h2>`:'')+`<button class="card new" id="nb">${I.plus}Nieuw notitieboek</button>`+list.map(b=>`<article class="card" data-id="${esc(b.id)}"><div class="th"><canvas></canvas></div><div class="cm"><div><h3>${esc(b.name)}</h3><p>${b.pages.length} pagina${b.pages.length>1?"'s":''} · ${fmt(b.upd)}</p></div><button class="ib" data-m="pdf" title="Als PDF exporteren">${I.dl}</button><button class="ib" data-m="mv" title="Naar map verplaatsen">${I.fold}</button><button class="ib" data-m="ren" title="Hernoemen">${I.edit}</button><button class="ib" data-m="del" title="Verwijderen">${I.trash}</button></div></article>`).join('');
  $('#grid').querySelectorAll('.card[data-id]').forEach(el=>{const b=books.find(x=>x.id===el.dataset.id);const d=b.pages[0];if(!d)return;const[W,H]=DIM[d.o];const k=320/Math.max(W,H);const c=el.querySelector('canvas');c.width=W*k;c.height=H*k;const x=c.getContext('2d');x.scale(k,k);paint(x,d,W,H,true,b.media);c.style.width=(d.o==='p'?118:160)+'px'});
 }
-$('#lhd').addEventListener('click',e=>{if(e.target.closest('#acc'))account();if(e.target.closest('#upb')){curF=null;lib()}if(e.target.closest('#nf'))folderDlg()});
+$('#lhd').addEventListener('click',e=>{if(e.target.closest('#upb')){curF=null;lib()}if(e.target.closest('#nf'))folderDlg()});
 const FC=[['#8a2d5a','Bes'],['#1f4fd1','Blauw'],['#1f8a4c','Groen'],['#c77a12','Oker'],['#c8323b','Rood'],['#5b5f6b','Grijs']];
 async function folderDlg(f){const r=await dlg({title:f?'Map aanpassen':'Nieuwe map',ok:f?'Opslaan':'Maken',fields:[{id:'name',type:'text',label:'Naam',value:f?f.name:'Nieuwe map'},{id:'c',type:'select',label:'Kleur',value:f?.c||FC[folders.length%FC.length][0],opts:FC}]});
  if(!r||!r.name.trim())return;if(f){f.name=r.name.trim();f.c=r.c}else folders.push({id:uid(),name:r.name.trim(),c:r.c});putFolders();lib()}
@@ -381,7 +379,7 @@ $('#grid').addEventListener('click',async e=>{
  if(m==='ren')return rename(b,lib);
  if(m==='pdf')return pdf(b);
  if(m==='mv'){if(!folders.length)return toast('Maak eerst een map met de knop Nieuwe map');const r=await dlg({title:'Verplaatsen naar map',ok:'Verplaatsen',fields:[{id:'f',type:'select',label:'Map',value:b.f||'',opts:[['','Geen map (Alle notities)'],...folders.map(f=>[f.id,f.name])]}]});if(!r)return;if(r.f)b.f=r.f;else delete b.f;putBook(b);lib();toast('Verplaatst');return}
- if(m==='del'){const r=await dlg({title:'Notitieboek verwijderen?',text:`"${b.name}" en alle pagina's worden gewist. Dit kan niet ongedaan gemaakt worden.`,ok:'Verwijderen',danger:true});if(r){books=books.filter(x=>x!==b);delBook(b.id);remoteDelete(b.id);lib()}return}
+ if(m==='del'){const r=await dlg({title:'Notitieboek verwijderen?',text:`"${b.name}" en alle pagina's worden gewist. Dit kan niet ongedaan gemaakt worden.`,ok:'Verwijderen',danger:true});if(r){books=books.filter(x=>x!==b);delBook(b.id);lib()}return}
  open(b);
 });
 async function newBook(){
@@ -395,7 +393,7 @@ const dl=async(blob,name)=>{let cap=null;try{cap=dlCap?await dlCap:null}catch(e)
  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}catch(e){toast('Downloaden lukt hier niet')}};
 const fname=s=>s.replace(/[^\p{L}\p{N} _.-]/gu,'').trim()||'notities';
 $('#bk').onclick=()=>{flush();dl(new Blob([JSON.stringify({app:'notities',v:2,folders,books})],{type:'application/json'}),'notities-backup-'+new Date().toLocaleDateString('nl-BE').replace(/\//g,'-')+'.json')};
-$('#imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());const arr=Array.isArray(j)?j:j.books;if(Array.isArray(j.folders)){for(const f of j.folders)if(f&&f.id&&f.name&&!folders.some(x=>x.id===f.id))folders.push({id:String(f.id),name:String(f.name),c:/^#[0-9a-f]{6}$/i.test(f.c)?f.c:'#8a2d5a'});putFolders()}let n=0;for(const b of arr||[]){if(!b||!b.id||!Array.isArray(b.pages))continue;books=books.filter(x=>x.id!==b.id);delete b.syncUpd;delete b.dirty;books.push(b);putBook(b);n++}lib();toast(n+' notitieboek'+(n===1?'':'en')+' teruggezet')}catch(err){toast('Dat bestand kon niet gelezen worden')}};
+$('#imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());const arr=Array.isArray(j)?j:j.books;if(Array.isArray(j.folders)){for(const f of j.folders)if(f&&f.id&&f.name&&!folders.some(x=>x.id===f.id))folders.push({id:String(f.id),name:String(f.name),c:/^#[0-9a-f]{6}$/i.test(f.c)?f.c:'#8a2d5a'});putFolders()}let n=0;for(const b of arr||[]){if(!b||!b.id||!Array.isArray(b.pages))continue;books=books.filter(x=>x.id!==b.id);books.push(b);putBook(b);n++}lib();toast(n+' notitieboek'+(n===1?'':'en')+' teruggezet')}catch(err){toast('Dat bestand kon niet gelezen worden')}};
 
 /* ---------- editor ---------- */
 const sc=$('#sc'),pagesEl=$('#pages');
@@ -1107,88 +1105,9 @@ $('#pdfl').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
  try{const media={},pages=await pdfPages(f,media);const b={id:uid(),name:f.name.replace(/\.pdf$/i,'')||'PDF',upd:Date.now(),media,pages};if(curF)b.f=curF;books.push(b);putBook(b);open(b);toast(pages.length+" pagina's geïmporteerd")}
  catch(err){toast('Deze PDF kon niet geopend worden')}};
 
-/* ---------- account en synchronisatie (Firebase, zelfde project als Voilà) ---------- */
-const FBCFG={apiKey:"AIzaSyA24mpd0BwxDCCN2OCLhGefm_3_VkvlwK4",authDomain:"voila-8504c.firebaseapp.com",projectId:"voila-8504c",storageBucket:"voila-8504c.firebasestorage.app",messagingSenderId:"1022875715423",appId:"1:1022875715423:web:a97befd940729ce2b758ea"};
-const FBV='https://www.gstatic.com/firebasejs/10.12.2/';
-let FB=null,USER=null,unsub=null,syncSt='uit',pushT=0,pushing=false,lastSync=0;
-async function fbInit(){if(FB!==null)return FB;try{const[a,au,fs]=await Promise.all([import(FBV+'firebase-app.js'),import(FBV+'firebase-auth.js'),import(FBV+'firebase-firestore.js')]);
- const app=a.initializeApp(FBCFG);FB={au,fs,auth:au.getAuth(app),db:fs.getFirestore(app)};au.onAuthStateChanged(FB.auth,u=>{USER=u;onUser()});}catch(e){FB=false}accUI();return FB}
-const col=()=>FB.fs.collection(FB.db,'users',USER.uid,'notities');
-const dref=id=>FB.fs.doc(col(),id);
-function setSync(st){syncSt=st;if(st==='ok')lastSync=Date.now();accUI()}
-function accUI(){const b=$('#acc');if(b)b.innerHTML=`${I.cloud}${USER?esc(USER.email.split('@')[0]):'Aanmelden'}`;const y=$('#sy');if(y){y.hidden=!USER;y.className='sy '+syncSt;y.title={ok:'Gesynchroniseerd',bezig:'Synchroniseren…',fout:'Synchroniseren lukt niet',offline:'Offline: wordt later gesynchroniseerd',uit:''}[syncSt]||''}}
-function touch(pid){SN.delete(pid);if(!book)return;book.dirty=book.dirty||{};book.dirty[pid]=1;const g=book.pages.find(d=>d.id===pid);if(g)g.upd=Date.now()}
-function touchDiff(before){const old=new Map(JSON.parse(before).map(d=>[d.id,JSON.stringify(d)]));for(const d of book.pages){if(old.get(d.id)!==JSON.stringify(d))touch(d.id);old.delete(d.id)}for(const id of old.keys())touch(id)}
-function schedulePush(){if(!USER)return;clearTimeout(pushT);pushT=setTimeout(pushAll,2500)}
-let upSet=null;const upKey=()=>'nt-up-'+USER.uid;
-function uploaded(){if(!upSet){try{upSet=new Set(JSON.parse(localStorage.getItem(upKey())||'[]'))}catch(e){upSet=new Set()}}return upSet}
-const saveUp=()=>{try{localStorage.setItem(upKey(),JSON.stringify([...uploaded()]))}catch(e){}};
-function shrinkData(src){return new Promise(res=>{if(src.length<950000)return res(src);const im=new Image();im.onload=()=>{let k=1,out=src;for(let i=0;i<8&&out.length>=950000;i++){k*=.8;const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',.8)}res(out)};im.onerror=()=>res(null);im.src=src})}
-const CH=900000;
-const b64=buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
-const unb64=t=>{const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
-async function pack(str){if(!window.CompressionStream)return{z:0,d:str};try{const out=await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();return{z:1,d:b64(out)}}catch(e){return{z:0,d:str}}}
-async function unpack(z,d){if(!z)return d;return await new Response(new Blob([unb64(d)]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}
-async function pushPage(b,d){const fs=FB.fs,{z,d:data}=await pack(JSON.stringify(d)),n=Math.max(1,Math.ceil(data.length/CH)),key='p_'+b.id+'_'+d.id;
- for(let i=1;i<n;i++)await fs.setDoc(dref(key+'_'+i),{type:'part',b:b.id,d:data.slice(i*CH,(i+1)*CH)});
- await fs.setDoc(dref(key),{type:'page',b:b.id,upd:d.upd,z,n,d:data.slice(0,CH)});
- b.pn=b.pn||{};for(let i=n;i<(b.pn[d.id]||1);i++)await fs.deleteDoc(dref(key+'_'+i)).catch(()=>{});b.pn[d.id]=n}
-async function pullPage(id,pid){const fs=FB.fs,key='p_'+id+'_'+pid,s=await fs.getDoc(dref(key));if(!s.exists())return null;const r=s.data();let data=r.d;
- for(let i=1;i<(r.n||1);i++){const q=await fs.getDoc(dref(key+'_'+i));if(!q.exists())throw new Error('deel ontbreekt');data+=q.data().d}
- return JSON.parse(await unpack(r.z,data))}
-async function pushBook(b){const fs=FB.fs,full=b.syncUpd==null,dirty={...(b.dirty||{})};b.dirty={};const up=uploaded();
- try{for(const d of b.pages){if(!full&&!dirty[d.id])continue;d.upd=d.upd||b.upd||Date.now();
-   for(const m of d.im||[]){if(up.has(m.m)||!b.media?.[m.m])continue;const data=await shrinkData(b.media[m.m]);if(data){await fs.setDoc(dref('m_'+m.m),{type:'media',d:data});up.add(m.m);saveUp()}}
-   await pushPage(b,d)}
-  for(const id of Object.keys(dirty))if(!b.pages.some(d=>d.id===id)){for(let i=0;i<(b.pn?.[id]||1);i++)await fs.deleteDoc(dref('p_'+b.id+'_'+id+(i?'_'+i:''))).catch(()=>{});if(b.pn)delete b.pn[id]}
-  b.syncUpd=b.upd;b.metaDirty=0;
-  await fs.setDoc(dref('b_'+b.id),{type:'book',name:b.name,f:b.f||null,upd:b.upd,ord:b.pages.map(d=>d.id),pu:Object.fromEntries(b.pages.map(d=>[d.id,d.upd||0]))});
-  putLocal(b)}catch(e){b.dirty={...dirty,...(b.dirty||{})};b.metaDirty=1;putLocal(b);throw e}}
-async function pushAll(){if(!USER||pushing)return;if(!navigator.onLine){setSync('offline');return}pushing=true;setSync('bezig');
- try{for(const b of books)if(!b.smp&&(b.metaDirty||b.syncUpd==null||Object.keys(b.dirty||{}).length))await pushBook(b);
-  if(foldersDirty){await FB.fs.setDoc(dref('folders'),{type:'folders',list:folders,upd:foldersUpd});foldersDirty=false;putFoldersLocal()}
-  setSync('ok')}catch(e){setSync(navigator.onLine?'fout':'offline')}pushing=false}
-async function remoteDelete(id){if(!USER)return;try{await FB.fs.setDoc(dref('b_'+id),{type:'book',del:true,upd:Date.now()});const q=await FB.fs.getDocs(FB.fs.query(col(),FB.fs.where('b','==',id)));for(const d of q.docs)await FB.fs.deleteDoc(d.ref)}catch(e){}}
-async function pullBook(id,r){const fs=FB.fs;let b=books.find(x=>x.id===id);const isNew=!b;
- if(isNew)b={id,name:r.name,upd:r.upd,pages:[],media:{},syncUpd:null};
- const loc=new Map(b.pages.map(d=>[d.id,d])),dirty=b.dirty||{},pages=[];
- for(const pid of r.ord||[]){const l=loc.get(pid),ru=r.pu?.[pid]||0;
-  if(l&&(dirty[pid]||(l.upd||0)>=ru)){pages.push(l);continue}
-  let pg=null;try{pg=await pullPage(id,pid)}catch(e){pg=null}if(pg)pages.push(pg);else if(l)pages.push(l)}
- for(const d of b.pages)if(dirty[d.id]&&!pages.includes(d)&&!(r.ord||[]).includes(d.id))pages.push(d);
- b.media=b.media||{};for(const d of pages)for(const m of d.im||[])if(!b.media[m.m]){const s=await fs.getDoc(dref('m_'+m.m));if(s.exists()){b.media[m.m]=s.data().d;uploaded().add(m.m)}}saveUp();
- if(!(b.metaDirty&&b.upd>r.upd)){b.name=r.name;if(r.f)b.f=r.f;else delete b.f}
- if(!pages.length)return;b.pages=pages;b.upd=Math.max(b.upd||0,r.upd);b.syncUpd=r.upd;if(isNew)books.push(b);putLocal(b);return b}
-let pullQ=Promise.resolve();
-function onRemote(snap){pullQ=pullQ.then(async()=>{let changed=false;
- for(const ch of snap.docChanges()){const r=ch.doc.data(),id=ch.doc.id;if(ch.type==='removed')continue;
-  if(id==='folders'){if((r.upd||0)>foldersUpd&&!foldersDirty){folders=r.list||[];foldersUpd=r.upd;putFoldersLocal();changed=true}continue}
-  if(r.type!=='book')continue;const bid=id.slice(2),b=books.find(x=>x.id===bid);
-  if(r.del){if(b){books=books.filter(x=>x!==b);delBook(bid);changed=true;if(book===b){book=null;lib();toast('Dit notitieboek werd op een ander toestel verwijderd')}}continue}
-  if(b&&b.syncUpd!=null&&r.upd<=b.syncUpd)continue;
-  if(book&&book.id===bid&&(act||document.activeElement?.closest?.('.ed,.mme'))){setTimeout(()=>onRemote({docChanges:()=>[ch]}),3000);continue}
-  try{const nb=await pullBook(bid,r);if(nb){changed=true;if(book&&book.id===bid){const top=sc.scrollTop;undo=[];redo=[];ub();build();sc.scrollTop=top}}}catch(e){setSync('fout')}}
- const remote=snap.docChanges().some(c=>c.doc.data().type==='book'&&!c.doc.data().del);
- if(remote){for(const b of books.filter(x=>x.smp&&book!==x)){books=books.filter(x=>x!==b);delBook(b.id);changed=true}}
- if(changed&&!book)lib();setSync('ok');schedulePush()})}
-function onUser(){if(unsub){unsub();unsub=null}upSet=null;
- if(!USER){setSync('uit');return}
- setSync('bezig');unsub=FB.fs.onSnapshot(FB.fs.query(col(),FB.fs.where('type','in',['book','folders'])),onRemote,e=>{setSync('fout');if(String(e.code).includes('permission'))toast('Synchroniseren geweigerd: de Firebase-regels moeten nog aangepast worden')});
- schedulePush()}
-window.addEventListener('online',()=>schedulePush());
-const AUTHERR={'auth/invalid-credential':'E-mailadres of wachtwoord klopt niet.','auth/wrong-password':'E-mailadres of wachtwoord klopt niet.','auth/user-not-found':'Er is geen account met dat e-mailadres.','auth/email-already-in-use':'Er bestaat al een account met dat e-mailadres. Kies Aanmelden.','auth/weak-password':'Kies een wachtwoord van minstens 6 tekens.','auth/invalid-email':'Dat e-mailadres klopt niet.','auth/network-request-failed':'Geen internetverbinding.','auth/too-many-requests':'Te veel pogingen. Probeer het straks opnieuw.'};
-async function account(){
- if(FB===null)await fbInit();
- if(!FB)return dlg({title:'Aanmelden',text:'Aanmelden en synchroniseren werkt in de app op ind-ing-bouwkunde-vr.github.io/notities, niet in deze voorbeeldversie.',ok:'OK'});
- if(USER){const r=await dlg({title:'Je account',text:`Aangemeld als ${USER.email}. Je notities worden gesynchroniseerd met al je toestellen waarop je met dit account bent aangemeld${lastSync?` (laatst: ${new Date(lastSync).toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'})})`:''}.`,ok:'Afmelden',danger:true});
-  if(r){await pushAll();await FB.au.signOut(FB.auth);toast('Afgemeld. Je notities blijven op dit toestel staan.')}return}
- let mode='in',err='';
- for(;;){const r=await dlg({title:mode==='in'?'Aanmelden':'Nieuw account',text:(err?err+' ':'')+'Gebruik hetzelfde account als in Voilà. Je notities komen dan op al je toestellen.',ok:mode==='in'?'Aanmelden':'Account maken',fields:[{id:'mode',type:'seg',label:'',value:mode,opts:[['in','Aanmelden'],['new','Nieuw account']]},{id:'email',type:'email',label:'E-mailadres',value:''},{id:'pw',type:'password',label:'Wachtwoord',value:''}]});
-  if(!r)return;mode=r.mode;if(!r.email||!r.pw){err='Vul je e-mailadres en wachtwoord in.';continue}
-  try{if(mode==='in')await FB.au.signInWithEmailAndPassword(FB.auth,r.email.trim(),r.pw);else await FB.au.createUserWithEmailAndPassword(FB.auth,r.email.trim(),r.pw);toast('Aangemeld. Je notities worden gesynchroniseerd.');return}
-  catch(e){err=AUTHERR[e.code]||'Aanmelden lukte niet.'}}
-}
-
+/* wijzigingen per pagina bijhouden (voor ongedaan maken) */
+function touch(pid){SN.delete(pid);if(!book)return;const g=book.pages.find(d=>d.id===pid);if(g)g.upd=Date.now()}
+function touchDiff(before){const old=new Map(JSON.parse(before).map(d=>[d.id,JSON.stringify(d)]));for(const d of book.pages){if(old.get(d.id)!==JSON.stringify(d))touch(d.id);old.delete(d.id)}}
 /* ---------- kleuren kiezen: swipebare paletten + groot kleurvenster ---------- */
 const CPAGES={
  donker:[['Basis',['#1d1d1f','#5b5f6b','#d12c2c','#e8731a','#e0a800','#1f8a4c','#1a9aa0','#1f4fd1','#6a3fc8','#c2337a']],
@@ -1281,7 +1200,6 @@ function dlg({title,text='',fields=[],ok='OK',danger=false}){return new Promise(
 let tt=0;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)}
 
 /* ---------- start ---------- */
-fbInit();
 try{if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 (async()=>{await openDB();books=await allBooks();folders=await getFolders();if(!books.length){const b=sample();books=[b];putBook(b)}
  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
