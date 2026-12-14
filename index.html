@@ -484,6 +484,9 @@ function insPage(after,o){const s=JSON.stringify(book.pages);book.pages.splice(a
 const touches=new Map();let act=null,pinch=null,vel={x:0,y:0},lastMove=0,inert=0;
 const loc=(e,pg)=>{const r=pg.getBoundingClientRect();return[(e.clientX-r.left)/z,(e.clientY-r.top)/z]};
 const pageOf=pg=>P.find(p=>p.pg===pg);
+function simplify(s){const p=s.p,n=p.length/3;if(s.sh||n<5)return;const keep=new Uint8Array(n);keep[0]=keep[n-1]=1;const eps=Math.max(.08,Math.min(.25,s.w*.06)),stack=[[0,n-1]];
+ while(stack.length){const[a,b]=stack.pop();let m=0,id=-1;for(let i=a+1;i<b;i++){let d=sd(p[i*3],p[i*3+1],p[a*3],p[a*3+1],p[b*3],p[b*3+1]);const dp=Math.abs(p[i*3+2]-(p[a*3+2]+(p[b*3+2]-p[a*3+2])*(i-a)/(b-a)));if(dp>.12)d=Math.max(d,eps*1.01);if(d>m){m=d;id=i}}if(m>eps&&id>0){keep[id]=1;stack.push([a,id],[id,b])}}
+ const o=[];for(let i=0;i<n;i++)if(keep[i])o.push(p[i*3],p[i*3+1],p[i*3+2]);s.p=o}
 function addPt(s,x,y,e){const pr=e.pointerType==='pen'?(e.pressure||.5):.5,p=s.p,n=p.length;if(n&&Math.hypot(x-p[n-3],y-p[n-2])<Math.min(.5,.8/z))return;p.push(r1(x),r1(y),Math.round(pr*100)/100)}
 function startLive(p){render(p);const c=document.createElement('canvas');p.pg.insertBefore(c,p.ly);p.lv=c;p.lx=c.getContext('2d');
  if(p.hc&&p.hg&&p.hc.style.display!=='none')geo(c,p.lx,p.hg,p.hg.s);else{c.width=p.cv.width;c.height=p.cv.height;p.lx.setTransform(p.s,0,0,p.s,0,0)}}
@@ -930,7 +933,7 @@ const up=e=>{
   const t=nodeAt(p,a.x,a.y),b=snap(p.d);if(t&&t!==n){link(p,n,t,null,true);push(p.d.id,b);redraw(p);save();showMM();return}
   if(!t){const c=newNode(p,a.x,a.y),main=styleChild(p,n,c);c.x=r1(a.x-c.w/2);c.y=r1(a.y-c.h/2);clampNode(c,p.d);link(p,n,c,c.c);lastEdgeW(p,c,main);push(p.d.id,b);redraw(p);save();selNode(p,c);editNode(p,c)}return}
  if(a.k==='tap'){if(e.type==='pointerup'&&Math.hypot(e.clientX-a.x,e.clientY-a.y)<10){const p=pageOf(a.pg),[x,y]=loc(e,a.pg);newText(p,x,y)}return}
- if(a.k==='draw'){if(a.st.p.length){if(a.st.sh&&a.st.p.length===3)delete a.st.sh;a.p.d.s.push(a.st);if(a.p.ctx)drawStroke(a.p.ctx,a.st);if(a.p.hx)drawStroke(a.p.hx,a.st);push(a.p.d.id,a.b);save()}endLive(a.p)}
+ if(a.k==='draw'){if(a.st.p.length){if(a.st.sh&&a.st.p.length===3)delete a.st.sh;simplify(a.st);a.p.d.s.push(a.st);if(a.p.ctx)drawStroke(a.p.ctx,a.st);if(a.p.hx)drawStroke(a.p.hx,a.st);push(a.p.d.id,a.b);save()}endLive(a.p)}
  if(a.k==='er'){if(a.ch){redraw(a.p);push(a.p.d.id,a.b);save()}if(e.pointerType==='touch'||set.tool!=='er'||e.type==='pointercancel')hideEcur()}
  if((a.k==='mv'&&a.moved)||(a.k==='rs'&&a.f)){for(const s of sel.s){BB.delete(s);s.p=s.p.map((v,i)=>i%3===2?v:r1(v));s.w=Math.round(s.w*100)/100}for(const t of sel.t){t.x=r1(t.x);t.y=r1(t.y)}for(const m of [...sel.im,...sel.n,...sel.f]){m.x=r1(m.x);m.y=r1(m.y);m.w=r1(m.w);m.h=r1(m.h)}push(a.p.d.id,a.b);texts(a.p);redraw(a.p);save();showSel()}
  if(a.k==='lasso'){endLive(a.p);const poly=a.pts;if(poly.length<3)return;const d=a.p.d;
@@ -1121,12 +1124,23 @@ let upSet=null;const upKey=()=>'nt-up-'+USER.uid;
 function uploaded(){if(!upSet){try{upSet=new Set(JSON.parse(localStorage.getItem(upKey())||'[]'))}catch(e){upSet=new Set()}}return upSet}
 const saveUp=()=>{try{localStorage.setItem(upKey(),JSON.stringify([...uploaded()]))}catch(e){}};
 function shrinkData(src){return new Promise(res=>{if(src.length<950000)return res(src);const im=new Image();im.onload=()=>{let k=1,out=src;for(let i=0;i<8&&out.length>=950000;i++){k*=.8;const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',.8)}res(out)};im.onerror=()=>res(null);im.src=src})}
+const CH=900000;
+const b64=buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+const unb64=t=>{const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
+async function pack(str){if(!window.CompressionStream)return{z:0,d:str};try{const out=await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();return{z:1,d:b64(out)}}catch(e){return{z:0,d:str}}}
+async function unpack(z,d){if(!z)return d;return await new Response(new Blob([unb64(d)]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}
+async function pushPage(b,d){const fs=FB.fs,{z,d:data}=await pack(JSON.stringify(d)),n=Math.max(1,Math.ceil(data.length/CH)),key='p_'+b.id+'_'+d.id;
+ for(let i=1;i<n;i++)await fs.setDoc(dref(key+'_'+i),{type:'part',b:b.id,d:data.slice(i*CH,(i+1)*CH)});
+ await fs.setDoc(dref(key),{type:'page',b:b.id,upd:d.upd,z,n,d:data.slice(0,CH)});
+ b.pn=b.pn||{};for(let i=n;i<(b.pn[d.id]||1);i++)await fs.deleteDoc(dref(key+'_'+i)).catch(()=>{});b.pn[d.id]=n}
+async function pullPage(id,pid){const fs=FB.fs,key='p_'+id+'_'+pid,s=await fs.getDoc(dref(key));if(!s.exists())return null;const r=s.data();let data=r.d;
+ for(let i=1;i<(r.n||1);i++){const q=await fs.getDoc(dref(key+'_'+i));if(!q.exists())throw new Error('deel ontbreekt');data+=q.data().d}
+ return JSON.parse(await unpack(r.z,data))}
 async function pushBook(b){const fs=FB.fs,full=b.syncUpd==null,dirty={...(b.dirty||{})};b.dirty={};const up=uploaded();
- try{for(const d of b.pages){if(!full&&!dirty[d.id])continue;d.upd=d.upd||b.upd||Date.now();const js=JSON.stringify(d);
-   if(js.length>1000000){toast('Pagina te groot om te synchroniseren');continue}
+ try{for(const d of b.pages){if(!full&&!dirty[d.id])continue;d.upd=d.upd||b.upd||Date.now();
    for(const m of d.im||[]){if(up.has(m.m)||!b.media?.[m.m])continue;const data=await shrinkData(b.media[m.m]);if(data){await fs.setDoc(dref('m_'+m.m),{type:'media',d:data});up.add(m.m);saveUp()}}
-   await fs.setDoc(dref('p_'+b.id+'_'+d.id),{type:'page',b:b.id,upd:d.upd,d:js})}
-  for(const id of Object.keys(dirty))if(!b.pages.some(d=>d.id===id))await fs.deleteDoc(dref('p_'+b.id+'_'+id)).catch(()=>{});
+   await pushPage(b,d)}
+  for(const id of Object.keys(dirty))if(!b.pages.some(d=>d.id===id)){for(let i=0;i<(b.pn?.[id]||1);i++)await fs.deleteDoc(dref('p_'+b.id+'_'+id+(i?'_'+i:''))).catch(()=>{});if(b.pn)delete b.pn[id]}
   b.syncUpd=b.upd;b.metaDirty=0;
   await fs.setDoc(dref('b_'+b.id),{type:'book',name:b.name,f:b.f||null,upd:b.upd,ord:b.pages.map(d=>d.id),pu:Object.fromEntries(b.pages.map(d=>[d.id,d.upd||0]))});
   putLocal(b)}catch(e){b.dirty={...dirty,...(b.dirty||{})};b.metaDirty=1;putLocal(b);throw e}}
@@ -1140,7 +1154,7 @@ async function pullBook(id,r){const fs=FB.fs;let b=books.find(x=>x.id===id);cons
  const loc=new Map(b.pages.map(d=>[d.id,d])),dirty=b.dirty||{},pages=[];
  for(const pid of r.ord||[]){const l=loc.get(pid),ru=r.pu?.[pid]||0;
   if(l&&(dirty[pid]||(l.upd||0)>=ru)){pages.push(l);continue}
-  const s=await fs.getDoc(dref('p_'+id+'_'+pid));if(s.exists()){try{pages.push(JSON.parse(s.data().d))}catch(e){if(l)pages.push(l)}}else if(l)pages.push(l)}
+  let pg=null;try{pg=await pullPage(id,pid)}catch(e){pg=null}if(pg)pages.push(pg);else if(l)pages.push(l)}
  for(const d of b.pages)if(dirty[d.id]&&!pages.includes(d)&&!(r.ord||[]).includes(d.id))pages.push(d);
  b.media=b.media||{};for(const d of pages)for(const m of d.im||[])if(!b.media[m.m]){const s=await fs.getDoc(dref('m_'+m.m));if(s.exists()){b.media[m.m]=s.data().d;uploaded().add(m.m)}}saveUp();
  if(!(b.metaDirty&&b.upd>r.upd)){b.name=r.name;if(r.f)b.f=r.f;else delete b.f}
