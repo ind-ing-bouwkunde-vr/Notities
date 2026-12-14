@@ -11,11 +11,13 @@ Een notitie-app voor de Samsung Galaxy Tab (en andere tablets met een pen), in d
 - Pennen: vulpen, balpen, potlood, penseel en kalligrafie. Markeerstift met ronde of vierkante punt.
 - Vaste diktes en eigen kleuren in de balk. Via het regenboogbolletje swipe je door kleurpaletten en recente kleuren; het wieltje opent monsters, een spectrum en een pipet.
 - Rechte lijnen, en vormen herkennen door de pen even stil te houden: lijn, cirkel, ellips, driehoek, rechthoek, veelhoek, hartje, sterretje, wolkje en bloemetje.
-- Mindmaps om te studeren: indeling rond, naar rechts of naar onder, elke hoofdtak een eigen kleur, takken in- en uitklappen om jezelf te overhoren, en alles automatisch netjes verdeeld (Tab = tak, Ctrl+Enter of Enter op een geselecteerde vorm = tak ernaast).
+- Mindmaps om te studeren, ook met de pen te tekenen (bol tekenen = vorm, in de vorm schrijven, lijn tussen vormen = verbinding): indeling rond (alle kanten), links en rechts, naar rechts of naar onder, elke hoofdtak een eigen kleur, takken in- en uitklappen om jezelf te overhoren, en alles automatisch netjes verdeeld (Tab = tak, Ctrl+Enter of Enter op een geselecteerde vorm = tak ernaast).
 - Gummen: hele lijnen of enkel onder de gum. Houd de penknop ingedrukt om snel te gummen.
 - Selecteren door te omcirkelen: verplaatsen, schalen, dupliceren en verwijderen.
 - PDF's en afbeeldingen importeren, en exporteren als PDF (heel notitieboek of één pagina).
 - Mappen in het overzicht.
+- Onderaan twee keer verder scrollen = nieuwe pagina.
+- Tekst vet, cursief en onderstreept, per woord.
 - **Aanmelden** met je Voilà-account: je notities worden gesynchroniseerd tussen al je toestellen (tablet, laptop, …).
 
 ## Installeren op je tablet
