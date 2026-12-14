@@ -1,5 +1,5 @@
 // Zorgt dat Notities ook zonder internet opent.
-const CACHE = 'notities-v11';
+const CACHE = 'notities-v12';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
