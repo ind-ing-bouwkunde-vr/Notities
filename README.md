@@ -10,10 +10,10 @@ Een notitie-app voor de Samsung Galaxy Tab (en andere tablets met een pen), in d
 - Elke pagina apart **staand of liggend**, met gelijnde, geruite, gestippelde of blanco achtergrond.
 - Pennen: vulpen, balpen, potlood, penseel en kalligrafie. Markeerstift met ronde of vierkante punt.
 - Vaste diktes en eigen kleuren in de balk. Via het regenboogbolletje swipe je door kleurpaletten en recente kleuren; het wieltje opent monsters, een spectrum en een pipet.
-- Rechte lijnen, en vormen herkennen door de pen even stil te houden: lijn, cirkel, ellips, driehoek, rechthoek, veelhoek, hartje, sterretje, wolkje en bloemetje.
-- Mindmaps om te studeren, ook met de pen te tekenen (bol tekenen = vorm, in de vorm schrijven, lijn tussen vormen = verbinding): indeling rond (alle kanten), links en rechts, naar rechts of naar onder, elke hoofdtak een eigen kleur, takken in- en uitklappen om jezelf te overhoren, en alles automatisch netjes verdeeld (Tab = tak, Ctrl+Enter of Enter op een geselecteerde vorm = tak ernaast).
+- Rechte lijnen, en vormen herkennen door de pen even stil te houden: lijn, boog, gebogen lijn, cirkel, ellips, driehoek, rechthoek, veelhoek, hartje, sterretje, wolk (kader) en bloemetje.
+- Vormen en kaders: rechthoek, afgeronde rechthoek, ovaal, wolk (echt kader: bolletjes blijven even groot), driehoek, ruit, ster, hart, lijn en pijl; met of zonder vulling, doorlopend, streepjes of stippels.
 - Gummen: hele lijnen of enkel onder de gum. Houd de penknop ingedrukt om snel te gummen.
-- Selecteren door te omcirkelen: verplaatsen, schalen, dupliceren en verwijderen.
+- Selecteren door te omcirkelen (wat de lasso raakt, telt mee): verplaatsen, schalen, dupliceren en verwijderen.
 - PDF's en afbeeldingen importeren, en exporteren als PDF (heel notitieboek of één pagina).
 - Mappen in het overzicht.
 - Onderaan twee keer verder scrollen = nieuwe pagina.
