@@ -87,6 +87,8 @@ svg{width:22px;height:22px;display:block}
 .po.pal{justify-content:space-between}.po i{display:flex;gap:4px}.po b{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
 .tbtn.more.on{position:relative}.tbtn.more.on::after{content:"";position:absolute;right:5px;bottom:5px;border:4px solid transparent;border-right-color:currentColor;border-bottom-color:currentColor;border-radius:1px}
 .selbox i{position:absolute;right:-1px;bottom:-1px;background:#8a2d5a;border-radius:3px 0 3px 0}
+.fz{font-weight:600!important}.fz.big{font-size:19px}
+.wp .ta{font-style:normal;font-weight:600;color:var(--ink);line-height:1;background:none!important}.wp.on .ta{color:var(--ac)}
 .pws{display:flex}.wp{width:38px;height:44px;display:grid;place-items:center;border-radius:10px;color:var(--mut)}.wp.on{background:var(--act);color:var(--ac)}.wp i{display:block;border-radius:50%}
 .mms{position:absolute;border:1.5px dashed #8a2d5a;border-radius:6px;pointer-events:none}
 .mmp{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;background:#8a2d5a;color:#fff;display:grid;place-items:center;line-height:1;font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.2)}
@@ -155,12 +157,13 @@ svg{width:22px;height:22px;display:block}
   </nav>
   <div id="sc"><div id="pages"></div></div>
   <div id="pop" hidden></div>
-  <div id="mmbar" hidden><button data-n="txt">Tekst</button><button data-n="del">Verwijderen</button><button data-n="ok">Klaar</button></div>
-  <div id="selbar" hidden><span id="seln"></span><button data-s="dup">Dupliceren</button><button data-s="del"><span class="si"></span>Verwijderen</button><button data-s="ok">Klaar</button></div>
+  <div id="mmbar" hidden><button data-n="txt">Tekst</button><button data-n="fm" title="Tekst kleiner" class="fz">A−</button><button data-n="fp" title="Tekst groter" class="fz big">A+</button><button data-n="del">Verwijderen</button><button data-n="ok">Klaar</button></div>
+  <div id="selbar" hidden><span id="seln"></span><button data-s="fm" title="Tekst kleiner" class="fz">A−</button><button data-s="fp" title="Tekst groter" class="fz big">A+</button><button data-s="dup">Dupliceren</button><button data-s="del"><span class="si"></span>Verwijderen</button><button data-s="ok">Klaar</button></div>
   <div id="menu" hidden>
     <button data-m="pdf"><span class="mi"></span>Notitieboek als PDF</button>
     <button data-m="ren"><span class="mi"></span>Notitieboek hernoemen</button>
     <button data-m="bga"><span class="mi"></span>Achtergrond overal gelijk</button>
+    <button data-m="pt"><span class="mi"></span>Pen testen</button>
     <button data-m="pdfi"><span class="mi"></span>PDF importeren (na deze pagina)</button><input type="file" id="pdff" accept="application/pdf,.pdf" hidden>
   </div>
 </section>
@@ -173,6 +176,7 @@ svg{width:22px;height:22px;display:block}
 .box input,.box select{display:block;width:100%;height:46px;margin-top:6px;border-radius:12px;border:1px solid var(--ln);background:var(--bg);padding:0 12px;font-size:16px;color:var(--ink)}
 .box .seg{display:flex;margin-top:6px}.box .seg button{flex:1;height:40px}
 .row{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+#ptb{position:fixed;left:12px;bottom:12px;z-index:70;width:min(420px,calc(100vw - 24px));background:var(--bar);border:1px solid var(--ln);border-radius:16px;box-shadow:0 12px 34px rgba(0,0,0,.25);padding:14px}#ptb p{margin:4px 0 8px;font-size:14px;color:var(--mut)}#ptb pre{margin:0;font-size:13px;line-height:1.45;white-space:pre-wrap;min-height:120px;background:var(--bg);border-radius:10px;padding:8px}#ptb .row{margin-top:10px}
 #toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:var(--bar);padding:12px 18px;border-radius:12px;font-size:15px;z-index:60;max-width:90vw}
 </style>
 <div id="dlg" hidden></div>
@@ -378,7 +382,7 @@ function mkText(p,t){
  const pos=()=>{el.style.left=t.x+'px';el.style.top=t.y+'px';el.style.maxWidth=Math.max(80,W-t.x-24)+'px'};pos();
  ed.addEventListener('focus',()=>{if(!ed._b)ed._b=snap(p.d);lastEd={p,t,ed}});
  ed.addEventListener('input',()=>{t.v=ed.innerText.replace(/\n$/,'');touch(p.d.id);save()});
- ed.addEventListener('blur',()=>{t.v=ed.innerText.replace(/\n$/,'');if(!t.v.trim()){p.d.t=p.d.t.filter(x=>x!==t);el.remove()}const b=ed._b;ed._b=null;if(b&&b!==snap(p.d))push(p.d.id,b);save()});
+ ed.addEventListener('blur',()=>{if(hold&&hold.ed===ed)return;t.v=ed.innerText.replace(/\n$/,'');if(!t.v.trim()){p.d.t=p.d.t.filter(x=>x!==t);el.remove()}const b=ed._b;ed._b=null;if(b&&b!==snap(p.d))push(p.d.id,b);save()});
  el.querySelector('[data-g=x]').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const b=ed._b||snap(p.d);ed._b=null;p.d.t=p.d.t.filter(x=>x!==t);el.remove();push(p.d.id,b);save()});
  const mv=el.querySelector('[data-g=mv]');
  mv.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();mv.setPointerCapture(e.pointerId);const b=ed._b?null:snap(p.d);let lx=e.clientX,ly=e.clientY;
@@ -571,7 +575,7 @@ function showSel(){
  if(sel&&!sel.im)sel.im=[];if(sel&&!sel.n)sel.n=[];
  if(!sel||(!sel.s.length&&!sel.t.length&&!sel.im.length&&!sel.n.length)){sel=null;$('#selbar').hidden=true;return}
  const[x0,y0,x1,y1]=selBox(),d=document.createElement('div');d.className='selbox';Object.assign(d.style,{left:x0+'px',top:y0+'px',width:x1-x0+'px',height:y1-y0+'px',borderWidth:1.5/z+'px'});const hd=document.createElement('i');hd.style.width=hd.style.height=18/z+'px';d.append(hd);sel.p.ly.append(d);sel.box=[x0,y0,x1,y1];
- const n=sel.s.length+sel.t.length+sel.im.length+sel.n.length;$('#seln').textContent=n+' geselecteerd';$('#selbar').hidden=false;
+ const n=sel.s.length+sel.t.length+sel.im.length+sel.n.length;document.querySelectorAll('#selbar .fz').forEach(x=>x.hidden=!(sel.t.length||sel.n.length));$('#seln').textContent=n+' geselecteerd';$('#selbar').hidden=false;
 }
 function clearSel(){sel=null;showSel()}
 function selMove(dx,dy){for(const m of [...sel.im,...sel.n]){m.x+=dx;m.y+=dy}for(const s of sel.s)for(let i=0;i<s.p.length;i+=3){s.p[i]+=dx;s.p[i+1]+=dy}for(const t of sel.t){t.x+=dx;t.y+=dy;const el=sel.p.ly.querySelector(`.tb[data-id="${t.id}"]`);if(el){el.style.left=t.x+'px';el.style.top=t.y+'px'}}
@@ -579,9 +583,11 @@ function selMove(dx,dy){for(const m of [...sel.im,...sel.n]){m.x+=dx;m.y+=dy}for
 let mr=0;function queueRedraw(p){if(mr)return;mr=requestAnimationFrame(()=>{mr=0;redraw(p)})}
 $('#mmbar').addEventListener('click',e=>{const a=e.target.closest('[data-n]')?.dataset.n;if(!a||!mmSel)return;const{p,n}=mmSel;
  if(a==='txt')return editNode(p,n);
+ if(a==='fm'||a==='fp'){const b=snap(p.d);n.f=Math.max(10,Math.min(48,n.f+(a==='fp'?2:-2)));sizeNode(n);push(p.d.id,b);redraw(p);save();showMM();toast('Tekstgrootte '+n.f);return}
  if(a==='del'){const b=snap(p.d);p.d.n=p.d.n.filter(x=>x!==n);p.d.e=(p.d.e||[]).filter(x=>x.a!==n.id&&x.b!==n.id);push(p.d.id,b);redraw(p);save();selNode(null)}
  if(a==='ok')selNode(null)});
 $('#selbar').addEventListener('click',e=>{const a=e.target.closest('[data-s]')?.dataset.s;if(!a||!sel)return;const p=sel.p,b=snap(p.d);
+ if(a==='fm'||a==='fp'){const k=a==='fp'?1.15:1/1.15;for(const t of sel.t)t.f=Math.max(8,Math.min(120,Math.round(t.f*k)));for(const n of sel.n){n.f=Math.max(10,Math.min(48,Math.round(n.f*k)));sizeNode(n)}push(p.d.id,b);texts(p);redraw(p);save();showSel();return}
  if(a==='del'){const gone=new Set(sel.n.map(n=>n.id));p.d.n=(p.d.n||[]).filter(n=>!gone.has(n.id));p.d.e=(p.d.e||[]).filter(e=>!gone.has(e.a)&&!gone.has(e.b));p.d.s=p.d.s.filter(s=>!sel.s.includes(s));p.d.im=(p.d.im||[]).filter(m=>!sel.im.includes(m));p.d.t=p.d.t.filter(t=>!sel.t.includes(t));sel=null;push(p.d.id,b);texts(p);redraw(p);save();showSel()}
  if(a==='dup'){const ns=sel.s.map(s=>({...s,p:s.p.map((v,i)=>i%3===2?v:r1(v+20))})),nt=sel.t.map(t=>({...t,id:uid(),x:t.x+20,y:t.y+20})),ni=sel.im.map(m=>({...m,id:uid(),x:m.x+20,y:m.y+20}));p.d.s.push(...ns);p.d.t.push(...nt);(p.d.im=p.d.im||[]).push(...ni);const idm=new Map(sel.n.map(n=>[n.id,uid()])),nn=sel.n.map(n=>({...n,id:idm.get(n.id),x:n.x+20,y:n.y+20})),ne=(p.d.e||[]).filter(e=>idm.has(e.a)&&idm.has(e.b)).map(e=>({...e,id:uid(),a:idm.get(e.a),b:idm.get(e.b)}));(p.d.n=p.d.n||[]).push(...nn);(p.d.e=p.d.e||[]).push(...ne);push(p.d.id,b);texts(p);redraw(p);save();sel={p,s:ns,t:nt,im:ni,n:nn};showSel()}
  if(a==='ok')clearSel();
@@ -597,7 +603,7 @@ sc.addEventListener('pointerdown',e=>{
   vel={x:0,y:0};if(touches.size===2)pinch=center();
   return;
  }
- const btn2=!!((e.buttons&2)||(e.buttons&32)||e.button===2||e.button===5);
+ const btn2=!!((e.buttons&2)||(e.buttons&32)||e.button===2||e.button===5||performance.now()<penBtnUntil);penBtnUntil=0;
  if(e.pointerType==='mouse'&&e.button!==0&&!btn2)return;
  const pg=e.target.closest('.pg');if(!pg)return;
  if(set.tool==='text'&&!btn2){if(e.target.closest('.tb'))return;e.preventDefault();act={k:'tap',pg,id:e.pointerId,x:e.clientX,y:e.clientY};return}
@@ -674,15 +680,16 @@ const up=e=>{
 sc.addEventListener('pointerup',up);sc.addEventListener('pointercancel',up);
 function inertia(){let vx=vel.x,vy=vel.y;const step=()=>{vx*=.95;vy*=.95;if(Math.abs(vx)+Math.abs(vy)<.4)return;sc.scrollLeft-=vx;sc.scrollTop-=vy;inert=requestAnimationFrame(step)};inert=requestAnimationFrame(step)}
 sc.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();zoomAt(z*(e.deltaY<0?1.1:1/1.1),e.clientX,e.clientY)},{passive:false});
-sc.addEventListener('contextmenu',e=>e.preventDefault());
+let penBtnUntil=0;
+sc.addEventListener('contextmenu',e=>{e.preventDefault();if(e.pointerType==='touch')return;if(act&&act.k==='draw'){clearTimeout(act.ht);endLive(act.p);act={k:'er',p:act.p,id:act.id,b:act.b,ch:false}}else penBtnUntil=performance.now()+800});
 let sr=0;function onScroll(){if(sr)return;sr=requestAnimationFrame(()=>{sr=0;const r=sc.getBoundingClientRect(),mid=r.top+r.height*.4;let c=0;P.forEach((p,i)=>{if(p.w.getBoundingClientRect().top<mid)c=i});cur=c;$('#pgn').textContent=`${cur+1}/${P.length}`})}
 sc.addEventListener('scroll',onScroll,{passive:true});sc.addEventListener('scroll',sharpAll,{passive:true});
 
 /* ---------- werkbalk ---------- */
 ['back','un','re','zo','zi','ap','al','mo','ln','img'].forEach(id=>$('#'+id).innerHTML=I[id==='back'?'back':id]);
 document.querySelectorAll('[data-tool]').forEach(b=>b.innerHTML=I[b.dataset.tool]);
-const mi=document.querySelectorAll('#menu .mi');mi[0].outerHTML=I.dl;mi[1].outerHTML=I.edit;mi[2].outerHTML=I.grid;mi[3].outerHTML=I.up;
-const sis=document.querySelectorAll('#selbar button');sis[0].insertAdjacentHTML('afterbegin',I.copy);sis[1].querySelector('.si').outerHTML=I.trash;
+const mi=document.querySelectorAll('#menu .mi');mi[0].outerHTML=I.dl;mi[1].outerHTML=I.edit;mi[2].outerHTML=I.grid;mi[3].outerHTML=I.pen;mi[4].outerHTML=I.up;
+$('#selbar [data-s=dup]').insertAdjacentHTML('afterbegin',I.copy);$('#selbar [data-s=del] .si').outerHTML=I.trash;
 const OPT={mm:['sh',Object.entries(SHN)],pen:['t',[['vul','Vulpen'],['bal','Balpen'],['pot','Potlood'],['pns','Penseel'],['kal','Kalligrafie']]],hl:['tip',[['r','Ronde punt'],['q','Vierkante punt']]],er:['m',[['el','Hele lijnen gommen'],['st','Enkel onder de gum']]]};
 if(!set.pen.t)set.pen.t='vul';if(!set.hl.tip)set.hl.tip='r';if(!set.er.m)set.er.m='el';
 
@@ -702,11 +709,11 @@ function tools(){
   :`<span style="font-size:14px;color:var(--mut);padding:0 6px">${k==='sel'?'Omcirkel met de pen, sleep om te verplaatsen':'Penknop ingedrukt = gum'}</span>`;
  if(!RNG[k]){$('#szs').innerHTML='';return}
  const[a,b,s]=RNG[k];
- $('#szs').innerHTML=`<span class="pws">${set.pw[k].map((w,i)=>`<button class="wp" data-w="${i}" title="Vaste dikte ${i+1} – stel ze in met de schuifbalk"><i></i></button>`).join('')}</span><input type="range" id="rng" min="${a}" max="${b}" step="${s}" value="${set[k].w}" aria-label="Dikte"><span id="rv"></span>`;
+ $('#szs').innerHTML=`<span class="pws">${set.pw[k].map((w,i)=>`<button class="wp" data-w="${i}" title="${k==='text'?'Vaste tekstgrootte':'Vaste dikte'} ${i+1} – stel ze in met de schuifbalk"><i${k==='text'?' class="ta"':''}>${k==='text'?'A':''}</i></button>`).join('')}</span><input type="range" id="rng" min="${a}" max="${b}" step="${s}" value="${set[k].w}" aria-label="${k==='text'?'Tekstgrootte':'Dikte'}"><span id="rv"></span>`;
  dot();
 }
 const wpx=(k,w)=>Math.max(3,Math.min(26,k==='pen'?w*1.6:k==='text'?w*.55:k==='mm'?w*2.4:w*.75));
-function dot(){const k=set.tool;if(!RNG[k])return;document.querySelectorAll('#szs .wp').forEach((b,i)=>{const d=b.firstChild,px=wpx(k,set.pw[k][i]);d.style.width=d.style.height=px+'px';d.style.background=k==='er'?'transparent':set[k].c;d.style.boxShadow=k==='er'?'inset 0 0 0 1.5px currentColor':'';d.style.opacity=k==='hl'?.6:1;b.classList.toggle('on',set[k].pi===i)});const w=set[k].w;$('#rv').textContent=k==='pen'||k==='mm'?w.toFixed(1):Math.round(w)}
+function dot(){const k=set.tool;if(!RNG[k])return;document.querySelectorAll('#szs .wp').forEach((b,i)=>{const d=b.firstChild,px=wpx(k,set.pw[k][i]);b.classList.toggle('on',set[k].pi===i);if(k==='text'){d.style.fontSize=Math.max(11,Math.min(30,set.pw[k][i]*.7))+'px';return}d.style.width=d.style.height=px+'px';d.style.background=k==='er'?'transparent':set[k].c;d.style.boxShadow=k==='er'?'inset 0 0 0 1.5px currentColor':'';d.style.opacity=k==='hl'?.6:1;b.classList.toggle('on',set[k].pi===i)});const w=set[k].w;$('#rv').textContent=k==='pen'||k==='mm'?w.toFixed(1):Math.round(w)+(k==='text'?' pt':'')}
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const t=b.dataset.tool;if(set.tool===t&&OPT[t]){closePop();return toolPop(b)}closePop();if(t==='mm'&&set.tool!=='mm')toast('Tik op de pagina voor een vorm. Sleep een + naar een andere vorm om te verbinden.');set.tool=t;if(t!=='text')document.activeElement?.blur?.();saveSet();tools()});
 const NAMES={mm:'Vorm',pen:'Soort pen',hl:'Punt van de markeerstift',er:'Gummen'};
 function toolPop(btn){const k=set.tool,[key,opts]=OPT[k];
@@ -752,6 +759,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#menu'))$('#menu').h
 $('#menu').addEventListener('click',async e=>{const m=e.target.closest('[data-m]')?.dataset.m;$('#menu').hidden=true;
  if(m==='pdf')pdf();
  if(m==='pdfi')$('#pdff').click();
+ if(m==='pt')penTest();
  if(m==='ren')rename(book,()=>{$('#ttl').textContent=book.name});
  if(m==='bga'){const r=await dlg({title:'Achtergrond voor alle pagina\'s',ok:'Toepassen',fields:[{id:'bg',type:'select',label:'Achtergrond',value:book.pages[cur].bg,opts:BG}]});if(!r)return;const s=JSON.stringify(book.pages);book.pages.forEach(d=>d.bg=r.bg);push('*',s);build();save()}
 });
@@ -876,6 +884,16 @@ async function account(){
   try{if(mode==='in')await FB.au.signInWithEmailAndPassword(FB.auth,r.email.trim(),r.pw);else await FB.au.createUserWithEmailAndPassword(FB.auth,r.email.trim(),r.pw);toast('Aangemeld. Je notities worden gesynchroniseerd.');return}
   catch(e){err=AUTHERR[e.code]||'Aanmelden lukte niet.'}}
 }
+
+/* ---------- pentest: toont wat de pen doorgeeft ---------- */
+let ptLog=null;
+function penTest(){if(ptLog)return;const box=document.createElement('div');box.id='ptb';box.innerHTML='<b>Pen testen</b><p>Schrijf op de pagina met de knop van je pen ingedrukt. Stuur daarna een foto of de tekst hieronder naar Claude.</p><pre></pre><div class="row"><button class="btn ghost" data-x>Sluiten</button><button class="btn" data-c>Kopiëren</button></div>';document.body.append(box);
+ const pre=box.querySelector('pre'),lines=[];let lastMove=0;
+ ptLog=e=>{if(e.target.closest&&e.target.closest('#ptb'))return;if(e.type==='pointermove'){const n=performance.now();if(n-lastMove<250)return;lastMove=n}
+  lines.unshift(`${e.type.replace('pointer','')} type=${e.pointerType||'-'} button=${e.button} buttons=${e.buttons} druk=${(e.pressure??0).toFixed(2)}${e.type==='keydown'?' key='+e.key:''}`);lines.length=Math.min(lines.length,14);pre.textContent=lines.join('\n')};
+ ['pointerdown','pointermove','pointerup','pointercancel','contextmenu','auxclick','keydown'].forEach(t=>window.addEventListener(t,ptLog,true));
+ box.querySelector('[data-x]').onclick=()=>{['pointerdown','pointermove','pointerup','pointercancel','contextmenu','auxclick','keydown'].forEach(t=>window.removeEventListener(t,ptLog,true));ptLog=null;box.remove()};
+ box.querySelector('[data-c]').onclick=async()=>{try{await navigator.clipboard.writeText(lines.join('\n'));toast('Gekopieerd')}catch(e){toast('Kopiëren lukt niet: maak een foto')}}}
 
 /* ---------- dialoog en melding ---------- */
 function dlg({title,text='',fields=[],ok='OK',danger=false}){return new Promise(res=>{
