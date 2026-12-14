@@ -681,7 +681,7 @@ sc.addEventListener('pointerup',up);sc.addEventListener('pointercancel',up);
 function inertia(){let vx=vel.x,vy=vel.y;const step=()=>{vx*=.95;vy*=.95;if(Math.abs(vx)+Math.abs(vy)<.4)return;sc.scrollLeft-=vx;sc.scrollTop-=vy;inert=requestAnimationFrame(step)};inert=requestAnimationFrame(step)}
 sc.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();zoomAt(z*(e.deltaY<0?1.1:1/1.1),e.clientX,e.clientY)},{passive:false});
 let penBtnUntil=0;
-sc.addEventListener('contextmenu',e=>{e.preventDefault();if(e.pointerType==='touch')return;if(act&&act.k==='draw'){clearTimeout(act.ht);endLive(act.p);act={k:'er',p:act.p,id:act.id,b:act.b,ch:false}}else penBtnUntil=performance.now()+800});
+sc.addEventListener('contextmenu',e=>{e.preventDefault();if(e.pointerType==='touch')return;if(act){if(act.k==='draw'){clearTimeout(act.ht);endLive(act.p);act={k:'er',p:act.p,id:act.id,b:act.b,ch:false}}}else if(e.buttons&2)penBtnUntil=performance.now()+800});
 let sr=0;function onScroll(){if(sr)return;sr=requestAnimationFrame(()=>{sr=0;const r=sc.getBoundingClientRect(),mid=r.top+r.height*.4;let c=0;P.forEach((p,i)=>{if(p.w.getBoundingClientRect().top<mid)c=i});cur=c;$('#pgn').textContent=`${cur+1}/${P.length}`})}
 sc.addEventListener('scroll',onScroll,{passive:true});sc.addEventListener('scroll',sharpAll,{passive:true});
 
