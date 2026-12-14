@@ -16,6 +16,7 @@ Een notitie-app voor de Samsung Galaxy Tab (en andere tablets met een pen), in d
 - Selecteren door te omcirkelen: verplaatsen, schalen, dupliceren en verwijderen.
 - PDF's en afbeeldingen importeren, en exporteren als PDF (heel notitieboek of één pagina).
 - Mappen in het overzicht.
+- **Aanmelden** met je Voilà-account: je notities worden gesynchroniseerd tussen al je toestellen (tablet, laptop, …).
 
 ## Installeren op je tablet
 
@@ -23,9 +24,20 @@ Een notitie-app voor de Samsung Galaxy Tab (en andere tablets met een pen), in d
 2. Kies in het menu **Toevoegen aan startscherm** (of **App installeren**).
 3. Notities staat nu als app op je startscherm en opent schermvullend, ook zonder internet.
 
+## Aanmelden en synchroniseren
+
+Klik in het overzicht rechtsboven op **Aanmelden** en gebruik hetzelfde e-mailadres en wachtwoord als in Voilà.
+Doe dat op elk toestel: wat je op je tablet schrijft, verschijnt na een paar seconden ook op je laptop.
+Zonder internet werkt alles gewoon verder; zodra je weer online bent, wordt alles gesynchroniseerd.
+Het bolletje naast het paginanummer toont de status: groen = gesynchroniseerd, oranje = bezig, rood = probleem.
+
+Notities gebruikt hetzelfde Firebase-project als Voilà (`voila-8504c`). De beveiligingsregels staan in
+[`firestore.rules`](firestore.rules): die bevatten de regels van Voilà **plus** een stukje voor Notities.
+Na een wijziging plak je ze in de Firebase-console bij **Firestore → Rules** en klik je **Publish**.
+
 ## Waar staan je notities?
 
-Alles wordt bewaard **op het toestel zelf**, in de browser. Je notities gaan dus niet naar GitHub of naar een server.
+Alles wordt bewaard **op het toestel zelf**, in de browser. Ben je aangemeld, dan staat er ook een kopie in je eigen, afgeschermde deel van de Firebase-database, zodat je andere toestellen ze krijgen. Je notities komen nooit op GitHub.
 Maak af en toe een **back-up** via de knop onderaan het overzicht, en bewaar dat bestand bijvoorbeeld in je OneDrive.
 Met **Back-up terugzetten** zet je ze terug, ook op een ander toestel.
 
@@ -38,4 +50,5 @@ Met **Back-up terugzetten** zet je ze terug, ook op een ander toestel.
 | `index.html` | De volledige app |
 | `manifest.webmanifest` | Naam, kleur en icoon voor de installatie |
 | `sw.js` | Laat de app ook zonder internet openen |
+| `firestore.rules` | Beveiligingsregels voor Firebase (samen met Voilà) |
 | `icons/` | App-iconen |
