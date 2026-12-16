@@ -8,13 +8,13 @@ Een notitie-app voor de Samsung Galaxy Tab (en andere tablets met een pen), in d
 
 - Schrijven met de S Pen of typen. Met je vinger scroll en zoom je alleen.
 - Elke pagina apart **staand of liggend**, met gelijnde, geruite, gestippelde of blanco achtergrond.
-- Pennen: vulpen, balpen, potlood, penseel en kalligrafie. Markeerstift met ronde of vierkante punt (met afgeronde hoeken).
+- Pennen: vulpen (gladde lijn die met druk en snelheid dikker en dunner wordt), balpen, potlood, penseel en kalligrafie. Markeerstift met ronde of vierkante punt (met afgeronde hoeken).
 - Penpaneel (tik nog eens op de pen of markeerstift): soort pen, grootte, dekking, "Lijnen recht maken" apart per pen, 40 kleuren en favoriete pennen.
 - Vaste diktes en eigen kleuren in de balk. Via het regenboogbolletje swipe je door kleurpaletten en recente kleuren; het wieltje opent monsters, een spectrum en een pipet.
 - Rechte lijnen, en vormen herkennen door de pen even stil te houden: lijn, boog, gebogen lijn, cirkel, ellips, driehoek, rechthoek, veelhoek, hartje, sterretje, wolk (kader) en bloemetje.
 - Vormen en kaders: rechthoek, afgeronde rechthoek, ovaal, wolk (echt kader: bolletjes blijven even groot), driehoek, ruit, ster, hart, lijn en pijl; met of zonder vulling, doorlopend, streepjes of stippels.
 - Mindmap: tik voor de titel, + voegt takken toe die zich netjes rond verdelen. De vakjes blijven leeg om met de pen in te schrijven (of kies Typen). Kleurenpaletten: de titel in de hoofdkleur, elke tak een eigen kleur, deeltakken in een lichtere tint van hun tak.
-- Mindmap-modus met een extra werkbalk: schrijven of typen, kleurenpalet (ook eigen paletten maken), vorm, indeling, lijnen, hulplijnen in het vakje waarin je schrijft, een niveau nummeren (1, 2, 3 in een bolletje) en een kleur per tak. Vakjes versleep je met je vinger en maak je groter of kleiner met het hoekje rechtsonder.
+- Mindmap-modus met een extra werkbalk: schrijven of typen, kleurenpalet (ook eigen paletten maken), vorm, indeling, lijnen, hulplijnen in het vakje waarin je schrijft, een niveau nummeren (1, 2, 3 in een bolletje) en een kleur per tak. Vakjes kunnen een uitleg (lagere tekst met puntjes) krijgen die je kan verbergen om jezelf te overhoren. Vakjes versleep je met je vinger en maak je groter of kleiner met het hoekje rechtsonder.
 - Sjablonen: Cornell, weekplanning, oefenblad en takenlijst.
 - Kopiëren, knippen en plakken met de lasso, ook naar een ander notitieboek (tik met de lasso op een lege plek).
 - Gummen: hele lijnen of enkel onder de gum. Houd de penknop ingedrukt om snel te gummen.

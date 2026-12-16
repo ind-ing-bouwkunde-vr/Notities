@@ -351,6 +351,26 @@ function drawTpl(c,bg,W,H){const L=(t,x,y,al)=>{c.save();c.fillStyle='#8a94a6';c
  else if(bg==='todo'){L('Takenlijst',28,26);ln(24,64,W-24,64);c.lineWidth=1;for(let y=90;y<H-30;y+=34){c.strokeStyle='#b9c4d6';c.strokeRect(30,y+6,16,16);c.strokeStyle='#e1e7f0';ln(58,y+26,W-30,y+26)}}
 }
 
+/* vulpen: één gladde omtrek (geen losse stukjes), druk en snelheid bepalen de dikte, lichte afvlakking van trillingen */
+function fountain(c,s){const p=s.p,n=p.length/3;
+ const X=[],Y=[],R=[];let sx=p[0],sy=p[1],sp=p[2],sr=0;
+ for(let i=0;i<n;i++){const x=p[i*3],y=p[i*3+1],pr=p[i*3+2];
+  if(i){sx+=(x-sx)*.55;sy+=(y-sy)*.55}if(i===n-1){sx=x;sy=y}
+  sp+=(pr-sp)*.35;const d=i?Math.hypot(x-p[i*3-3],y-p[i*3-2]):0,v=Math.min(1,d/(s.w*5+6));
+  const r=s.w*(.4+1.0*sp)*(1-.2*v)/2;sr=i?sr+(r-sr)*.4:r;X.push(sx);Y.push(sy);R.push(Math.max(.25,sr))}
+ if(n===1||(n===2&&Math.hypot(X[1]-X[0],Y[1]-Y[0])<.5)){c.beginPath();c.arc(X[0],Y[0],R[0],0,7);c.fill();return}
+ /* dichte, gladde middellijn via Catmull-Rom */
+ const cx=[],cy=[],cr=[];for(let i=0;i<n-1;i++){const i0=Math.max(0,i-1),i3=Math.min(n-1,i+2),len=Math.hypot(X[i+1]-X[i],Y[i+1]-Y[i]),k=Math.max(1,Math.min(8,Math.ceil(len/1.5)));
+  for(let j=0;j<k;j++){const t=j/k,t2=t*t,t3=t2*t,f=(a,b,c2,d2)=>.5*((2*b)+(-a+c2)*t+(2*a-5*b+4*c2-d2)*t2+(-a+3*b-3*c2+d2)*t3);cx.push(f(X[i0],X[i],X[i+1],X[i3]));cy.push(f(Y[i0],Y[i],Y[i+1],Y[i3]));cr.push(R[i]+(R[i+1]-R[i])*t)}}
+ cx.push(X[n-1]);cy.push(Y[n-1]);cr.push(R[n-1]);const m=cx.length;
+ const L=[],Rt=[];for(let i=0;i<m;i++){const a=Math.max(0,i-1),b=Math.min(m-1,i+1);let tx=cx[b]-cx[a],ty=cy[b]-cy[a];const l=Math.hypot(tx,ty)||1;tx/=l;ty/=l;L.push([cx[i]-ty*cr[i],cy[i]+tx*cr[i]]);Rt.push([cx[i]+ty*cr[i],cy[i]-tx*cr[i]])}
+ c.beginPath();c.moveTo(L[0][0],L[0][1]);for(let i=1;i<m;i++)c.lineTo(L[i][0],L[i][1]);
+ {const a=Math.atan2(cy[m-1]-cy[Math.max(0,m-2)],cx[m-1]-cx[Math.max(0,m-2)]);c.arc(cx[m-1],cy[m-1],cr[m-1],a+Math.PI/2,a-Math.PI/2,true)}
+ for(let i=m-1;i>=0;i--)c.lineTo(Rt[i][0],Rt[i][1]);
+ {const a=Math.atan2(cy[Math.min(m-1,1)]-cy[0],cx[Math.min(m-1,1)]-cx[0]);c.arc(cx[0],cy[0],cr[0],a-Math.PI/2,a+Math.PI/2,true)}
+ c.closePath();c.fill('nonzero');
+ /* kleine bolletjes in scherpe bochten, zodat er geen hoekjes uitvallen */
+ for(let i=1;i<m-1;i++){const ax=cx[i]-cx[i-1],ay=cy[i]-cy[i-1],bx=cx[i+1]-cx[i],by=cy[i+1]-cy[i],cr2=(ax*bx+ay*by)/((Math.hypot(ax,ay)*Math.hypot(bx,by))||1);if(cr2<.3){c.beginPath();c.arc(cx[i],cy[i],cr[i],0,7);c.fill()}}}
 function resample(P,st){const R=[P[0]];let acc=0;for(let i=1;i<P.length;i++){let[ax,ay]=P[i-1];const[bx,by]=P[i];let d=Math.hypot(bx-ax,by-ay);while(d>0&&acc+d>=st){const t=(st-acc)/d;ax+=(bx-ax)*t;ay+=(by-ay)*t;R.push([ax,ay]);d=Math.hypot(bx-ax,by-ay);acc=0}acc+=d}R.push(P[P.length-1]);return R}
 function drawStroke(c,s){
  const p=s.p,n=p.length/3;if(!n)return;if(s.k==='hl'&&s.tip==='q'){if(!s._o)return alphaStroke(c,s,s.a??.38,'multiply');return hlSquare(c,s)}if(s.k!=='hl'&&s.a!=null&&s.a<1)return alphaStroke(c,s);c.save();c.lineCap='round';c.lineJoin='round';c.strokeStyle=c.fillStyle=s.c;
@@ -381,6 +401,7 @@ function drawStroke(c,s){
   let q=0;for(let i=0;i<n;i++)q+=p[i*3+2];q/=n;
   c.globalAlpha=.45+.35*q;c.lineWidth=s.w*.9;path();c.stroke();
   c.globalAlpha=.3;c.lineWidth=s.w*.45;c.translate(.35,.3);path();c.stroke();c.restore();return}
+ if(pt==='vul'){fountain(c,s);c.restore();return}
  const wd=pt==='bal'?q=>s.w*(.75+.35*q):pt==='pns'?q=>s.w*(.12+1.9*q*q):q=>s.w*(.35+.9*q);
  if(n===1){c.beginPath();c.arc(p[0],p[1],wd(p[2])/2,0,7);c.fill();c.restore();return}
  let sx=p[0],sy=p[1];
