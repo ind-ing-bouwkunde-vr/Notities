@@ -809,6 +809,8 @@ function sizeNode(n){inkFix(n);let KX=0,KY=0;for(const s of n.k||[])for(let i=0;
   n.th=r1(th);h=th+sh}else delete n.th;
  w+=nbPad(n);
  n.w=r1(w);n.h=r1(h)}/* linkerbovenhoek blijft altijd staan: het vakje groeit naar rechts en naar onder */
+/* tekst en handschrift in de kleur van het kader (lichte tinten iets donkerder voor de leesbaarheid) */
+const tcol=n=>{if(!set.mm.tc||!/^#[0-9a-f]{6}$/i.test(n.c||''))return null;const[r,g,b]=h2r(n.c),L=(.299*r+.587*g+.114*b)/255;if(L<=.5)return n.c;const k=Math.min(.6,(L-.42)*1.3);return r2h(r*(1-k),g*(1-k),b*(1-k))};
 const SUBI=26,subOn=n=>!!(n.ex&&!n.hide),nTh=n=>subOn(n)&&n.th?n.th:(n.ex&&n.hide?n.h-12:n.h);
 const chevHit=(n,x,y)=>!!n.ex&&Math.abs(x-(n.x+n.w/2))<20&&y>n.y+n.h-20&&y<n.y+n.h+4;
 function shapePath(c,sh,x,y,w,h){c.beginPath();
@@ -824,12 +826,12 @@ function drawNode(c,n){c.save();shapePath(c,n.sh,n.x,n.y,n.w,n.h);c.fillStyle=ti
  if(subOn(n)){const y=n.y+TH,f2=Math.round(n.f*.8),lh2=f2*1.35,x0=n.x+pd;c.save();c.strokeStyle=n.c;c.globalAlpha=.45;c.lineWidth=1;c.setLineDash([]);c.beginPath();c.moveTo(n.x+12,y);c.lineTo(n.x+n.w-12,y);c.stroke();c.restore();
   if(GUIDE&&set.tool==='mm'&&set.mm.guide!==false&&!n.sub&&mmSel&&mmSel.n===n){c.save();c.strokeStyle=n.c;c.globalAlpha=.3;c.lineWidth=.8;c.setLineDash([3,4]);const sp=Math.max(24,f2*1.75);for(let yy=y+sp;yy<n.y+n.h-6;yy+=sp){c.beginPath();c.moveTo(x0+12,yy);c.lineTo(n.x+n.w-12,yy);c.stroke()}c.restore()}
   if(n.sub&&n.id!==mmSubEdit){c.save();c.font=`400 ${f2}px Kalam, Figtree, sans-serif`;c.textBaseline='top';c.textAlign='left';const inner=n.w-pd-SUBI-10;let yy=y+9;
-   for(const t of n.sub.split('\n')){const W=wrapLines(c,t,inner);if(t.trim()){c.fillStyle=n.c;c.beginPath();c.arc(x0+SUBI-11,yy+f2*.58,Math.max(2.2,f2*.17),0,7);c.fill()}c.fillStyle='#3a3a3c';W.forEach((l,i)=>{c.fillText(l,x0+SUBI-2,yy);yy+=lh2});if(!W.length)yy+=lh2}c.restore()}
-  if(n.sk?.length){c.save();c.translate(x0,y);for(const s of n.sk)drawStroke(c,s);c.restore()}}
+   for(const t of n.sub.split('\n')){const W=wrapLines(c,t,inner);if(t.trim()){c.fillStyle=n.c;c.beginPath();c.arc(x0+SUBI-11,yy+f2*.58,Math.max(2.2,f2*.17),0,7);c.fill()}c.fillStyle=tcol(n)||'#3a3a3c';W.forEach((l,i)=>{c.fillText(l,x0+SUBI-2,yy);yy+=lh2});if(!W.length)yy+=lh2}c.restore()}
+  if(n.sk?.length){c.save();c.translate(x0,y);const tc=tcol(n);for(const s of n.sk)drawStroke(c,tc?{...s,c:tc}:s);c.restore()}}
  if(n.ex&&(n.hide||(mmSel&&mmSel.n===n&&GUIDE))){c.save();c.strokeStyle=n.c;c.lineWidth=2;c.lineCap='round';c.setLineDash([]);const bx=n.x+n.w/2,by=n.y+n.h-7,d=n.hide?1:-1;c.beginPath();c.moveTo(bx-6,by-2*d);c.lineTo(bx,by+2*d);c.lineTo(bx+6,by-2*d);c.stroke();c.restore()}
  if(n.nb){const r=n.f*.85,bx=n.x+Math.max(8,n.h*.12)+r+(n.sh==='pill'?n.h*.1:0),by=n.y+TH/2;c.save();c.setLineDash([]);c.beginPath();c.arc(bx,by,r,0,7);c.fillStyle='#fff';c.fill();c.lineWidth=1.6;c.strokeStyle=n.c;c.stroke();c.fillStyle=n.c;c.font=`700 ${Math.round(n.f*1.05)}px Figtree, sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(String(NUM.get(n.id)??'•'),bx,by+1);c.restore()}
- if(n.v&&n.id!==mmEdit){c.fillStyle='#1d1d1f';c.textAlign='left';c.textBaseline='middle';const L=nLines(c,n),lh=n.f*1.3;drawLines(c,L,ccx,n.y+TH/2-(L.length-1)*lh/2+(n.sh==='heart'?-n.h*.06:0),lh,n.f,'c')}
- if(n.k?.length){inkFix(n);c.save();c.translate(n.x+pd,n.y);for(const s of n.k)drawStroke(c,s);c.restore()}
+ if(n.v&&n.id!==mmEdit){c.fillStyle=tcol(n)||'#1d1d1f';c.textAlign='left';c.textBaseline='middle';const L=nLines(c,n),lh=n.f*1.3;drawLines(c,L,ccx,n.y+TH/2-(L.length-1)*lh/2+(n.sh==='heart'?-n.h*.06:0),lh,n.f,'c')}
+ if(n.k?.length){inkFix(n);c.save();c.translate(n.x+pd,n.y);const tc=tcol(n);for(const s of n.k)drawStroke(c,tc?{...s,c:tc}:s);c.restore()}
  c.restore()}
 function borderPt(n,tx,ty){const cx=n.x+n.w/2,cy=n.y+n.h/2,dx=tx-cx,dy=ty-cy;if(!dx&&!dy)return[cx,cy];let k;
  if(n.sh==='el'||n.sh==='cloud'||n.sh==='flower')k=1/Math.hypot(dx/(n.w/2),dy/(n.h/2));else if(n.sh==='dia'||n.sh==='star'||n.sh==='heart')k=1/(Math.abs(dx)/(n.w/2)+Math.abs(dy)/(n.h/2));else k=Math.min(Math.abs(n.w/2/(dx||1e-9)),Math.abs(n.h/2/(dy||1e-9)));
@@ -930,7 +932,7 @@ function setEx(p,n,on){const b=snap(p.d);n._kt=1;if(on){n.ex=1;delete n.hide;if(
 function setHide(p,n,h){const b=snap(p.d);n._kt=1;if(h){n.hide=1;OPEN.delete(n.id)}else{delete n.hide;OPEN.add(n.id)}sizeNode(n);delete n._kt;clampNode(n,p.d);push(p.d.id,b);redraw(p);save();showMM();mmTb()}
 function quizAll(){const p=mmSel?.p||P[cur];if(!p)return;const ns=(p.d.n||[]).filter(n=>n.ex);if(!ns.length)return toast('Er staat nog geen uitleg in de vakjes op deze pagina');const hide=ns.some(n=>!n.hide),b=snap(p.d);for(const n of ns){n._kt=1;if(hide){n.hide=1;OPEN.delete(n.id)}else{delete n.hide;OPEN.add(n.id)}sizeNode(n);delete n._kt}push(p.d.id,b);redraw(p);save();showMM();mmTb();toast(hide?'Uitleg verborgen: overhoor jezelf en klap een vakje open om te controleren':'Alle uitleg is weer zichtbaar')}
 function editSub(p,n){document.activeElement?.blur?.();const b=snap(p.d),el=document.createElement('textarea');el.className='mme msub';mmSubEdit=n.id;n._kt=1;redraw(p);
- const pos=()=>{const f2=Math.round(n.f*.8);Object.assign(el.style,{left:n.x+nbPad(n)+SUBI-4+'px',top:n.y+nTh(n)+6+'px',width:n.w-nbPad(n)-SUBI-8+'px',height:Math.max(30,n.h-nTh(n)-8)+'px',font:`400 ${f2}px Kalam, Figtree, sans-serif`,lineHeight:f2*1.35+'px'})};
+ const pos=()=>{const f2=Math.round(n.f*.8);Object.assign(el.style,{color:tcol(n)||'',left:n.x+nbPad(n)+SUBI-4+'px',top:n.y+nTh(n)+6+'px',width:n.w-nbPad(n)-SUBI-8+'px',height:Math.max(30,n.h-nTh(n)-8)+'px',font:`400 ${f2}px Kalam, Figtree, sans-serif`,lineHeight:f2*1.35+'px'})};
  el.value=n.sub||'';el.placeholder='Typ de uitleg. Enter = nieuw puntje';pos();p.ly.append(el);el.focus();
  el.addEventListener('input',()=>{n.sub=el.value;if(!n.sub)delete n.sub;sizeNode(n);clampNode(n,p.d);pos();queueRedraw(p);if(mmSel)showMMLite()});
  el.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();el.blur()}});
@@ -946,7 +948,7 @@ function showMM(){document.querySelectorAll('.mms').forEach(e=>e.remove());
 function editNode(p,n){if(mmEdit)document.querySelector('.mme')?.blur();const b=snap(p.d);mmEdit=n.id;redraw(p);
  const el=document.createElement('div');el.className='mme';el.contentEditable='true';
  el.addEventListener('paste',e=>{e.preventDefault();document.execCommand('insertText',false,(e.clipboardData||window.clipboardData)?.getData('text/plain')||'')});
- const pos=()=>{const ins=GROW[n.sh]?n.w*.18:14;Object.assign(el.style,{left:n.x+ins+nbPad(n)+'px',top:n.y+'px',width:n.w-2*ins-nbPad(n)+'px',height:nTh(n)+'px',font:nFont(n)})};pos();if(n.r)el.innerHTML=runsHTML(n.r);else el.textContent=n.v;el.style.textDecoration=nDeco(n);el._v0=el.textContent;p.ly.append(el);el.focus();
+ const pos=()=>{const ins=GROW[n.sh]?n.w*.18:14;Object.assign(el.style,{color:tcol(n)||'',left:n.x+ins+nbPad(n)+'px',top:n.y+'px',width:n.w-2*ins-nbPad(n)+'px',height:nTh(n)+'px',font:nFont(n)})};pos();if(n.r)el.innerHTML=runsHTML(n.r);else el.textContent=n.v;el.style.textDecoration=nDeco(n);el._v0=el.textContent;p.ly.append(el);el.focus();
  try{const r=document.createRange();r.selectNodeContents(el);r.collapse(false);const s=getSelection();s.removeAllRanges();s.addRange(r)}catch(e){}
  let tab=false;
  let comp=false,ut=0;
@@ -1219,6 +1221,7 @@ function mmTb(){const tb=$('#mmtb');if(set.tool!=='mm'){tb.hidden=true;return}co
  <button data-mt="lay" title="Indeling">${I.mm}Indeling</button>
  <button data-mt="con" title="Verbindingen">${sv('<path d="M3 18C10 18 12 6 21 6"/>')}Lijnen</button>
  <button data-mt="pen" title="Pen om in de vakjes te schrijven: soort, dikte en kleur"><i class="mpen" style="background:${set.pen.c};width:${Math.max(6,Math.min(16,set.pen.w*2.2))}px;height:${Math.max(6,Math.min(16,set.pen.w*2.2))}px"></i>Pen</button>
+ <button data-mt="tc" class="${set.mm.tc?'on':''}" title="Tekst (geschreven en getypt) in de kleur van het kader">${sv('<path d="M5 19l5-14h4l5 14M7.5 13h9"/>')}Tekst in kaderkleur</button>
  <button data-mt="guide" class="${set.mm.guide!==false?'on':''}" title="Hulplijnen in de vakjes om recht te schrijven">${sv('<path d="M4 8h16M4 13h16M4 18h16" stroke-dasharray="2 2.5"/>')}Hulplijnen</button>
  <button data-mt="quiz" title="Alle uitleg op deze pagina verbergen of tonen om jezelf te overhoren">${sv('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .6-1.5 1.2-1.5 2.3M12 17h.01"/>')}Overhoren</button>
  <span class="sep"></span>
@@ -1246,6 +1249,7 @@ function recolorBranch(p,n,c){const g=mmGraph(p.d),{T}=treeOf(g,n);n.c=c;n.bc=c;
 $('#mmtb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const m=mmSel,a=b.dataset.mt;
  if(b.dataset.bc){if(!m)return;const bb=snap(m.p.d);recolorBranch(m.p,m.n,b.dataset.bc);push(m.p.d.id,bb);redraw(m.p);save();mmTb();return}
  if(a?.startsWith('in:')){set.mm.in=a.slice(3);saveSet();mmTb();toast(writeMode()?'Nieuwe vakjes blijven leeg: schrijf erin met de pen':'Nieuwe vakjes openen meteen om te typen');return}
+ if(a==='tc'){set.mm.tc=!set.mm.tc;saveSet();mmTb();P.forEach(p=>{if(p.d.n?.length)redraw(p)});toast(set.mm.tc?'Tekst krijgt de kleur van het kader':'Tekst weer in zwart');return}
  if(a==='guide'){set.mm.guide=set.mm.guide===false;saveSet();mmTb();P.forEach(p=>{if(p.d.n?.length)redraw(p)});return}
  if(a==='pen')return mmPenPop(b);
  if(a==='pal'||a==='vorm'||a==='lay'||a==='con')return mmPop(b,a);
