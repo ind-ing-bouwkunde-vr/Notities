@@ -692,6 +692,8 @@ function eraseAt(a,x,y){const r=set.er.w,px=a.lx??x,py=a.ly??y;a.lx=x;a.ly=y;sho
  if(ch){a.ch=true;queueRedraw(a.p)}}
 /* cirkeltje dat toont waar je gumt (ook als de pen boven het scherm zweeft) */
 let ecX=0,ecY=0;
+/* sommige tablets geven bij ingedrukte zijknop een verschoven positie door: we meten die verschuiving en corrigeren */
+let lastPen=null;const pbOff=()=>set.pbOff||[0,0];
 function showEcur(cx,cy){const c=$('#ecur');if(cx!=null){ecX=cx;ecY=cy}const r=set.er.w*z;c.style.cssText=`left:${ecX-r}px;top:${ecY-r}px;width:${2*r}px;height:${2*r}px`;c.hidden=false}
 function hideEcur(){$('#ecur').hidden=true}
 function eraseEdges(a,x,y,r){const d=a.p.d;if(!d.e?.length)return;const N=new Map((d.n||[]).map(n=>[n.id,n])),n0=d.e.length;
@@ -775,6 +777,10 @@ const nFont=n=>`${n.it?'italic ':''}${n.bo===0?'400':'600'} ${n.f}px Figtree, sa
 const nRuns=n=>n.r||[{t:n.v||''}],nLines=(c,n)=>richLines(c,nRuns(n),n.f,nMax(n),n.bo===0?400:600,800,n.it,n.ul);
 const nbPad=n=>n.nb?Math.round(n.f*1.7+12):0;let NUM=new Map();
 function sizeNode(n){const L=nLines(mc,n),tw=Math.max(0,...L.map(l=>l.w));
+ if(n.ex&&n.hide){/* uitleg verborgen: enkel een klein vakje met de titel */
+  let ix=0,iy=0;for(const s of n.k||[])for(let i=0;i<s.p.length;i+=3){ix=Math.max(ix,Math.abs(s.p[i]));iy=Math.max(iy,Math.abs(s.p[i+1]))}
+  let w=Math.max(n.v?tw+30:0,ix?ix*2+22:0,60),h=Math.max(n.v?L.length*n.f*1.3+12:0,iy?iy*2+12:0,2.2*n.f)+12;if(n.sh==='pill')w+=h*.4;w+=nbPad(n);delete n.th;
+  const had=n.w>0,cx=n.x+n.w/2;n.w=r1(w);n.h=r1(h);if(had)n.x=r1(cx-w/2);return}
  let w=Math.max(100*n.f/18,tw+34),h=Math.max(48*n.f/18,L.length*n.f*1.3+24);const g=GROW[n.sh];if(g){w*=g[0];h*=g[1]}if(n.sh==='pill')w+=h*.4;
  if(n.hw){w=Math.max(w,8.5*n.f*(g?g[0]:1));h=Math.max(h,3.6*n.f*(g?g[1]:1))}
  if(n.uw){/* zelf gekozen grootte: nooit kleiner dan de tekst of het handschrift erin */
@@ -793,7 +799,8 @@ function sizeNode(n){const L=nLines(mc,n),tw=Math.max(0,...L.map(l=>l.w));
   n.th=r1(th);h=th+sh}else delete n.th;
  w+=nbPad(n);
  const had=n.w>0,cx=n.x+n.w/2,cy=n.y+n.h/2;n.w=r1(w);n.h=r1(h);if(had){n.x=r1(cx-w/2);if(!(n.ex||n._kt))n.y=r1(cy-h/2)}}
-const SUBI=26,subOn=n=>!!(n.ex&&!n.hide),nTh=n=>subOn(n)&&n.th?n.th:n.h;
+const SUBI=26,subOn=n=>!!(n.ex&&!n.hide),nTh=n=>subOn(n)&&n.th?n.th:(n.ex&&n.hide?n.h-12:n.h);
+const chevHit=(n,x,y)=>!!n.ex&&Math.abs(x-(n.x+n.w/2))<20&&y>n.y+n.h-20&&y<n.y+n.h+4;
 function shapePath(c,sh,x,y,w,h){c.beginPath();
  if(sh==='el')c.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,Math.PI*2);
  else if(sh==='dia'){c.moveTo(x+w/2,y);c.lineTo(x+w,y+h/2);c.lineTo(x+w/2,y+h);c.lineTo(x,y+h/2);c.closePath()}
@@ -809,7 +816,7 @@ function drawNode(c,n){c.save();shapePath(c,n.sh,n.x,n.y,n.w,n.h);c.fillStyle=ti
   if(n.sub&&n.id!==mmSubEdit){c.save();c.font=`400 ${f2}px Figtree, sans-serif`;c.textBaseline='top';c.textAlign='left';const inner=n.w-pd-SUBI-10;let yy=y+9;
    for(const t of n.sub.split('\n')){const W=wrapLines(c,t,inner);if(t.trim()){c.fillStyle=n.c;c.beginPath();c.arc(x0+SUBI-11,yy+f2*.58,Math.max(2.2,f2*.17),0,7);c.fill()}c.fillStyle='#3a3a3c';W.forEach((l,i)=>{c.fillText(l,x0+SUBI-2,yy);yy+=lh2});if(!W.length)yy+=lh2}c.restore()}
   if(n.sk?.length){c.save();c.translate(x0,y);for(const s of n.sk)drawStroke(c,s);c.restore()}}
- else if(n.ex&&n.hide){c.save();c.strokeStyle=n.c;c.lineWidth=2;c.setLineDash([]);const bx=n.x+n.w/2,by=n.y+n.h-7;c.beginPath();c.moveTo(bx-5,by-3);c.lineTo(bx,by+1);c.lineTo(bx+5,by-3);c.stroke();c.restore()}
+ if(n.ex&&(n.hide||(mmSel&&mmSel.n===n&&GUIDE))){c.save();c.strokeStyle=n.c;c.lineWidth=2;c.lineCap='round';c.setLineDash([]);const bx=n.x+n.w/2,by=n.y+n.h-7,d=n.hide?1:-1;c.beginPath();c.moveTo(bx-6,by-2*d);c.lineTo(bx,by+2*d);c.lineTo(bx+6,by-2*d);c.stroke();c.restore()}
  if(n.nb){const r=n.f*.85,bx=n.x+Math.max(8,n.h*.12)+r+(n.sh==='pill'?n.h*.1:0),by=n.y+TH/2;c.save();c.setLineDash([]);c.beginPath();c.arc(bx,by,r,0,7);c.fillStyle='#fff';c.fill();c.lineWidth=1.6;c.strokeStyle=n.c;c.stroke();c.fillStyle=n.c;c.font=`700 ${Math.round(n.f*1.05)}px Figtree, sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(String(NUM.get(n.id)??'•'),bx,by+1);c.restore()}
  if(n.v&&n.id!==mmEdit){c.fillStyle='#1d1d1f';c.textAlign='left';c.textBaseline='middle';const L=nLines(c,n),lh=n.f*1.3;drawLines(c,L,ccx,n.y+TH/2-(L.length-1)*lh/2+(n.sh==='heart'?-n.h*.06:0),lh,n.f,'c')}
  if(n.k?.length){c.save();c.translate(ccx,n.y+TH/2);for(const s of n.k)drawStroke(c,s);c.restore()}
@@ -860,7 +867,7 @@ function relayout(p,n,dir,last){const N=new Map((p.d.n||[]).map(x=>[x.id,x]));
   if(dir==='r')across=n.x+n.w+80-g.k.x;if(dir==='l')across=n.x-80-g.k.w-g.k.x;if(dir==='d')across=n.y+n.h+60-g.k.y;if(dir==='u')across=n.y-60-g.k.h-g.k.y;
   for(const m of g.t){if(hz){m.y=r1(m.y+along);m.x=r1(m.x+across)}else{m.x=r1(m.x+along);m.y=r1(m.y+across)}}
   cur+=g.a1-g.a0+gap}}
-function styleChild(p,par,c){const g=mmGraph(p.d),root=rootOf(g,par);if(par.num)c.nb=1;c.f=par===root?17:Math.max(14,par.f-1);if(set.mm.auto!==false)colFor(g,par,root,c);else c.c=par.c;sizeNode(c);return par===root}
+function styleChild(p,par,c){const g=mmGraph(p.d),root=rootOf(g,par);if(par.num){c.nb=1;c.no=nextNo(p,par,c)}c.f=par===root?17:Math.max(14,par.f-1);if(set.mm.auto!==false)colFor(g,par,root,c);else c.c=par.c;sizeNode(c);return par===root}
 function lastEdgeW(p,c,main){const e=p.d.e[p.d.e.length-1];if(e&&e.b===c.id){e.w=main?3.2:2;e.c=c.c}return e}
 function addChild(p,n,dir){{const g=mmGraph(p.d),root=rootOf(g,n);if(root!==n){const sd=sideOf(root,n),opp={r:'l',l:'r',u:'d',d:'u'};if(dir===opp[sd])dir=sd}}const b=snap(p.d),c=newNode(p,0,0),main=styleChild(p,n,c);
  if(dir==='r'){c.x=n.x+n.w+80;c.y=n.y+n.h/2-c.h/2}if(dir==='l'){c.x=n.x-80-c.w;c.y=n.y+n.h/2-c.h/2}if(dir==='d'){c.y=n.y+n.h+60;c.x=n.x+n.w/2-c.w/2}if(dir==='u'){c.y=n.y-60-c.h;c.x=n.x+n.w/2-c.w/2}
@@ -901,7 +908,7 @@ function editNode(p,n){if(mmEdit)document.querySelector('.mme')?.blur();const b=
 /* mindmap tekenen met de pen: bol tekenen = vorm, schrijven in een vorm = handschrift in die vorm, lijn tussen vormen = verbinding */
 const SHAPEOF={Cirkel:'el',Ellips:'el',Rechthoek:'rect',Vierhoek:'rr',Driehoek:'dia',Wolkje:'cloud',Hartje:'heart',Sterretje:'star',Bloemetje:'flower',Vijfhoek:'rr',Zeshoek:'rr',Veelhoek:'rr'};
 function mmDrawEnd(a){const p=a.p,st=a.st,pts=st.p,n=pts.length/3;let L=0,x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<n;i++){const x=pts[i*3],y=pts[i*3+1];if(i)L+=Math.hypot(x-pts[i*3-3],y-pts[i*3-2]);x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}
- if(L<6/z&&!(writeMode()&&a.from&&mmSel&&mmSel.n===a.from&&a.from.k?.length))return mmTap(p,a.sx,a.sy,null);
+ if(L<6/z&&!(writeMode()&&a.from&&mmSel&&mmSel.n===a.from&&a.from.k?.length&&!chevHit(a.from,a.sx,a.sy)))return mmTap(p,a.sx,a.sy,null);
  const A=a.from,B=nodeAt(p,a.x,a.y,16),b=a.b,diag=Math.hypot(x1-x0,y1-y0),closed=n>4&&Math.hypot(pts[0]-pts[n*3-3],pts[1]-pts[n*3-2])<Math.max(.3*diag,14);
  if(A&&B&&B!==A){const g=mmGraph(p.d),hasPar=g.par.has(B.id),anc=(()=>{let q=A;const seen=new Set();while(q&&!seen.has(q.id)){if(q===B)return true;seen.add(q.id);q=g.par.get(q.id)}return false})();
   if(!hasPar&&!anc){const main=rootOf(g,A)===A;if(set.mm.auto!==false){colFor(g,A,main?A:rootOf(g,A),B)}link(p,A,B,B.c);lastEdgeW(p,B,main)}else link(p,A,B,null,true);
@@ -921,6 +928,7 @@ function mmDrawEnd(a){const p=a.p,st=a.st,pts=st.p,n=pts.length/3;let L=0,x0=1e9
 function mmTap(p,x,y,plus){
  if(plus&&mmSel)return addChild(p,mmSel.n,plus.dataset.d);
  const n=nodeAt(p,x,y);
+ if(n&&chevHit(n,x,y)){selNode(p,n);return setHide(p,n,!n.hide)}
  if(n){if(mmSel&&mmSel.n===n&&!writeMode())return editNode(p,n);return selNode(p,n)}
  if(mmSel)return selNode(null);
  const b=snap(p.d),c=newNode(p,x,y);c.f=20;if(set.mm.auto!==false)c.c=mmPal()[1];c.lw=Math.max(c.lw,3);sizeNode(c);c.x=r1(x-c.w/2);c.y=r1(y-c.h/2);clampNode(c,p.d);push(p.d.id,b);redraw(p);save();selNode(p,c);afterNew(p,c)}
@@ -980,9 +988,14 @@ function rootOf(g,n){const seen=new Set();while(g.par.has(n.id)&&!seen.has(n.id)
 /* nummering per niveau: de kinderen van een vakje met num krijgen 1, 2, 3 ... (rond de titel met de klok mee vanaf boven, anders van boven naar onder) */
 function numbering(d){const M=new Map();if(!(d.n||[]).some(n=>n.num))return M;const g=mmGraph(d);
  for(const p of d.n){if(!p.num)continue;const ks=[...(g.K.get(p.id)||[])],root=!g.par.has(p.id),px=p.x+p.w/2,py=p.y+p.h/2;
-  if(root)ks.sort((a,b)=>{const f=n=>{let t=Math.atan2(n.x+n.w/2-px,-(n.y+n.h/2-py));return t<0?t+2*Math.PI:t};return f(a)-f(b)});else ks.sort((a,b)=>(a.y-b.y)||(a.x-b.x));
+  /* vaste volgorde: elk vakje onthoudt zijn nummer (no); alleen bij gelijke/ontbrekende nummers telt de plaats */
+  const pos=n=>{if(root){let t=Math.atan2(n.x+n.w/2-px,-(n.y+n.h/2-py));return t<0?t+2*Math.PI:t}return n.y*1e4+n.x};
+  ks.sort((a,b)=>((a.no??1e9)-(b.no??1e9))||(pos(a)-pos(b)));
   ks.forEach((k,i)=>M.set(k.id,i+1))}return M}
-function toggleNum(p,n){const g=mmGraph(p.d),par=g.par.get(n.id)||n,b=snap(p.d);par.num=par.num?0:1;for(const k of g.K.get(par.id)||[]){if(par.num)k.nb=1;else delete k.nb;sizeNode(k)}if(!par.num)delete par.num;layoutMap(p,par,set.mm.lay||'rond');push(p.d.id,b);redraw(p);save();showMM();mmTb();toast(par.num?'Dit niveau is genummerd':'Nummering uit')}
+function toggleNum(p,n){const g=mmGraph(p.d),par=g.par.get(n.id)||n,b=snap(p.d);par.num=par.num?0:1;for(const k of g.K.get(par.id)||[]){if(par.num)k.nb=1;else{delete k.nb;delete k.no}sizeNode(k)}if(par.num){const M=numbering(p.d);for(const k of g.K.get(par.id)||[])k.no=M.get(k.id)}if(!par.num)delete par.num;layoutMap(p,par,set.mm.lay||'rond');push(p.d.id,b);redraw(p);save();showMM();mmTb();toast(par.num?'Dit niveau is genummerd':'Nummering uit')}
+function nextNo(p,par,c){const g=mmGraph(p.d);let m=0;for(const k of g.K.get(par.id)||[])if(k!==c&&k.no)m=Math.max(m,k.no);return m+1}
+/* nummer van een tak verschuiven: eerder of later in de volgorde */
+function moveNo(p,n,dir){const g=mmGraph(p.d),par=g.par.get(n.id);if(!par||!par.num)return;const b=snap(p.d),M=numbering(p.d),ks=[...(g.K.get(par.id)||[])].sort((a,c)=>M.get(a.id)-M.get(c.id));ks.forEach((k,i)=>k.no=i+1);const i=ks.indexOf(n),j=i+dir;if(j<0||j>=ks.length)return;ks[i].no=j+1;ks[j].no=i+1;push(p.d.id,b);redraw(p);save();mmTb();toast(`Nu nummer ${j+1}`)}
 function hiddenOf(d){if(!(d.n||[]).some(n=>n.fold))return new Set();const g=mmGraph(d),h=new Set(),walk=n=>{for(const k of g.K.get(n.id)||[]){if(h.has(k.id))continue;h.add(k.id);walk(k)}};for(const n of d.n)if(n.fold)walk(n);return h}
 function treeOf(g,root){const T=new Map(),seen=new Set([root.id]),q=[root];while(q.length){const c=q.shift(),ks=[];for(const k of g.K.get(c.id)||[]){if(seen.has(k.id))continue;seen.add(k.id);ks.push(k);q.push(k)}T.set(c.id,ks)}return{T,seen}}
 function layoutMap(p,n0,mode,last){const d=p.d,g=mmGraph(d),root=rootOf(g,n0),{T,seen}=treeOf(g,root),GX=60,GY=14,DX=20,DY=50,memo=new Map(),dirOf=new Map();
@@ -1024,7 +1037,7 @@ function recolor(p,n0){const g=mmGraph(p.d),root=rootOf(g,n0),{T}=treeOf(g,root)
  (T.get(root.id)||[]).forEach((k,i)=>{const bc=BR[i%BR.length],walk=(n,dp)=>{n.bc=bc;n.c=dp===1?bc:shade(bc,Math.min(.55,.24*(dp-1)));edge(n);(T.get(n.id)||[]).forEach(m=>walk(m,dp+1))};walk(k,1)})}
 function addAuto(p,n,sib){const g=mmGraph(p.d);let par=n;if(sib){par=g.par.get(n.id);if(!par)return toast('Het hoofdidee heeft geen naastliggende tak: kies + Tak')}
  const root=rootOf(g,par),mode=set.mm.lay||'rond',b=snap(p.d),c=newNode(p,0,0);
- c.f=par===root?17:Math.max(14,par.f-1);if(par.num)c.nb=1;if(set.mm.auto!==false)colFor(g,par,root,c);else c.c=par.c;sizeNode(c);
+ c.f=par===root?17:Math.max(14,par.f-1);if(par.num){c.nb=1;c.no=nextNo(p,par,c)}if(set.mm.auto!==false)colFor(g,par,root,c);else c.c=par.c;sizeNode(c);
  const s=par===root?'r':sideOf(root,par);c.x=s==='l'?par.x-60-c.w:par.x+par.w+60;c.y=sib?n.y+1:par.y+par.h+999;if(mode==='omlaag'){c.x=sib?n.x+1:par.x+999;c.y=par.y+par.h+50}
  link(p,par,c,c.c);const e=p.d.e[p.d.e.length-1];if(e&&e.b===c.id)e.w=par===root?3.2:2;
  layoutMap(p,par,mode,c);push(p.d.id,b);redraw(p);save();selNode(p,c);afterNew(p,c)}
@@ -1150,7 +1163,7 @@ function mmTb(){const tb=$('#mmtb');if(set.tool!=='mm'){tb.hidden=true;return}co
  <button data-mt="guide" class="${set.mm.guide!==false?'on':''}" title="Hulplijnen in de vakjes om recht te schrijven">${sv('<path d="M4 8h16M4 13h16M4 18h16" stroke-dasharray="2 2.5"/>')}Hulplijnen</button>
  <button data-mt="quiz" title="Alle uitleg op deze pagina verbergen of tonen om jezelf te overhoren">${sv('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .6-1.5 1.2-1.5 2.3M12 17h.01"/>')}Overhoren</button>
  <span class="sep"></span>
- ${m?`<button data-mt="num" class="${(()=>{const g=mmGraph(m.p.d),pr=g.par.get(m.n.id)||m.n;return pr.num?'on':''})()}" title="Dit niveau nummeren: 1, 2, 3 ...">${sv('<circle cx="8" cy="12" r="5"/><path d="M7 10.5l1.2-1v5M14 12h7"/>')}Nummeren</button>${m.n.ex?`<button data-mt="subt" title="Uitleg typen">${I.text}Uitleg typen</button><button data-mt="subh" class="${m.n.hide?'on':''}" title="Uitleg in- of uitklappen">${m.n.hide?'Uitleg tonen':'Uitleg verbergen'}</button><button data-mt="subx" title="Uitleg weghalen">− Uitleg</button>`:`<button data-mt="sub" title="Lagere tekst onder de titel toevoegen">${I.plus}Uitleg</button>`}${m.n.uw?`<button data-mt="rsz" title="Vakje terug naar de standaardgrootte">${sv('<path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/>')}Standaardgrootte</button>`:''}<span class="mhint" style="padding-right:2px">Kleur tak</span><span class="mbc">${[pal[1],...pal[2]].map(c=>`<button data-bc="${c}" style="background:${c}" class="${m.n.c===c?'on':''}" title="Kleur voor deze tak"></button>`).join('')}</span>`:`<span class="mhint">Tik op een vakje om zijn kleur te kiezen. Sleep vakjes met je vinger.</span>`}`;
+ ${m?`<button data-mt="num" class="${(()=>{const g=mmGraph(m.p.d),pr=g.par.get(m.n.id)||m.n;return pr.num?'on':''})()}" title="Dit niveau nummeren: 1, 2, 3 ...">${sv('<circle cx="8" cy="12" r="5"/><path d="M7 10.5l1.2-1v5M14 12h7"/>')}Nummeren</button>${m.n.nb?`<button data-mt="no-" title="Eerder in de volgorde">◀ Nr.</button><button data-mt="no+" title="Later in de volgorde">Nr. ▶</button>`:''}${m.n.ex?`<button data-mt="subt" title="Uitleg typen">${I.text}Uitleg typen</button><button data-mt="subh" class="${m.n.hide?'on':''}" title="Uitleg in- of uitklappen">${m.n.hide?'Uitleg tonen':'Uitleg verbergen'}</button><button data-mt="subx" title="Uitleg weghalen">− Uitleg</button>`:`<button data-mt="sub" title="Lagere tekst onder de titel toevoegen">${I.plus}Uitleg</button>`}${m.n.uw?`<button data-mt="rsz" title="Vakje terug naar de standaardgrootte">${sv('<path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/>')}Standaardgrootte</button>`:''}<span class="mhint" style="padding-right:2px">Kleur tak</span><span class="mbc">${[pal[1],...pal[2]].map(c=>`<button data-bc="${c}" style="background:${c}" class="${m.n.c===c?'on':''}" title="Kleur voor deze tak"></button>`).join('')}</span>`:`<span class="mhint">Tik op een vakje om zijn kleur te kiezen. Sleep vakjes met je vinger.</span>`}`;
  tb.hidden=false}
 /* pen instellen zonder de mindmap-modus te verlaten */
 function mmPenPop(btn){const R=RNG.pen,cols=[...new Set([...set.pal.pen,...CPAGES.donker.slice(0,2).flatMap(p=>p[1])])].slice(0,24);
@@ -1184,6 +1197,7 @@ $('#mmtb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(a==='subh')return setHide(m.p,m.n,!m.n.hide);
  if(a==='subt')return editSub(m.p,m.n);
  if(a==='num')return toggleNum(m.p,m.n);
+ if(a==='no-'||a==='no+')return moveNo(m.p,m.n,a==='no-'?-1:1);
  if(a==='rsz'){const bb=snap(m.p.d);delete m.n.uw;delete m.n.uh;sizeNode(m.n);clampNode(m.n,m.p.d);push(m.p.d.id,bb);redraw(m.p);save();showMM();mmTb();return}
  if(a==='kid')return $('#mmbar [data-n=kid]').click();
  if(a==='lay2')return $('#mmbar [data-n=lay]').click();
@@ -1245,14 +1259,18 @@ sc.addEventListener('pointermove',e=>{if(act&&act.k==='fdrag'&&e.pointerId===act
   if(a.ns){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const m of a.ns){x0=Math.min(x0,m.x);y0=Math.min(y0,m.y);x1=Math.max(x1,m.x+m.w);y1=Math.max(y1,m.y+m.h)}dx=Math.max(4-x0,Math.min(W-4-x1,dx));dy=Math.max(4-y0,Math.min(H-4-y1,dy));for(const m of a.ns){m.x+=dx;m.y+=dy}queueRedraw(a.p);if(mmSel)showMM()}
   else{a.t.x=Math.max(0,Math.min(W-40,a.t.x+dx));a.t.y=Math.max(0,Math.min(H-20,a.t.y+dy));a.tb.style.left=a.t.x+'px';a.tb.style.top=a.t.y+'px'}
   a.lx+=dx;a.ly+=dy;return}
- if(e.pointerType!=='touch'){const erasing=act&&act.k==='er',hov=!act&&(set.tool==='er'||(e.buttons&2)||(e.buttons&32))&&e.target.closest?.('.pg');if(erasing||hov)showEcur(e.clientX,e.clientY);else if(!$('#ecur').hidden)hideEcur()}
+ if(e.pointerType!=='touch'){const erasing=act&&act.k==='er',hov=!act&&(set.tool==='er'||(e.buttons&2)||(e.buttons&32))&&e.target.closest?.('.pg');if(erasing||hov){const o=erasing&&act.pb?pbOff():[0,0];showEcur(e.clientX+o[0],e.clientY+o[1])}else if(!$('#ecur').hidden)hideEcur()}
  if(e.pointerType==='touch'){const t=touches.get(e.pointerId);if(!t)return;const dx=e.clientX-t.x,dy=e.clientY-t.y;t.x=e.clientX;t.y=e.clientY;
   if(pinch&&touches.size>=2){const c=center();zoomAt(z*c.d/pinch.d,c.x,c.y);sc.scrollLeft-=c.x-pinch.x;sc.scrollTop-=c.y-pinch.y;pinch=c}
   else if(touches.size===1){if(dy<0&&atEnd()){t.pull=(t.pull||0)-dy;if(t.pull>90&&!t.pulled){t.pulled=1;overscroll()}}sc.scrollLeft-=dx;sc.scrollTop-=dy;const now=performance.now(),dt=Math.max(8,now-(lastMove||now-16));vel={x:vel.x*.5+dx/dt*16*.5,y:vel.y*.5+dy/dt*16*.5};lastMove=now}
   return}
  /* zijknop van de S Pen: deze tablet meldt dan geen 'down', maar pen-bewegingen met buttons=1 en druk 0 → gummen */
  if(e.pointerType==='pen'){const pbtn=(e.buttons&1)&&!e.pressure;
-  if(pbtn&&!act){const t=document.elementFromPoint(e.clientX,e.clientY),pgE=t&&t.closest('.pg');if(pgE){const p=pageOf(pgE);if(p){if(sel)clearSel();act={k:'er',p,id:e.pointerId,b:snapB(p.d),ch:false,pb:1};showEcur(e.clientX,e.clientY);const[x,y]=loc(e,pgE);eraseAt(act,x,y)}}}
+  if(!pbtn)lastPen={x:e.clientX,y:e.clientY,t:performance.now()};
+  if(pbtn&&!act){
+   /* knop net ingedrukt terwijl de pen stilhangt: het verschil met de laatste gewone positie is de verschuiving */
+   if(lastPen&&performance.now()-lastPen.t<500){const dx=lastPen.x-e.clientX,dy=lastPen.y-e.clientY;if(Math.hypot(dx,dy)<220){set.pbOff=Math.hypot(dx,dy)>14?[Math.round(dx),Math.round(dy)]:[0,0];saveSet()}}
+   const o=pbOff(),X=e.clientX+o[0],Y=e.clientY+o[1],t=document.elementFromPoint(X,Y),pgE=t&&t.closest('.pg');if(pgE){const p=pageOf(pgE);if(p){if(sel)clearSel();act={k:'er',p,id:e.pointerId,b:snapB(p.d),ch:false,pb:1};showEcur(X,Y);const[x,y]=loc({clientX:X,clientY:Y},pgE);eraseAt(act,x,y)}}}
   if(act&&act.pb&&e.pointerId===act.id){clearTimeout(act.pbT);if(!pbtn){up(new PointerEvent('pointerup',{pointerId:e.pointerId,pointerType:'pen',clientX:e.clientX,clientY:e.clientY,button:0,buttons:0}));return}
    const a=act;a.pbT=setTimeout(()=>{if(act===a)up(new PointerEvent('pointerup',{pointerId:a.id,pointerType:'pen',clientX:e.clientX,clientY:e.clientY,button:0,buttons:0}))},450)}}
  if(!act||e.pointerId!==act.id||act.k==='tap')return;
@@ -1277,14 +1295,14 @@ sc.addEventListener('pointermove',e=>{if(act&&act.k==='fdrag'&&e.pointerId===act
  if(act.k==='draw'&&act.shaped)return;
  if(act.k==='draw'&&act.line){const[x,y]=loc(e,pg);const s=act.st;s.p.length=3;s.p.push(r1(x),r1(y),s.p[2]);queueLive();return}
  let evs=e.getCoalescedEvents?e.getCoalescedEvents():[];if(!evs.length)evs=[e];
- for(const ev of evs){const[x,y]=loc(ev,pg);if(act.k==='er')eraseAt(act,x,y);else addPt(act.st,x,y,ev)}
+ const po=act.pb?pbOff():null;for(const ev of evs){const[x,y]=po?loc({clientX:ev.clientX+po[0],clientY:ev.clientY+po[1]},pg):loc(ev,pg);if(act.k==='er')eraseAt(act,x,y);else addPt(act.st,x,y,ev)}
  if(act.k==='draw'){queueLive();const s=act.st.p,n=s.length;if(Math.hypot(s[n-3]-act.hx,s[n-2]-act.hy)>4/z){act.hx=s[n-3];act.hy=s[n-2];armHold(act)}}
 });
 let la=0;function queueLasso(){if(la)return;la=requestAnimationFrame(()=>{la=0;if(!act||act.k!=='lasso')return;const p=act.p,c=p.lx,[W,H]=DIM[p.d.o];c.clearRect(0,0,W,H);c.save();c.setLineDash([6/z,5/z]);c.lineWidth=1.5/z;c.strokeStyle='#8a2d5a';c.fillStyle='rgba(138,45,90,.06)';c.beginPath();act.pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill();c.stroke();c.restore()})}
 const up=e=>{
  if(act&&act.k==='fdrag'&&e.pointerId===act.id){const a=act;act=null;
   if(a.moved){if(a.ns)for(const m of a.ns){m.x=r1(m.x);m.y=r1(m.y)}else{a.t.x=r1(a.t.x);a.t.y=r1(a.t.y)}push(a.p.d.id,a.b);redraw(a.p);save();if(a.ns)selNode(a.p,a.n)}
-  else if(e.type==='pointerup'){if(a.ns){if(mmSel&&mmSel.n===a.n&&!writeMode())editNode(a.p,a.n);else selNode(a.p,a.n)}else a.tb.querySelector('.ed')?.focus()}
+  else if(e.type==='pointerup'){if(a.ns){if(chevHit(a.n,a.sx,a.sy)){selNode(a.p,a.n);setHide(a.p,a.n,!a.n.hide)}else if(mmSel&&mmSel.n===a.n&&!writeMode())editNode(a.p,a.n);else selNode(a.p,a.n)}else a.tb.querySelector('.ed')?.focus()}
   return}
  if(e.pointerType==='touch'){const t=touches.get(e.pointerId);if(!t)return;touches.delete(e.pointerId);
   if(pinch){if(touches.size<2)pinch=null;return}
