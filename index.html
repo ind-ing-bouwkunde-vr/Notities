@@ -1239,9 +1239,6 @@ sc.addEventListener('pointermove',e=>{if(act&&act.k==='fdrag'&&e.pointerId===act
   if(pinch&&touches.size>=2){const c=center();zoomAt(z*c.d/pinch.d,c.x,c.y);sc.scrollLeft-=c.x-pinch.x;sc.scrollTop-=c.y-pinch.y;pinch=c}
   else if(touches.size===1){if(dy<0&&atEnd()){t.pull=(t.pull||0)-dy;if(t.pull>90&&!t.pulled){t.pulled=1;overscroll()}}sc.scrollLeft-=dx;sc.scrollTop-=dy;const now=performance.now(),dt=Math.max(8,now-(lastMove||now-16));vel={x:vel.x*.5+dx/dt*16*.5,y:vel.y*.5+dy/dt*16*.5};lastMove=now}
   return}
- /* penknop: sommige tablets melden het aanraken met ingedrukte knop als extra knop op een pointer die al 'neer' is */
- if(!act&&e.button===0&&(e.buttons&1)&&((e.buttons&2)||(e.buttons&32))){const t=document.elementFromPoint(e.clientX,e.clientY);if(t&&t.closest('.pg')){t.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:e.pointerId,pointerType:e.pointerType,clientX:e.clientX,clientY:e.clientY,pressure:e.pressure||.5,button:2,buttons:e.buttons,isPrimary:true}));if(act)act.chord=1}return}
- if(act&&act.chord&&e.pointerId===act.id&&!(e.buttons&1)){up(new PointerEvent('pointerup',{pointerId:e.pointerId,pointerType:e.pointerType,clientX:e.clientX,clientY:e.clientY,button:0,buttons:e.buttons}));return}
  if(!act||e.pointerId!==act.id||act.k==='tap')return;
  const pg=act.p.pg;
  if(act.k==='mv'){const[x,y]=loc(e,pg);selMove(x-act.lx,y-act.ly);act.lx=x;act.ly=y;act.moved=true;queueRedraw(act.p);return}
@@ -1312,7 +1309,7 @@ sc.addEventListener('pointerup',up);sc.addEventListener('pointerleave',e=>{if(e.
 function inertia(){let vx=vel.x,vy=vel.y;const step=()=>{vx*=.95;vy*=.95;if(Math.abs(vx)+Math.abs(vy)<.4)return;sc.scrollLeft-=vx;sc.scrollTop-=vy;inert=requestAnimationFrame(step)};inert=requestAnimationFrame(step)}
 sc.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();zoomAt(z*(e.deltaY<0?1.1:1/1.1),e.clientX,e.clientY)},{passive:false});
 let penBtnUntil=0;
-sc.addEventListener('contextmenu',e=>{e.preventDefault();if(e.pointerType==='touch')return;if(act){if(act.k==='draw'){clearTimeout(act.ht);endLive(act.p);act={k:'er',p:act.p,id:act.id,b:act.b,ch:false}}}else if((e.buttons&2)||(e.buttons&32)||e.button===2||e.pointerType==='mouse')penBtnUntil=performance.now()+800});
+sc.addEventListener('contextmenu',e=>{e.preventDefault();if(e.pointerType==='touch')return;if(act){if(act.k==='draw'){clearTimeout(act.ht);endLive(act.p);act={k:'er',p:act.p,id:act.id,b:act.b,ch:false}}}else if(e.buttons&2)penBtnUntil=performance.now()+800});
 let pullUntil=0,wheelBurst=false,wheelT=0;
 const atEnd=()=>sc.scrollTop>=sc.scrollHeight-sc.clientHeight-3;
 function overscroll(){if(!book)return;if(Date.now()<pullUntil){pullUntil=0;const last=book.pages[book.pages.length-1];insPage(book.pages.length-1,last?last.o:'p');toast('Nieuwe pagina toegevoegd')}else{pullUntil=Date.now()+3500;toast('Scroll nog eens naar beneden voor een nieuwe pagina')}}
