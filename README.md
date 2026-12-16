@@ -49,3 +49,6 @@ Met **Back-up terugzetten** zet je ze terug, ook op een ander toestel.
 | `manifest.webmanifest` | Naam, kleur en icoon voor de installatie |
 | `sw.js` | Laat de app ook zonder internet openen |
 | `icons/` | App-iconen |
+
+## Lettertype
+Getypte tekst gebruikt het handschriftlettertype Kalam (Indian Type Foundry, SIL Open Font License 1.1), ingebouwd in de app zodat het ook offline werkt.
