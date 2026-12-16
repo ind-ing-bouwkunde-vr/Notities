@@ -702,7 +702,7 @@ let lastPen=null;const pbOff=()=>set.pbOff||[0,0];
 function showEcur(cx,cy){const c=$('#ecur');if(cx!=null){ecX=cx;ecY=cy}const r=set.er.w*z;c.style.cssText=`left:${ecX-r}px;top:${ecY-r}px;width:${2*r}px;height:${2*r}px`;c.hidden=false}
 function hideEcur(){$('#ecur').hidden=true}
 function eraseEdges(a,x,y,r){const d=a.p.d;if(!d.e?.length)return;const N=new Map((d.n||[]).map(n=>[n.id,n])),n0=d.e.length;
- d.e=d.e.filter(e=>{const A=N.get(e.a),B=N.get(e.b);if(!A||!B)return true;const[p0,c1,c2,p1]=edgePts(A,B,e.o);let px=p0[0],py=p0[1];for(let i=1;i<=24;i++){const t=i/24,u=1-t,qx=u*u*u*p0[0]+3*u*u*t*c1[0]+3*u*t*t*c2[0]+t*t*t*p1[0],qy=u*u*u*p0[1]+3*u*u*t*c1[1]+3*u*t*t*c2[1]+t*t*t*p1[1];if(sd(x,y,px,py,qx,qy)<r+(e.w||2)/2)return false;px=qx;py=qy}return true});
+ d.e=d.e.filter(e=>{const A=N.get(e.a),B=N.get(e.b);if(!A||!B)return true;if(e.pp?.length){const R=pathPts(e,A,B);for(let i=1;i<R.length;i++)if(sd(x,y,R[i-1][0],R[i-1][1],R[i][0],R[i][1])<r+(e.w||2)/2)return false;return true}const[p0,c1,c2,p1]=edgePts(A,B,e.o);let px=p0[0],py=p0[1];for(let i=1;i<=24;i++){const t=i/24,u=1-t,qx=u*u*u*p0[0]+3*u*u*t*c1[0]+3*u*t*t*c2[0]+t*t*t*p1[0],qy=u*u*u*p0[1]+3*u*u*t*c1[1]+3*u*t*t*c2[1]+t*t*t*p1[1];if(sd(x,y,px,py,qx,qy)<r+(e.w||2)/2)return false;px=qx;py=qy}return true});
  if(d.e.length!==n0){a.ch=true;queueRedraw(a.p)}}
 function zoomAt(nz,cx,cy){nz=Math.max(.35,Math.min(6,nz));if(nz===z)return;const r=sc.getBoundingClientRect(),ox=sc.scrollLeft+cx-r.left,oy=sc.scrollTop+cy-r.top,k=nz/z;z=nz;layout();sc.scrollLeft=ox*k-(cx-r.left);sc.scrollTop=oy*k-(cy-r.top)}
 const center=()=>{const[a,b]=[...touches.values()];return{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)}};
@@ -831,6 +831,29 @@ function drawNode(c,n){c.save();shapePath(c,n.sh,n.x,n.y,n.w,n.h);c.fillStyle=ti
 function borderPt(n,tx,ty){const cx=n.x+n.w/2,cy=n.y+n.h/2,dx=tx-cx,dy=ty-cy;if(!dx&&!dy)return[cx,cy];let k;
  if(n.sh==='el'||n.sh==='cloud'||n.sh==='flower')k=1/Math.hypot(dx/(n.w/2),dy/(n.h/2));else if(n.sh==='dia'||n.sh==='star'||n.sh==='heart')k=1/(Math.abs(dx)/(n.w/2)+Math.abs(dy)/(n.h/2));else k=Math.min(Math.abs(n.w/2/(dx||1e-9)),Math.abs(n.h/2/(dy||1e-9)));
  return[cx+dx*k,cy+dy*k]}
+/* ---------- verbinding die het getekende pad volgt ---------- */
+const inBox=(n,x,y,m=0)=>x>n.x-m&&x<n.x+n.w+m&&y>n.y-m&&y<n.y+n.h+m;
+function encPath(A,B,pts){const a=[A.x+A.w/2,A.y+A.h/2],b=[B.x+B.w/2,B.y+B.h/2],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;
+ let P=[];for(let i=0;i<pts.length;i+=3)if(!inBox(A,pts[i],pts[i+1],4)&&!inBox(B,pts[i],pts[i+1],4))P.push([pts[i],pts[i+1]]);
+ /* vereenvoudigen (Douglas-Peucker) */
+ const rdp=(Q,eps)=>{if(Q.length<3)return Q;let mi=0,md=0;const[x0,y0]=Q[0],[x1,y1]=Q[Q.length-1],l=Math.hypot(x1-x0,y1-y0)||1;for(let i=1;i<Q.length-1;i++){const d=Math.abs((x1-x0)*(y0-Q[i][1])-(x0-Q[i][0])*(y1-y0))/l;if(d>md){md=d;mi=i}}return md>eps?[...rdp(Q.slice(0,mi+1),eps).slice(0,-1),...rdp(Q.slice(mi),eps)]:[Q[0],Q[Q.length-1]]};
+ P=rdp(P,3.5);if(P.length>24){const k=Math.ceil(P.length/24);P=P.filter((_,i)=>i%k===0)}
+ const out=[];for(const[x,y]of P){const qx=x-a[0],qy=y-a[1];out.push(+((qx*ux+qy*uy)/L).toFixed(3),+((-qx*uy+qy*ux)/L).toFixed(3))}return out}
+function pathPts(e,A,B){const a=[A.x+A.w/2,A.y+A.h/2],b=[B.x+B.w/2,B.y+B.h/2],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;
+ let P=[a];for(let i=0;i<e.pp.length;i+=2){const s=e.pp[i]*L,t=e.pp[i+1]*L;P.push([a[0]+s*ux-t*uy,a[1]+s*uy+t*ux])}P.push(b);
+ /* glad maken via Catmull-Rom */
+ const D=[];for(let i=0;i<P.length-1;i++){const p0=P[Math.max(0,i-1)],p1=P[i],p2=P[i+1],p3=P[Math.min(P.length-1,i+2)];for(let j=0;j<10;j++){const t=j/10,t2=t*t,t3=t2*t,f=k=>.5*(2*p1[k]+(-p0[k]+p2[k])*t+(2*p0[k]-5*p1[k]+4*p2[k]-p3[k])*t2+(-p0[k]+3*p1[k]-3*p2[k]+p3[k])*t3);D.push([f(0),f(1)])}}D.push(b);
+ /* afknippen aan de randen van beide vakjes */
+ let s=0;while(s<D.length-1&&inBox(A,D[s+1][0],D[s+1][1]))s++;let t=D.length-1;while(t>s+1&&inBox(B,D[t-1][0],D[t-1][1]))t--;
+ const cut=(n,p,q)=>{let lo=0,hi=1;for(let k=0;k<16;k++){const m=(lo+hi)/2,x=p[0]+(q[0]-p[0])*m,y=p[1]+(q[1]-p[1])*m;if(inBox(n,x,y))lo=m;else hi=m}return[p[0]+(q[0]-p[0])*hi,p[1]+(q[1]-p[1])*hi]};
+ const R=D.slice(s,t+1);if(R.length>=2){R[0]=cut(A,D[s],D[s+1]);R[R.length-1]=cut(B,D[t],D[t-1])}return R}
+function drawPathEdge(c,e,A,B){let R=pathPts(e,A,B);if(R.length<2)return;const w=e.w||2;c.save();c.strokeStyle=c.fillStyle=e.c;c.lineWidth=w;c.lineCap='round';c.lineJoin='round';
+ let tip=null,dir=null,AL=0;if(e.ar){AL=7+w*2.4;tip=R[R.length-1];let k=R.length-2;while(k>0&&Math.hypot(tip[0]-R[k][0],tip[1]-R[k][1])<AL)k--;const dx=tip[0]-R[k][0],dy=tip[1]-R[k][1],l=Math.hypot(dx,dy)||1;dir=[dx/l,dy/l];
+  const cutL=AL*.85;R=R.slice(0,k+1);R.push([tip[0]-dir[0]*cutL,tip[1]-dir[1]*cutL])}
+ if(e.ls==='dash')c.setLineDash([w*3.5,w*2.5]);else if(e.ls==='dot')c.setLineDash([.1,w*2.4]);
+ c.beginPath();c.moveTo(R[0][0],R[0][1]);for(let i=1;i<R.length;i++)c.lineTo(R[i][0],R[i][1]);c.stroke();
+ if(dir){c.setLineDash([]);const bx=tip[0]-dir[0]*AL,by=tip[1]-dir[1]*AL,hw=AL*.5,nx=-dir[1],ny=dir[0];c.beginPath();c.moveTo(tip[0],tip[1]);c.lineTo(bx+nx*hw,by+ny*hw);c.quadraticCurveTo(tip[0]-dir[0]*AL*.72,tip[1]-dir[1]*AL*.72,bx-nx*hw,by-ny*hw);c.closePath();c.lineWidth=Math.max(1,w*.5);c.fill();c.stroke()}
+ c.restore()}
 /* verbinding vertrekt waar de lijn tussen beide vakjes de rand snijdt: overal op de omtrek, niet enkel de 4 middens */
 function edgePts(A,B,o){const a=[A.x+A.w/2,A.y+A.h/2],b=[B.x+B.w/2,B.y+B.h/2];let p0,p1;
  const ox0=Math.max(A.x,B.x),ox1=Math.min(A.x+A.w,B.x+B.w),oy0=Math.max(A.y,B.y),oy1=Math.min(A.y+A.h,B.y+B.h);
@@ -841,7 +864,7 @@ function edgePts(A,B,o){const a=[A.x+A.w/2,A.y+A.h/2],b=[B.x+B.w/2,B.y+B.h/2];le
   const dl=Math.abs(p[0]-n.x),dr=Math.abs(p[0]-n.x-n.w),dt=Math.abs(p[1]-n.y),db=Math.abs(p[1]-n.y-n.h),m=Math.min(dl,dr,dt,db);return m===dl?[-1,0]:m===dr?[1,0]:m===dt?[0,-1]:[0,1]};
  const n0=nrm(A,p0),n1=nrm(B,p1),d=Math.max(20,Math.hypot(p1[0]-p0[0],p1[1]-p0[1])*.4);
  return[p0,[p0[0]+n0[0]*d,p0[1]+n0[1]*d],[p1[0]+n1[0]*d,p1[1]+n1[1]*d],p1]}
-function drawEdge(c,e,A,B){let[p0,c1,c2,p1]=edgePts(A,B,e.o);const w=e.w||2;c.save();c.strokeStyle=c.fillStyle=e.c;c.lineWidth=w;c.lineCap='round';c.lineJoin='round';
+function drawEdge(c,e,A,B){if(e.pp?.length)return drawPathEdge(c,e,A,B);let[p0,c1,c2,p1]=edgePts(A,B,e.o);const w=e.w||2;c.save();c.strokeStyle=c.fillStyle=e.c;c.lineWidth=w;c.lineCap='round';c.lineJoin='round';
  /* richting aan het einde van de lijn, om de pijlpunt netjes in het verlengde te zetten */
  let dir=null,AL=0,tip=null;
  if(e.ar){AL=7+w*2.4;let tx,ty;
@@ -935,7 +958,7 @@ function mmDrawEnd(a){const p=a.p,st=a.st,pts=st.p,n=pts.length/3;let L=0,x0=1e9
  if(L<6/z&&!(writeMode()&&a.from&&mmSel&&mmSel.n===a.from&&a.from.k?.length&&!chevHit(a.from,a.sx,a.sy)))return mmTap(p,a.sx,a.sy,null);
  const A=a.from,B=nodeAt(p,a.x,a.y,16),b=a.b,diag=Math.hypot(x1-x0,y1-y0),closed=n>4&&Math.hypot(pts[0]-pts[n*3-3],pts[1]-pts[n*3-2])<Math.max(.3*diag,14);
  if(A&&B&&B!==A){const g=mmGraph(p.d),hasPar=g.par.has(B.id),anc=(()=>{let q=A;const seen=new Set();while(q&&!seen.has(q.id)){if(q===B)return true;seen.add(q.id);q=g.par.get(q.id)}return false})();
-  if(!hasPar&&!anc){const main=rootOf(g,A)===A;if(set.mm.auto!==false){colFor(g,A,main?A:rootOf(g,A),B)}link(p,A,B,B.c);lastEdgeW(p,B,main)}else link(p,A,B,null,true);
+  if(!hasPar&&!anc){const main=rootOf(g,A)===A;if(set.mm.auto!==false){colFor(g,A,main?A:rootOf(g,A),B)}link(p,A,B,B.c);lastEdgeW(p,B,main)}else{link(p,A,B,null,true);const le=p.d.e[p.d.e.length-1];if(le&&le.x&&le.a===A.id&&le.b===B.id){const pp=encPath(A,B,pts);if(pp.length)le.pp=pp}}
   push(p.d.id,b);redraw(p);save();selNode(p,B);return}
  /* schrijven dat over de rand loopt (bochtig, geen rechte lijn) blijft handschrift in het vakje */
  let wig=false;if(A&&pts.length>9){let pl=0;for(let i=3;i<pts.length;i+=3)pl+=Math.hypot(pts[i]-pts[i-3],pts[i+1]-pts[i-2]);const ch=Math.hypot(pts[pts.length-3]-pts[0],pts[pts.length-2]-pts[1]);wig=pts[0]>=A.x-6&&pts[0]<=A.x+A.w+6&&pts[1]>=A.y-6&&pts[1]<=A.y+A.h+6&&pl>ch*1.3&&y0>=A.y-40&&y1<=A.y+A.h+60}
