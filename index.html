@@ -446,7 +446,7 @@ function drawTexts(c,d,W){
 }
 const imgC=new Map();let lt=0;
 function getImg(mid,src){let im=imgC.get(mid);if(!im){im=new Image();im.onload=()=>{if(book)P.forEach(p=>(p.d.im||[]).some(x=>x.m===mid)&&redraw(p));else if(!$('#lib').hidden){clearTimeout(lt);lt=setTimeout(lib,150)}};if(/^data:image\//.test(src))im.src=src;imgC.set(mid,im)}return im}
-function paint(c,d,W,H,txt,M){drawBg(c,d.bg,W,H);M=M||book?.media||{};for(const m of d.im||[]){const src=M[m.m];if(!src)continue;const im=getImg(m.m,src);if(im.complete&&im.naturalWidth)c.drawImage(im,m.x,m.y,m.w,m.h)}for(const f of d.f||[])drawShape(c,f);paintMM(c,d);for(const s of d.s)drawStroke(c,s);if(txt)drawTexts(c,d,W)}
+function paint(c,d,W,H,txt,M){drawBg(c,d.bg,W,H);M=M||book?.media||{};for(const m of d.im||[]){const src=M[m.m];if(!src)continue;const im=getImg(m.m,src);if(im.complete&&im.naturalWidth)c.drawImage(im,m.x,m.y,m.w,m.h)}paintMM(c,d);for(const f of d.f||[])drawShape(c,f);for(const s of d.s)drawStroke(c,s);if(txt)drawTexts(c,d,W)}
 
 /* ---------- bibliotheek ---------- */
 let books=[],book=null;
