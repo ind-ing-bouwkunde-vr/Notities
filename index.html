@@ -790,19 +790,20 @@ function sizeNode(n){inkFix(n);let KX=0,KY=0;for(const s of n.k||[])for(let i=0;
   n.w=r1(w);n.h=r1(h);return}
  let w=Math.max(100*n.f/18,tw+34),h=Math.max(48*n.f/18,L.length*n.f*1.3+24);const g=GROW[n.sh];if(g){w*=g[0];h*=g[1]}if(n.sh==='pill')w+=h*.4;
  if(n.hw){w=Math.max(w,8.5*n.f*(g?g[0]:1));h=Math.max(h,2.6*n.f*(g?g[1]:1))}
- if(n.uw){/* zelf gekozen grootte: nooit kleiner dan de tekst of het handschrift erin */
+ if(n.uw){/* zelf gekozen grootte */
   const G=g||[1,1];
-  w=Math.max(n.uw,(tw+34)*(g?G[0]:1),KX?KX+16:0,40);h=Math.max(n.uh||0,(L.length*n.f*1.3+16)*(g?G[1]:1),KY?KY+10:0,28)}
+  /* zelf gekozen grootte wint altijd, ook als de inhoud dan buiten het vakje komt */
+  w=Math.max(n.uw,20);h=Math.max(n.uh||0,16)}
  else{if(KX)w=Math.max(w,KX+16);if(KY)h=Math.max(h,KY+10)}
  if(subOn(n)){/* lagere tekst (uitleg) onder de titel */
   /* titelzone zo laag als de titel zelf: geen lege ruimte boven het lijntje */
   const th=Math.max(n.v?L.length*n.f*1.3+14:0,(KY?KY+8:0),2.4*n.f);
   const f2=Math.round(n.f*.8),lh2=f2*1.35;mc.font=`400 ${f2}px Figtree, sans-serif`;
   const paras=n.sub?n.sub.split('\n'):[],longest=Math.max(0,...paras.map(t=>mc.measureText(t).width));
-  let inner=n.uw?w-SUBI-14:Math.min(260*n.f/18,Math.max(w-SUBI-14,longest));inner=Math.max(60,inner);w=Math.max(w,inner+SUBI+14);
+  let inner=n.uw?w-SUBI-14:Math.min(260*n.f/18,Math.max(w-SUBI-14,longest));inner=Math.max(n.uw?20:60,inner);if(!n.uw)w=Math.max(w,inner+SUBI+14);
   const lines=paras.reduce((a,t)=>a+Math.max(1,wrapLines(mc,t,inner).length),0);
-  let ix=0,iy=0;for(const s of n.sk||[])for(let i=0;i<s.p.length;i+=3){ix=Math.max(ix,s.p[i]);iy=Math.max(iy,s.p[i+1])}w=Math.max(w,ix+14);
-  let sh=Math.max(lines?lines*lh2+16:0,iy?iy+12:0,n.hw&&!n.sub?2*Math.max(24,f2*1.75)+12:0,28);if(n.uw&&n.uh)sh=Math.max(sh,n.uh-th);
+  let ix=0,iy=0;for(const s of n.sk||[])for(let i=0;i<s.p.length;i+=3){ix=Math.max(ix,s.p[i]);iy=Math.max(iy,s.p[i+1])}if(!n.uw)w=Math.max(w,ix+14);
+  let sh=Math.max(lines?lines*lh2+16:0,iy?iy+12:0,n.hw&&!n.sub?2*Math.max(24,f2*1.75)+12:0,28);if(n.uw&&n.uh)sh=Math.max(16,n.uh-th);
   n.th=r1(th);h=th+sh}else delete n.th;
  w+=nbPad(n);
  n.w=r1(w);n.h=r1(h)}/* linkerbovenhoek blijft altijd staan: het vakje groeit naar rechts en naar onder */
@@ -920,7 +921,7 @@ function addChild(p,n,dir){{const g=mmGraph(p.d),root=rootOf(g,n);if(root!==n){c
  if(dir==='r'){c.x=n.x+n.w+80;c.y=n.y+n.h/2-c.h/2}if(dir==='l'){c.x=n.x-80-c.w;c.y=n.y+n.h/2-c.h/2}if(dir==='d'){c.y=n.y+n.h+60;c.x=n.x+n.w/2-c.w/2}if(dir==='u'){c.y=n.y-60-c.h;c.x=n.x+n.w/2-c.w/2}
  link(p,n,c,c.c);{const e=lastEdgeW(p,c,main);if(e&&e.b===c.id)e.o=dir==='r'||dir==='l'?'h':'v'}placeFree(p,c,dir);push(p.d.id,b);redraw(p);save();selNode(p,c);afterNew(p,c)}
 function mmResize(h,p,n,d,g){h.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{h.setPointerCapture(e.pointerId)}catch(err){}const b=snap(p.d),X=e.clientX,Y=e.clientY,ox=n.x,oy=n.y,w0=n.w-nbPad(n),h0=n.h;let moved=false;
-  const mv=ev=>{moved=true;const[W,H]=DIM[p.d.o];n.uw=Math.max(30,Math.min(W-ox-nbPad(n)-4,w0+(ev.clientX-X)/z));n.uh=Math.max(24,Math.min(H-oy-4,h0+(ev.clientY-Y)/z));sizeNode(n);n.x=ox;n.y=oy;Object.assign(d.style,{width:n.w+2*g+'px',height:n.h+2*g+'px'});queueRedraw(p)};
+  const mv=ev=>{moved=true;const[W,H]=DIM[p.d.o];n.uw=Math.max(20,w0+(ev.clientX-X)/z);n.uh=Math.max(16,h0+(ev.clientY-Y)/z);sizeNode(n);n.x=ox;n.y=oy;Object.assign(d.style,{width:n.w+2*g+'px',height:n.h+2*g+'px'});queueRedraw(p)};
   const up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);if(!moved)return;n.uw=r1(n.uw);n.uh=r1(n.uh);sizeNode(n);n.x=ox;n.y=oy;push(p.d.id,b);redraw(p);save();showMM();mmTb()};
   h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)})}
 function setEx(p,n,on){const b=snap(p.d);n._kt=1;if(on){n.ex=1;delete n.hide;if(GROW[n.sh]||n.sh==='dia')n.sh='rr'}else{delete n.ex;delete n.hide;delete n.sub;delete n.sk}sizeNode(n);delete n._kt;clampNode(n,p.d);push(p.d.id,b);redraw(p);save();showMM();mmTb();if(on&&!writeMode())editSub(p,n)}
