@@ -87,6 +87,7 @@ svg{width:22px;height:22px;display:block}
 #mmtb{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:5px 10px;background:light-dark(#f4eef1,#2a2330);border-bottom:1px solid var(--ln);flex:none;font-size:14px}
 #mmtb button{height:38px;padding:0 10px;border-radius:10px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}#mmtb button:hover{background:var(--act)}#mmtb button.on{background:var(--act);color:var(--ac);font-weight:600}#mmtb svg{width:20px;height:20px}
 #mmtb .mtl{font-weight:700;color:var(--ac);padding:0 8px 0 4px}#mmtb .mseg{display:inline-flex;background:light-dark(#fff,#1c1b1f);border-radius:11px;padding:2px}#mmtb .mseg button{height:34px}
+.mpen{display:inline-block;border-radius:50%;box-shadow:0 0 0 2px var(--bar),0 0 0 3px var(--ln)}
 .mpd{display:inline-flex;gap:2px}.mpd b{width:12px;height:12px;border-radius:50%}.mpd b:first-child{width:15px;height:15px}
 .mbc{display:inline-flex;gap:4px;padding:0 4px}.mbc button{width:26px!important;height:26px!important;padding:0!important;border-radius:50%!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}.mbc button.on{box-shadow:0 0 0 2px var(--bar),0 0 0 4px var(--ac)}
 .mhint{color:var(--mut);padding:0 6px}@media (max-width:1400px){#mmtb .mtl,#mmtb .mhint[style]{display:none}}#mmtb .sep{width:1px;height:24px;background:var(--ln);margin:0 4px}
@@ -1134,17 +1135,36 @@ function mmTb(){const tb=$('#mmtb');if(set.tool!=='mm'){tb.hidden=true;return}co
  <button data-mt="vorm" title="Vorm van de vakjes">${I.shape}Vorm</button>
  <button data-mt="lay" title="Indeling">${I.mm}Indeling</button>
  <button data-mt="con" title="Verbindingen">${sv('<path d="M3 18C10 18 12 6 21 6"/>')}Lijnen</button>
+ <button data-mt="pen" title="Pen om in de vakjes te schrijven: soort, dikte en kleur"><i class="mpen" style="background:${set.pen.c};width:${Math.max(6,Math.min(16,set.pen.w*2.2))}px;height:${Math.max(6,Math.min(16,set.pen.w*2.2))}px"></i>Pen</button>
  <button data-mt="guide" class="${set.mm.guide!==false?'on':''}" title="Hulplijnen in de vakjes om recht te schrijven">${sv('<path d="M4 8h16M4 13h16M4 18h16" stroke-dasharray="2 2.5"/>')}Hulplijnen</button>
  <button data-mt="quiz" title="Alle uitleg op deze pagina verbergen of tonen om jezelf te overhoren">${sv('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .6-1.5 1.2-1.5 2.3M12 17h.01"/>')}Overhoren</button>
  <span class="sep"></span>
  ${m?`<button data-mt="num" class="${(()=>{const g=mmGraph(m.p.d),pr=g.par.get(m.n.id)||m.n;return pr.num?'on':''})()}" title="Dit niveau nummeren: 1, 2, 3 ...">${sv('<circle cx="8" cy="12" r="5"/><path d="M7 10.5l1.2-1v5M14 12h7"/>')}Nummeren</button>${m.n.ex?`<button data-mt="subt" title="Uitleg typen">${I.text}Uitleg typen</button><button data-mt="subh" class="${m.n.hide?'on':''}" title="Uitleg in- of uitklappen">${m.n.hide?'Uitleg tonen':'Uitleg verbergen'}</button><button data-mt="subx" title="Uitleg weghalen">− Uitleg</button>`:`<button data-mt="sub" title="Lagere tekst onder de titel toevoegen">${I.plus}Uitleg</button>`}${m.n.uw?`<button data-mt="rsz" title="Vakje terug naar de standaardgrootte">${sv('<path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/>')}Standaardgrootte</button>`:''}<span class="mhint" style="padding-right:2px">Kleur tak</span><span class="mbc">${[pal[1],...pal[2]].map(c=>`<button data-bc="${c}" style="background:${c}" class="${m.n.c===c?'on':''}" title="Kleur voor deze tak"></button>`).join('')}</span>`:`<span class="mhint">Tik op een vakje om zijn kleur te kiezen. Sleep vakjes met je vinger.</span>`}`;
  tb.hidden=false}
+/* pen instellen zonder de mindmap-modus te verlaten */
+function mmPenPop(btn){const R=RNG.pen,cols=[...new Set([...set.pal.pen,...CPAGES.donker.slice(0,2).flatMap(p=>p[1])])].slice(0,24);
+ openPop(btn,`<div class="ppn"><h4>Pen om in de vakjes te schrijven</h4>
+ <div class="ppt">${PT.map(([v,l])=>`<button data-pt="${v}" title="${l}"><canvas width="120" height="72"></canvas><span>${l}</span></button>`).join('')}</div>
+ <div class="ppr"><span>Grootte</span><button data-st="-1">−</button><input type="range" data-r="w" min="${R[0]}" max="${R[1]}" step="${R[2]}"><button data-st="1">+</button><b data-o="w"></b></div>
+ <div class="ppc">${cols.map(c=>`<button data-c="${c}" style="background:${c}" title="${c}"></button>`).join('')}<button class="cpm" data-more title="Meer kleuren"></button></div></div>`,el=>{
+  const sync=()=>{const o={k:'pen',c:set.pen.c,w:set.pen.w,a:set.pen.a??1,t:set.pen.t||'vul',ls:set.pen.ls||'solid'};
+   el.querySelectorAll('[data-pt]').forEach(b=>{b.classList.toggle('on',b.dataset.pt===o.t);const x=b.querySelector('canvas').getContext('2d');x.setTransform(2,0,0,2,0,0);x.clearRect(0,0,60,36);previewStroke(x,{...o,t:b.dataset.pt},60,36)});
+   el.querySelector('[data-r=w]').value=o.w;el.querySelector('[data-o=w]').textContent=(+o.w).toFixed(1);el.querySelectorAll('.ppc [data-c]').forEach(b=>b.classList.toggle('on',b.dataset.c===o.c));mmTb()};
+  const setW=w=>{set.pen.w=+Math.max(R[0],Math.min(R[1],w)).toFixed(1);if(set.pen.pi>=0)set.pw.pen[set.pen.pi]=set.pen.w};
+  el.querySelector('.ppn').addEventListener('input',e=>{if(e.target.dataset.r==='w'){setW(+e.target.value);sync()}});
+  el.querySelector('.ppn').addEventListener('change',()=>saveSet());
+  el.querySelector('.ppn').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+   if(t.dataset.pt)set.pen.t=t.dataset.pt;else if(t.dataset.st)setW(set.pen.w+(+t.dataset.st)*.2);else if(t.dataset.c){set.pen.c=t.dataset.c;addRecent('pen',t.dataset.c)}
+   else if('more' in t.dataset){closePop();return bigPicker(set.pen.c,c=>{set.pen.c=c;addRecent('pen',c);saveSet();mmTb()})}
+   saveSet();sync()});
+  sync()},()=>{})}
 function recolorBranch(p,n,c){const g=mmGraph(p.d),{T}=treeOf(g,n);n.c=c;n.bc=c;const edge=x=>{for(const e of p.d.e||[])if(e.b===x.id&&!e.x)e.c=x.c};edge(n);
  const walk=(x,dp)=>{for(const k of T.get(x.id)||[]){k.bc=c;k.c=shade(c,Math.min(.55,.24*dp));edge(k);walk(k,dp+1)}};walk(n,1)}
 $('#mmtb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const m=mmSel,a=b.dataset.mt;
  if(b.dataset.bc){if(!m)return;const bb=snap(m.p.d);recolorBranch(m.p,m.n,b.dataset.bc);push(m.p.d.id,bb);redraw(m.p);save();mmTb();return}
  if(a?.startsWith('in:')){set.mm.in=a.slice(3);saveSet();mmTb();toast(writeMode()?'Nieuwe vakjes blijven leeg: schrijf erin met de pen':'Nieuwe vakjes openen meteen om te typen');return}
  if(a==='guide'){set.mm.guide=set.mm.guide===false;saveSet();mmTb();P.forEach(p=>{if(p.d.n?.length)redraw(p)});return}
+ if(a==='pen')return mmPenPop(b);
  if(a==='pal'||a==='vorm'||a==='lay'||a==='con')return mmPop(b,a);
  if(a==='quiz')return quizAll();
  if(!m)return;
@@ -1190,7 +1210,7 @@ sc.addEventListener('pointerdown',e=>{
   try{sc.setPointerCapture(e.pointerId)}catch(err){}const p=pageOf(pg),[x,y]=loc(e,pg),plus=e.target.closest('.mmp');
   if(plus&&mmSel){act={k:'link',p,id:e.pointerId,n:mmSel.n,plus,sx:x,sy:y,x,y};startLive(p);return}
   const n=nodeAt(p,x,y,16);
-  const st={k:'pen',c:set.pen.c,w:set.pen.w,pt:set.pen.t||'vul',p:[]};addPt(st,x,y,e);const a={k:'mmd',p,id:e.pointerId,from:n,st,sx:x,sy:y,x,y,b:snap(p.d)};act=a;startLive(p);
+  const st={k:'pen',c:set.pen.c,w:set.pen.w,pt:set.pen.t||'vul',p:[]};if(set.pen.a!=null&&set.pen.a<1)st.a=set.pen.a;if(set.pen.ls&&set.pen.ls!=='solid')st.ls=set.pen.ls;addPt(st,x,y,e);const a={k:'mmd',p,id:e.pointerId,from:n,st,sx:x,sy:y,x,y,b:snap(p.d)};act=a;startLive(p);
   /* pen even stilhouden op een vorm = verplaatsen */
   if(n)a.ht=setTimeout(()=>{if(act!==a||Math.hypot(a.x-a.sx,a.y-a.sy)>5/z)return;endLive(p);act={k:'nmv',p,id:a.id,n,b:a.b,lx:a.x,ly:a.y,sx:a.sx,sy:a.sy,moved:true};selNode(p,n);toast('Sleep om de vorm te verplaatsen')},420);return}
  e.preventDefault();touches.clear();pinch=null;cancelAnimationFrame(inert);
