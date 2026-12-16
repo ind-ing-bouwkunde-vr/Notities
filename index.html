@@ -831,9 +831,16 @@ function drawNode(c,n){c.save();shapePath(c,n.sh,n.x,n.y,n.w,n.h);c.fillStyle=ti
 function borderPt(n,tx,ty){const cx=n.x+n.w/2,cy=n.y+n.h/2,dx=tx-cx,dy=ty-cy;if(!dx&&!dy)return[cx,cy];let k;
  if(n.sh==='el'||n.sh==='cloud'||n.sh==='flower')k=1/Math.hypot(dx/(n.w/2),dy/(n.h/2));else if(n.sh==='dia'||n.sh==='star'||n.sh==='heart')k=1/(Math.abs(dx)/(n.w/2)+Math.abs(dy)/(n.h/2));else k=Math.min(Math.abs(n.w/2/(dx||1e-9)),Math.abs(n.h/2/(dy||1e-9)));
  return[cx+dx*k,cy+dy*k]}
-function edgePts(A,B,o){const a=[A.x+A.w/2,A.y+A.h/2],b=[B.x+B.w/2,B.y+B.h/2],adx=Math.abs(b[0]-a[0]),ady=Math.abs(b[1]-a[1]);if(o==='v'&&adx>ady*1.6)o='h';else if(o==='h'&&ady>adx*1.6)o='v';const hz=o?o==='h':adx>=ady;
- const p0=o?(hz?borderPt(A,a[0]+(b[0]>=a[0]?1e4:-1e4),a[1]):borderPt(A,a[0],a[1]+(b[1]>=a[1]?1e4:-1e4))):borderPt(A,...b),p1=o?(hz?borderPt(B,b[0]+(b[0]>=a[0]?-1e4:1e4),b[1]):borderPt(B,b[0],b[1]+(b[1]>=a[1]?-1e4:1e4))):borderPt(B,...a);
- const m=hz?(p1[0]-p0[0])/2:(p1[1]-p0[1])/2;return hz?[p0,[p0[0]+m,p0[1]],[p1[0]-m,p1[1]],p1]:[p0,[p0[0],p0[1]+m],[p1[0],p1[1]-m],p1]}
+/* verbinding vertrekt waar de lijn tussen beide vakjes de rand snijdt: overal op de omtrek, niet enkel de 4 middens */
+function edgePts(A,B,o){const a=[A.x+A.w/2,A.y+A.h/2],b=[B.x+B.w/2,B.y+B.h/2];let p0,p1;
+ const ox0=Math.max(A.x,B.x),ox1=Math.min(A.x+A.w,B.x+B.w),oy0=Math.max(A.y,B.y),oy1=Math.min(A.y+A.h,B.y+B.h);
+ if(ox1-ox0>12&&(B.y>=A.y+A.h||A.y>=B.y+B.h)){const x=(ox0+ox1)/2,dn=B.y>=A.y+A.h;p0=[x,dn?A.y+A.h:A.y];p1=[x,dn?B.y:B.y+B.h]}
+ else if(oy1-oy0>12&&(B.x>=A.x+A.w||A.x>=B.x+B.w)){const y=(oy0+oy1)/2,rt=B.x>=A.x+A.w;p0=[rt?A.x+A.w:A.x,y];p1=[rt?B.x:B.x+B.w,y]}
+ else{p0=borderPt(A,...b);p1=borderPt(B,...a)}
+ const nrm=(n,p)=>{if(n.sh==='el'||n.sh==='cloud'||n.sh==='flower'||n.sh==='dia'||n.sh==='star'||n.sh==='heart'){const dx=p[0]-(n.x+n.w/2),dy=p[1]-(n.y+n.h/2),l=Math.hypot(dx,dy)||1;return[dx/l,dy/l]}
+  const dl=Math.abs(p[0]-n.x),dr=Math.abs(p[0]-n.x-n.w),dt=Math.abs(p[1]-n.y),db=Math.abs(p[1]-n.y-n.h),m=Math.min(dl,dr,dt,db);return m===dl?[-1,0]:m===dr?[1,0]:m===dt?[0,-1]:[0,1]};
+ const n0=nrm(A,p0),n1=nrm(B,p1),d=Math.max(20,Math.hypot(p1[0]-p0[0],p1[1]-p0[1])*.4);
+ return[p0,[p0[0]+n0[0]*d,p0[1]+n0[1]*d],[p1[0]+n1[0]*d,p1[1]+n1[1]*d],p1]}
 function drawEdge(c,e,A,B){let[p0,c1,c2,p1]=edgePts(A,B,e.o);const w=e.w||2;c.save();c.strokeStyle=c.fillStyle=e.c;c.lineWidth=w;c.lineCap='round';c.lineJoin='round';
  /* richting aan het einde van de lijn, om de pijlpunt netjes in het verlengde te zetten */
  let dir=null,AL=0,tip=null;
