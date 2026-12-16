@@ -787,7 +787,7 @@ function sizeNode(n){inkFix(n);let KX=0,KY=0;for(const s of n.k||[])for(let i=0;
  const L=nLines(mc,n),tw=Math.max(0,...L.map(l=>l.w));
  if(n.ex&&n.hide){/* uitleg verborgen: enkel een klein vakje met de titel */
   let w=Math.max(n.v?tw+30:0,KX?KX+16:0,60),h=Math.max(n.v?L.length*n.f*1.3+12:0,KY?KY+8:0,2.2*n.f)+12;if(n.sh==='pill')w+=h*.4;w+=nbPad(n);delete n.th;
-  const had=n.w>0,cx=n.x+n.w/2;n.w=r1(w);n.h=r1(h);if(had)n.x=r1(cx-w/2);return}
+  n.w=r1(w);n.h=r1(h);return}
  let w=Math.max(100*n.f/18,tw+34),h=Math.max(48*n.f/18,L.length*n.f*1.3+24);const g=GROW[n.sh];if(g){w*=g[0];h*=g[1]}if(n.sh==='pill')w+=h*.4;
  if(n.hw){w=Math.max(w,8.5*n.f*(g?g[0]:1));h=Math.max(h,2.6*n.f*(g?g[1]:1))}
  if(n.uw){/* zelf gekozen grootte: nooit kleiner dan de tekst of het handschrift erin */
@@ -805,7 +805,7 @@ function sizeNode(n){inkFix(n);let KX=0,KY=0;for(const s of n.k||[])for(let i=0;
   let sh=Math.max(lines?lines*lh2+16:0,iy?iy+12:0,n.hw&&!n.sub?2*Math.max(24,f2*1.75)+12:0,28);if(n.uw&&n.uh)sh=Math.max(sh,n.uh-th);
   n.th=r1(th);h=th+sh}else delete n.th;
  w+=nbPad(n);
- const had=n.w>0,cx=n.x+n.w/2,cy=n.y+n.h/2;n.w=r1(w);n.h=r1(h);if(had){n.x=r1(cx-w/2);if(!(n.ex||n._kt))n.y=r1(cy-h/2)}}
+ n.w=r1(w);n.h=r1(h)}/* linkerbovenhoek blijft altijd staan: het vakje groeit naar rechts en naar onder */
 const SUBI=26,subOn=n=>!!(n.ex&&!n.hide),nTh=n=>subOn(n)&&n.th?n.th:(n.ex&&n.hide?n.h-12:n.h);
 const chevHit=(n,x,y)=>!!n.ex&&Math.abs(x-(n.x+n.w/2))<20&&y>n.y+n.h-20&&y<n.y+n.h+4;
 function shapePath(c,sh,x,y,w,h){c.beginPath();
@@ -993,7 +993,7 @@ const depthOf=(g,n)=>{let d=0,q=n;const seen=new Set();while(g.par.has(q.id)&&!s
 function colFor(g,par,root,c){if(par===root){c.c=nextBr(g,root);c.bc=c.c;return}const bc=par.bc||par.c,dp=depthOf(g,par)+1;c.bc=bc;c.c=shade(bc,Math.min(.55,.24*(dp-1)))}
 const writeMode=()=>set.mm.in!=='type';
 function afterNew(p,c){if(!writeMode())editNode(p,c)}
-function clampNode(n,d){const[W,H]=DIM[d.o],m=4;if(n.w>W-2*m||n.h>H-2*m){const k=Math.min((W-2*m)/n.w,(H-2*m)/n.h);n.f=Math.max(8,Math.floor(n.f*k));sizeNode(n)}n.x=r1(Math.max(m,Math.min(W-m-n.w,n.x)));n.y=r1(Math.max(m,Math.min(H-m-n.h,n.y)))}
+function clampNode(n,d){return;/* niets automatisch verplaatsen of verkleinen */const[W,H]=DIM[d.o],m=4;if(n.w>W-2*m||n.h>H-2*m){const k=Math.min((W-2*m)/n.w,(H-2*m)/n.h);n.f=Math.max(8,Math.floor(n.f*k));sizeNode(n)}n.x=r1(Math.max(m,Math.min(W-m-n.w,n.x)));n.y=r1(Math.max(m,Math.min(H-m-n.h,n.y)))}
 /* hele mindmap binnen de pagina: eerst verschuiven, en als ze te groot is, kleiner maken */
 function fitMap(p,ids){const d=p.d,[W,H]=DIM[d.o],m=10,N=new Map((d.n||[]).map(n=>[n.id,n])),Hd=hiddenOf(d),all=ids.map(id=>N.get(id)).filter(Boolean),vis=all.filter(n=>!Hd.has(n.id));if(!vis.length)return;
  const box=()=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const n of vis){x0=Math.min(x0,n.x);y0=Math.min(y0,n.y);x1=Math.max(x1,n.x+n.w);y1=Math.max(y1,n.y+n.h)}return[x0,y0,x1,y1]};
@@ -1049,7 +1049,7 @@ function layoutMap(p,n0,mode,last){const d=p.d,g=mmGraph(d),root=rootOf(g,n0),{T
  else if(mode==='omlaag'){const sp=span(root,false);place(root,root.y,cx-sp/2,'d')}
  else{const sp=span(root,true);place(root,root.x,cy-sp/2,'r')}
  for(const e of d.e||[])if(!e.x&&seen.has(e.a)&&(T.get(e.a)||[]).some(k=>k.id===e.b)){const dr=dirOf.get(e.b);if(dr)e.o=HZ(dr)?'h':'v'}
- fitMap(p,[...seen])}
+ }
 function nextBr(g,root){const used=(g.K.get(root.id)||[]).map(k=>k.c);const BR=mmPal()[2];return BR.find(c=>!used.includes(c))||BR[used.length%BR.length]}
 function recolor(p,n0){const g=mmGraph(p.d),root=rootOf(g,n0),{T}=treeOf(g,root),[,rc,BR]=mmPal();root.c=rc;delete root.bc;
  const edge=n=>{for(const e of p.d.e||[])if(e.b===n.id&&!e.x)e.c=n.c};
