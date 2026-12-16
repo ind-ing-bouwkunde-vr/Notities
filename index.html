@@ -567,7 +567,7 @@ function build(){SN.clear();
 function layout(){for(const p of P){const[W,H]=DIM[p.d.o];p.pg.style.width=W*z+'px';p.pg.style.height=H*z+'px';p.ly.style.width=W+'px';p.ly.style.height=H+'px';p.ly.style.transform=`scale(${z})`}P.forEach(p=>{if(p.hc)p.hc.style.display='none'});$('#zl').textContent=Math.round(z*100)+'%';if(mmSel)showMM();if(sel)showSel();clearTimeout(rt);rt=setTimeout(()=>P.forEach(p=>{if(p.vis){render(p);sharp(p)}}),140)}
 const BASE=2.5;
 function render(p){if(!p.vis)return;const s=Math.min(z*dpr(),BASE);if(p.s===s&&!p.dirty){sharp(p);return}const[W,H]=DIM[p.d.o];p.cv.width=Math.round(W*s);p.cv.height=Math.round(H*s);p.ctx=p.cv.getContext('2d');p.ctx.setTransform(s,0,0,s,0,0);paint(p.ctx,p.d,W,H);p.s=s;p.dirty=false;sharp(p)}
-function free(p){p.cv.width=p.cv.height=0;p.s=0;p.ctx=null;if(p.hc){p.hc.remove();p.hc=p.hx=null}}
+function free(p){if(p.lv&&LV){LV.width=LV.height=0;LV.remove();p.lv=p.lx=null}p.cv.width=p.cv.height=0;p.s=0;p.ctx=null;if(p.hc){p.hc.remove();p.hc=p.hx=null}}
 /* scherpe laag: bij sterk inzoomen wordt enkel het zichtbare stuk in volle resolutie getekend */
 function viewRect(p){const r=p.pg.getBoundingClientRect(),v=sc.getBoundingClientRect(),m=160,x0=Math.max(r.left,v.left-m),y0=Math.max(r.top,v.top-m),x1=Math.min(r.right,v.right+m),y1=Math.min(r.bottom,v.bottom+m);if(x1<=x0||y1<=y0)return null;return{x:(x0-r.left)/z,y:(y0-r.top)/z,w:(x1-x0)/z,h:(y1-y0)/z}}
 function geo(c,ctx,g,s){c.style.cssText=`inset:auto;left:${g.x*z}px;top:${g.y*z}px;width:${g.w*z}px;height:${g.h*z}px`;c.width=Math.round(g.w*s);c.height=Math.round(g.h*s);ctx.setTransform(s,0,0,s,-g.x*s,-g.y*s)}
@@ -668,7 +668,8 @@ function simplify(s){const p=s.p,n=p.length/3;if(s.sh||n<5)return;const keep=new
  const o=[];for(let i=0;i<n;i++)if(keep[i])o.push(p[i*3],p[i*3+1],p[i*3+2]);s.p=o}
 function addPt(s,x,y,e){const pr=e.pointerType==='pen'?(e.pressure||.5):.5,p=s.p,n=p.length;if(n&&Math.hypot(x-p[n-3],y-p[n-2])<Math.min(.5,.8/z))return;p.push(r1(x),r1(y),Math.round(pr*100)/100)}
 /* live laag: één canvas per pagina dat blijft bestaan (geen nieuw groot canvas per lijn), met lage vertraging */
-function startLive(p){render(p);let c=p.lv;if(!c){c=document.createElement('canvas');p.lv=c;p.lx=c.getContext('2d')}if(c.nextSibling!==p.ly)p.pg.insertBefore(c,p.ly);c.style.display='';
+let LV=null,LX=null;
+function startLive(p){render(p);if(!LV){LV=document.createElement('canvas');LX=LV.getContext('2d')}for(const q of P)if(q!==p&&q.lv){q.lv=q.lx=null}const c=LV;p.lv=LV;p.lx=LX;if(c.nextSibling!==p.ly)p.pg.insertBefore(c,p.ly);c.style.display='';
  if(p.hc&&p.hg&&p.hc.style.display!=='none'){const g=p.hg,s=g.s,W=Math.round(g.w*s),H=Math.round(g.h*s);c.style.cssText=`inset:auto;left:${g.x*z}px;top:${g.y*z}px;width:${g.w*z}px;height:${g.h*z}px`;if(c.width!==W||c.height!==H){c.width=W;c.height=H}else{p.lx.setTransform(1,0,0,1,0,0);p.lx.clearRect(0,0,W,H)}p.lx.setTransform(s,0,0,s,-g.x*s,-g.y*s)}
  else{c.style.cssText='';if(c.width!==p.cv.width||c.height!==p.cv.height){c.width=p.cv.width;c.height=p.cv.height}else{p.lx.setTransform(1,0,0,1,0,0);p.lx.clearRect(0,0,c.width,c.height)}p.lx.setTransform(p.s,0,0,p.s,0,0)}p.lbb=null}
 let lr=0;function queueLive(){if(lr)return;lr=requestAnimationFrame(()=>{lr=0;if(!act||(act.k!=='draw'&&act.k!=='mmd'))return;const p=act.p;if(!p.lx)return;let st=act.st;
