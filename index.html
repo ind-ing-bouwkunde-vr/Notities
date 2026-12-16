@@ -131,6 +131,7 @@ svg{width:22px;height:22px;display:block}
 .fmt{display:flex;gap:2px;margin-left:6px}.fmt button{width:40px;height:40px;border-radius:10px;font-size:18px;font-family:Georgia,serif}.fmt button.on{background:var(--act);color:var(--ac)}
 .pws{display:flex}.wp{width:38px;height:44px;display:grid;place-items:center;border-radius:10px;color:var(--mut)}.wp.on{background:var(--act);color:var(--ac)}.wp i{display:block;border-radius:50%}
 .mms{position:absolute;border:1.5px dashed #8a2d5a;border-radius:6px;pointer-events:none}
+.mmr{position:absolute;pointer-events:auto;touch-action:none;cursor:nwse-resize;background:#fff;border:2px solid #8a2d5a;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.25);background-image:linear-gradient(135deg,transparent 45%,#8a2d5a 45%,#8a2d5a 55%,transparent 55%,transparent 70%,#8a2d5a 70%,#8a2d5a 78%,transparent 78%)}
 .mmp{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;background:#8a2d5a;color:#fff;display:grid;place-items:center;line-height:1;font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.2)}
 .mme{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.3;color:#1d1d1f;outline:none;white-space:pre-wrap;overflow-wrap:break-word;pointer-events:auto;user-select:text;-webkit-user-select:text;color-scheme:light}
 .dotw{width:30px;height:30px;display:grid;place-items:center;flex:none}#dot{border-radius:50%;display:block;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
@@ -747,13 +748,16 @@ const GROW={el:[1.4,1.45],dia:[1.6,1.7],cloud:[1.45,1.6],heart:[1.7,1.9],star:[2
 let mmSel=null,mmEdit=null,GUIDE=true;
 const mc=document.createElement('canvas').getContext('2d');
 function wrapLines(c,txt,mw){const out=[];for(const para of txt.split('\n')){let line='';for(const w of para.split(' ')){const t=line?line+' '+w:w;if(line&&c.measureText(t).width>mw){out.push(line);line=w}else line=t}out.push(line)}return out}
-const nFont=n=>`${n.it?'italic ':''}${n.bo===0?'400':'600'} ${n.f}px Figtree, sans-serif`;const nDeco=n=>n.ul?'underline':'none',nMax=n=>240*n.f/18;
+const nFont=n=>`${n.it?'italic ':''}${n.bo===0?'400':'600'} ${n.f}px Figtree, sans-serif`;const nDeco=n=>n.ul?'underline':'none',nMax=n=>n.uw?Math.max(30,n.uw*(GROW[n.sh]?.62:1)-34):240*n.f/18;
 const nRuns=n=>n.r||[{t:n.v||''}],nLines=(c,n)=>richLines(c,nRuns(n),n.f,nMax(n),n.bo===0?400:600,800,n.it,n.ul);
 const nbPad=n=>n.nb?Math.round(n.f*1.7+12):0;let NUM=new Map();
 function sizeNode(n){const L=nLines(mc,n),tw=Math.max(0,...L.map(l=>l.w));
  let w=Math.max(100*n.f/18,tw+34),h=Math.max(48*n.f/18,L.length*n.f*1.3+24);const g=GROW[n.sh];if(g){w*=g[0];h*=g[1]}if(n.sh==='pill')w+=h*.4;
  if(n.hw){w=Math.max(w,8.5*n.f*(g?g[0]:1));h=Math.max(h,3.6*n.f*(g?g[1]:1))}
- if(n.mw)w=Math.max(w,n.mw);if(n.mh)h=Math.max(h,n.mh);w+=nbPad(n);
+ if(n.uw){/* zelf gekozen grootte: nooit kleiner dan de tekst of het handschrift erin */
+  let ix=0,iy=0;for(const s of n.k||[])for(let i=0;i<s.p.length;i+=3){ix=Math.max(ix,Math.abs(s.p[i]));iy=Math.max(iy,Math.abs(s.p[i+1]))}const G=g||[1,1];
+  w=Math.max(n.uw,(tw+34)*(g?G[0]:1),ix?(ix*2+16)*G[0]:0,40);h=Math.max(n.uh||0,(L.length*n.f*1.3+16)*(g?G[1]:1),iy?(iy*2+12)*G[1]:0,28)}
+ else{if(n.mw)w=Math.max(w,n.mw);if(n.mh)h=Math.max(h,n.mh)}w+=nbPad(n);
  const had=n.w>0,cx=n.x+n.w/2,cy=n.y+n.h/2;n.w=r1(w);n.h=r1(h);if(had){n.x=r1(cx-w/2);n.y=r1(cy-h/2)}}
 function shapePath(c,sh,x,y,w,h){c.beginPath();
  if(sh==='el')c.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,Math.PI*2);
@@ -809,11 +813,16 @@ function lastEdgeW(p,c,main){const e=p.d.e[p.d.e.length-1];if(e&&e.b===c.id){e.w
 function addChild(p,n,dir){{const g=mmGraph(p.d),root=rootOf(g,n);if(root!==n){const sd=sideOf(root,n),opp={r:'l',l:'r',u:'d',d:'u'};if(dir===opp[sd])dir=sd}}const b=snap(p.d),c=newNode(p,0,0),main=styleChild(p,n,c);
  if(dir==='r'){c.x=n.x+n.w+80;c.y=n.y+n.h/2-c.h/2}if(dir==='l'){c.x=n.x-80-c.w;c.y=n.y+n.h/2-c.h/2}if(dir==='d'){c.y=n.y+n.h+60;c.x=n.x+n.w/2-c.w/2}if(dir==='u'){c.y=n.y-60-c.h;c.x=n.x+n.w/2-c.w/2}
  link(p,n,c,c.c);{const e=lastEdgeW(p,c,main);if(e&&e.b===c.id)e.o=dir==='r'||dir==='l'?'h':'v'}relayout(p,n,dir,c);{const g=mmGraph(p.d),ids=treeOf(g,rootOf(g,n)).seen,ns=(p.d.n||[]).filter(x=>ids.has(x.id));if(ns.some((a,i)=>ns.some((o,j)=>j>i&&a.x<o.x+o.w+6&&a.x+a.w+6>o.x&&a.y<o.y+o.h+6&&a.y+a.h+6>o.y)))layoutMap(p,n,set.mm.lay||'rond');fitMap(p,[...ids])}push(p.d.id,b);redraw(p);save();selNode(p,c);afterNew(p,c)}
+function mmResize(h,p,n,d,g){h.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{h.setPointerCapture(e.pointerId)}catch(err){}const b=snap(p.d),X=e.clientX,Y=e.clientY,ox=n.x,oy=n.y,w0=n.w-nbPad(n),h0=n.h;let moved=false;
+  const mv=ev=>{moved=true;const[W,H]=DIM[p.d.o];n.uw=Math.max(30,Math.min(W-ox-nbPad(n)-4,w0+(ev.clientX-X)/z));n.uh=Math.max(24,Math.min(H-oy-4,h0+(ev.clientY-Y)/z));sizeNode(n);n.x=ox;n.y=oy;Object.assign(d.style,{width:n.w+2*g+'px',height:n.h+2*g+'px'});queueRedraw(p)};
+  const up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);if(!moved)return;n.uw=r1(n.uw);n.uh=r1(n.uh);sizeNode(n);n.x=ox;n.y=oy;push(p.d.id,b);redraw(p);save();showMM();mmTb()};
+  h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)})}
 function selNode(p,n){const old=mmSel;mmSel=n?{p,n}:null;showMM();mmTb();if(set.mm.guide!==false){if(old&&old.n!==n&&old.p.d.n?.includes(old.n))redraw(old.p);if(n&&(!old||old.n!==n))redraw(p)}}
 function showMM(){document.querySelectorAll('.mms').forEach(e=>e.remove());
  if(!mmSel||!mmSel.p.d.n?.includes(mmSel.n)){mmSel=null;$('#mmbar').hidden=true;return}
  const{p,n}=mmSel,d=document.createElement('div');d.className='mms';const g=8/z;Object.assign(d.style,{left:n.x-g+'px',top:n.y-g+'px',width:n.w+2*g+'px',height:n.h+2*g+'px',borderWidth:1.5/z+'px'});
  const s=34/z;d.innerHTML=['r','l','u','d'].map(k=>`<button class="mmp" data-d="${k}" style="width:${s}px;height:${s}px;font-size:${22/z}px;${k==='r'?`left:calc(100% + ${6/z}px);top:calc(50% - ${s/2}px)`:k==='l'?`right:calc(100% + ${6/z}px);top:calc(50% - ${s/2}px)`:k==='u'?`bottom:calc(100% + ${6/z}px);left:calc(50% - ${s/2}px)`:`top:calc(100% + ${6/z}px);left:calc(50% - ${s/2}px)`}" title="Verbonden vorm toevoegen (of slepen naar een andere vorm)">+</button>`).join('');
+ d.insertAdjacentHTML('beforeend',`<i class="mmr" title="Sleep om het vakje groter of kleiner te maken" style="width:${26/z}px;height:${26/z}px;right:${-13/z}px;bottom:${-13/z}px;border-width:${2/z}px"></i>`);mmResize(d.querySelector('.mmr'),p,n,d,g);
  p.ly.append(d);$('#mmbar').hidden=false;const hasK=(p.d.e||[]).some(e=>e.a===n.id),fb=$('#mmfold');fb.hidden=!hasK;fb.textContent=n.fold?'Uitklappen':'Inklappen';$('#mmbar [data-n=bo]').classList.toggle('on',n.bo!==0);$('#mmbar [data-n=it]').classList.toggle('on',!!n.it);$('#mmbar [data-n=ul]').classList.toggle('on',!!n.ul)}
 function editNode(p,n){if(mmEdit)document.querySelector('.mme')?.blur();const b=snap(p.d);mmEdit=n.id;redraw(p);
  const el=document.createElement('div');el.className='mme';el.contentEditable='true';
@@ -1076,7 +1085,7 @@ function mmTb(){const tb=$('#mmtb');if(set.tool!=='mm'){tb.hidden=true;return}co
  <button data-mt="con" title="Verbindingen">${sv('<path d="M3 18C10 18 12 6 21 6"/>')}Lijnen</button>
  <button data-mt="guide" class="${set.mm.guide!==false?'on':''}" title="Hulplijnen in de vakjes om recht te schrijven">${sv('<path d="M4 8h16M4 13h16M4 18h16" stroke-dasharray="2 2.5"/>')}Hulplijnen</button>
  <span class="sep"></span>
- ${m?`<button data-mt="num" class="${(()=>{const g=mmGraph(m.p.d),pr=g.par.get(m.n.id)||m.n;return pr.num?'on':''})()}" title="Dit niveau nummeren: 1, 2, 3 ...">${sv('<circle cx="8" cy="12" r="5"/><path d="M7 10.5l1.2-1v5M14 12h7"/>')}Nummeren</button><span class="mhint" style="padding-right:2px">Kleur tak</span><span class="mbc">${[pal[1],...pal[2]].map(c=>`<button data-bc="${c}" style="background:${c}" class="${m.n.c===c?'on':''}" title="Kleur voor deze tak"></button>`).join('')}</span>`:`<span class="mhint">Tik op een vakje om zijn kleur te kiezen. Sleep vakjes met je vinger.</span>`}`;
+ ${m?`<button data-mt="num" class="${(()=>{const g=mmGraph(m.p.d),pr=g.par.get(m.n.id)||m.n;return pr.num?'on':''})()}" title="Dit niveau nummeren: 1, 2, 3 ...">${sv('<circle cx="8" cy="12" r="5"/><path d="M7 10.5l1.2-1v5M14 12h7"/>')}Nummeren</button>${m.n.uw?`<button data-mt="rsz" title="Vakje terug naar de standaardgrootte">${sv('<path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/>')}Standaardgrootte</button>`:''}<span class="mhint" style="padding-right:2px">Kleur tak</span><span class="mbc">${[pal[1],...pal[2]].map(c=>`<button data-bc="${c}" style="background:${c}" class="${m.n.c===c?'on':''}" title="Kleur voor deze tak"></button>`).join('')}</span>`:`<span class="mhint">Tik op een vakje om zijn kleur te kiezen. Sleep vakjes met je vinger.</span>`}`;
  tb.hidden=false}
 function recolorBranch(p,n,c){const g=mmGraph(p.d),{T}=treeOf(g,n);n.c=c;n.bc=c;const edge=x=>{for(const e of p.d.e||[])if(e.b===x.id&&!e.x)e.c=x.c};edge(n);
  const walk=(x,dp)=>{for(const k of T.get(x.id)||[]){k.bc=c;k.c=shade(c,Math.min(.55,.24*dp));edge(k);walk(k,dp+1)}};walk(n,1)}
@@ -1087,6 +1096,7 @@ $('#mmtb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(a==='pal'||a==='vorm'||a==='lay'||a==='con')return mmPop(b,a);
  if(!m)return;
  if(a==='num')return toggleNum(m.p,m.n);
+ if(a==='rsz'){const bb=snap(m.p.d);delete m.n.uw;delete m.n.uh;sizeNode(m.n);clampNode(m.n,m.p.d);push(m.p.d.id,bb);redraw(m.p);save();showMM();mmTb();return}
  if(a==='kid')return $('#mmbar [data-n=kid]').click();
  if(a==='lay2')return $('#mmbar [data-n=lay]').click();
  if(a==='fm'||a==='fp')return $('#mmbar [data-n='+a+']').click()});
