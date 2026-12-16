@@ -185,7 +185,7 @@ svg{width:22px;height:22px;display:block}
   </nav>
   <div id="erow"><aside id="pside" hidden></aside><div id="sc"><div id="pages"></div></div></div>
   <div id="mmbar" hidden><button data-n="kid" title="Tak toevoegen (Tab)">+ Tak</button><button data-n="sib" title="Tak op hetzelfde niveau (Enter)">+ Naast</button><button data-n="fold" id="mmfold">Inklappen</button><button data-n="lay" title="Hele mindmap netjes herschikken">Herschikken</button><button data-n="txt" title="In dit vakje typen">Typen</button><button data-n="bo" class="fz" title="Vet" style="font-family:Georgia,serif">B</button><button data-n="it" class="fz" title="Cursief" style="font-family:Georgia,serif;font-style:italic">I</button><button data-n="ul" class="fz" title="Onderstreept" style="font-family:Georgia,serif;text-decoration:underline">U</button><button data-n="fm" title="Tekst kleiner" class="fz">A−</button><button data-n="fp" title="Tekst groter" class="fz big">A+</button><button data-n="del">Verwijderen</button><button data-n="ok">Klaar</button></div>
-  <div id="selbar" hidden><span id="seln"></span><span class="sbc" id="sbc"></span><button data-s="fm" title="Tekst kleiner" class="fz">A−</button><button data-s="fp" title="Tekst groter" class="fz big">A+</button><button data-s="dup">Dupliceren</button><button data-s="del"><span class="si"></span>Verwijderen</button><button data-s="ok">Klaar</button></div>
+  <div id="selbar" hidden><span id="seln"></span><span class="sbc" id="sbc"></span><button data-s="fm" title="Tekst kleiner" class="fz">A−</button><button data-s="fp" title="Tekst groter" class="fz big">A+</button><button data-s="copy">Kopiëren</button><button data-s="cut">Knippen</button><button data-s="dup">Dupliceren</button><button data-s="del"><span class="si"></span>Verwijderen</button><button data-s="ok">Klaar</button></div>
   <div id="menu" hidden>
     <button data-m="pdf"><span class="mi"></span>Notitieboek als PDF</button>
     <button data-m="ren"><span class="mi"></span>Notitieboek hernoemen</button>
@@ -278,7 +278,7 @@ const I={
  grid:sv('<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/>')
 };
 const DIM={p:[794,1123],l:[1123,794]};
-const BG=[['lines','Gelijnd'],['grid','Ruitjes'],['dots','Puntjes'],['blank','Blanco']];
+const BG=[['lines','Gelijnd'],['grid','Ruitjes'],['dots','Puntjes'],['blank','Blanco'],['cornell','Sjabloon: Cornell'],['week','Sjabloon: weekplanning'],['oef','Sjabloon: oefenblad'],['todo','Sjabloon: takenlijst']];
 const PAL={pen:['#1d1d1f','#1f4fd1','#d12c2c','#1f8a4c','#8a2d5a'],hl:['#ffe14d','#7dea8a','#ff8ccf','#7cc7ff','#ffb35c'],text:['#1d1d1f','#1f4fd1','#d12c2c','#1f8a4c','#8a2d5a']};
 const SZ={pen:[1.4,2.6,4.6],hl:[12,18,28],text:[16,22,30],er:[8,16,30]};
 PAL.mm=['#8a2d5a','#1f4fd1','#1f8a4c','#c77a12','#5b5f6b'];PAL.shape=[...PAL.pen];
@@ -317,7 +317,24 @@ function drawBg(c,bg,W,H){
  if(bg==='lines'){c.strokeStyle='#c8d4e8';c.lineWidth=.8;c.beginPath();for(let y=90;y<H-20;y+=30.2){c.moveTo(0,y);c.lineTo(W,y)}c.stroke();c.strokeStyle='#f0b8c8';c.beginPath();c.moveTo(72,0);c.lineTo(72,H);c.stroke()}
  else if(bg==='grid'){const g=18.9;c.strokeStyle='#dbe2ec';c.lineWidth=.6;c.beginPath();for(let x=g;x<W;x+=g){c.moveTo(x,0);c.lineTo(x,H)}for(let y=g;y<H;y+=g){c.moveTo(0,y);c.lineTo(W,y)}c.stroke()}
  else if(bg==='dots'){const g=18.9;c.fillStyle='#b6c0cf';for(let x=g;x<W;x+=g)for(let y=g;y<H;y+=g){c.fillRect(x-.8,y-.8,1.6,1.6)}}
+ else if(bg==='cornell'||bg==='week'||bg==='oef'||bg==='todo')drawTpl(c,bg,W,H);
 }
+function drawTpl(c,bg,W,H){const L=(t,x,y,al)=>{c.save();c.fillStyle='#8a94a6';c.font='600 12px Figtree, sans-serif';c.textAlign=al||'left';c.textBaseline='top';c.fillText(t,x,y);c.restore()};
+ const ln=(x0,y0,x1,y1)=>{c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke()},rows=(x0,x1,y0,y1,g)=>{c.strokeStyle='#e1e7f0';c.lineWidth=.7;for(let y=y0+g;y<y1-4;y+=g)ln(x0,y,x1,y)};
+ c.lineWidth=1.2;c.strokeStyle='#b9c4d6';
+ if(bg==='cornell'){const top=86,cx=Math.round(W*.3),sy=Math.round(H*.78);
+  L('Onderwerp',28,22);L('Datum',W-150,22);c.strokeStyle='#b9c4d6';ln(24,top-10,W-24,top-10);
+  rows(cx+10,W-24,top-10,sy,30.2);c.strokeStyle='#b9c4d6';c.lineWidth=1.2;ln(cx,top-10,cx,sy);ln(24,sy,W-24,sy);
+  L('Kernwoorden en vragen',28,top);L('Notities',cx+14,top);L('Samenvatting',28,sy+10);rows(24,W-24,sy+10,H-20,30.2)}
+ else if(bg==='week'){const D=['Maandag','Dinsdag','Woensdag','Donderdag','Vrijdag','Zaterdag','Zondag','Notities'],land=W>H,cols=land?4:2,rw=land?2:4,m=24,top=72,gw=(W-2*m)/cols,gh=(H-top-m)/rw;
+  L('Week van',28,24);ln(100,40,330,40);
+  D.forEach((d,i)=>{const x=m+(i%cols)*gw,y=top+Math.floor(i/cols)*gh;c.strokeStyle='#b9c4d6';c.lineWidth=1.2;if(c.roundRect){c.beginPath();c.roundRect(x+4,y+4,gw-8,gh-8,10);c.stroke()}else c.strokeRect(x+4,y+4,gw-8,gh-8);L(d,x+16,y+14);rows(x+12,x+gw-12,y+30,y+gh-8,26)})}
+ else if(bg==='oef'){const g=18.9;c.strokeStyle='#e4e9f1';c.lineWidth=.6;c.beginPath();for(let x=g;x<W;x+=g){c.moveTo(x,0);c.lineTo(x,H)}for(let y=g;y<H;y+=g){c.moveTo(0,y);c.lineTo(W,y)}c.stroke();
+  const land=W>H,cols=land?2:1,rw=land?2:4,m=20,gw=(W-2*m)/cols,gh=(H-2*m)/rw;c.strokeStyle='#b9c4d6';c.lineWidth=1.2;
+  for(let i=0;i<cols*rw;i++){const x=m+(i%cols)*gw,y=m+Math.floor(i/cols)*gh;c.strokeRect(x+3,y+3,gw-6,gh-6);c.save();c.fillStyle='#fff';c.fillRect(x+10,y+9,86,20);c.restore();L('Oefening '+(i+1),x+14,y+12);ln(x+3+gw*.5,y+gh-46,x+gw-3,y+gh-46);L('Uitkomst',x+gw*.5+10,y+gh-38)}}
+ else if(bg==='todo'){L('Takenlijst',28,26);ln(24,64,W-24,64);c.lineWidth=1;for(let y=90;y<H-30;y+=34){c.strokeStyle='#b9c4d6';c.strokeRect(30,y+6,16,16);c.strokeStyle='#e1e7f0';ln(58,y+26,W-30,y+26)}}
+}
+
 function resample(P,st){const R=[P[0]];let acc=0;for(let i=1;i<P.length;i++){let[ax,ay]=P[i-1];const[bx,by]=P[i];let d=Math.hypot(bx-ax,by-ay);while(d>0&&acc+d>=st){const t=(st-acc)/d;ax+=(bx-ax)*t;ay+=(by-ay)*t;R.push([ax,ay]);d=Math.hypot(bx-ax,by-ay);acc=0}acc+=d}R.push(P[P.length-1]);return R}
 function drawStroke(c,s){
  const p=s.p,n=p.length/3;if(!n)return;if(s.k==='hl'&&s.tip==='q'){if(!s._o)return alphaStroke(c,s,s.a??.38,'multiply');return hlSquare(c,s)}if(s.k!=='hl'&&s.a!=null&&s.a<1)return alphaStroke(c,s);c.save();c.lineCap='round';c.lineJoin='round';c.strokeStyle=c.fillStyle=s.c;
@@ -955,6 +972,26 @@ function pip(x,y,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i
 function selBox(){if(!sel)return null;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const f of sel.f||[]){const[X,Y,W,H]=shBox(f),m=f.lw/2;x0=Math.min(x0,X-m);y0=Math.min(y0,Y-m);x1=Math.max(x1,X+W+m);y1=Math.max(y1,Y+H+m)}for(const m of [...sel.im,...(sel.n||[])]){x0=Math.min(x0,m.x);y0=Math.min(y0,m.y);x1=Math.max(x1,m.x+m.w);y1=Math.max(y1,m.y+m.h)}for(const m of sel.im){x0=Math.min(x0,m.x);y0=Math.min(y0,m.y);x1=Math.max(x1,m.x+m.w);y1=Math.max(y1,m.y+m.h)}for(const s of sel.s){for(let i=0;i<s.p.length;i+=3){x0=Math.min(x0,s.p[i]-s.w/2);y0=Math.min(y0,s.p[i+1]-s.w/2);x1=Math.max(x1,s.p[i]+s.w/2);y1=Math.max(y1,s.p[i+1]+s.w/2)}}
  for(const t of sel.t){const el=sel.p.ly.querySelector(`.tb[data-id="${t.id}"]`);const w=el?el.offsetWidth:100,h=el?el.offsetHeight:t.f*1.4;x0=Math.min(x0,t.x);y0=Math.min(y0,t.y);x1=Math.max(x1,t.x+w);y1=Math.max(y1,t.y+h)}
  return[x0-6,y0-6,x1+6,y1+6]}
+/* ---------- kopiëren en plakken (ook naar een ander notitieboek) ---------- */
+let CLIP=null;
+function copySel(cut){if(!sel)return;const d=sel.p.d,ids=new Set(sel.n.map(n=>n.id)),[x0,y0,x1,y1]=selBox(),media={};
+ for(const m of sel.im)if(book.media?.[m.m])media[m.m]=book.media[m.m];
+ CLIP=JSON.parse(JSON.stringify({s:sel.s,t:sel.t,im:sel.im,n:sel.n,f:sel.f,e:(d.e||[]).filter(e=>ids.has(e.a)&&ids.has(e.b)),box:[x0,y0,x1,y1]}));CLIP.media=media;
+ const n=sel.s.length+sel.t.length+sel.im.length+sel.n.length+sel.f.length;
+ if(cut){$('#selbar [data-s=del]').click();toast('Geknipt: tik met de lasso op een lege plek om te plakken')}else toast(`${n} item${n===1?'':'s'} gekopieerd: tik met de lasso op een lege plek (ook in een ander notitieboek) om te plakken`)}
+function pasteAt(p,x,y){if(!CLIP)return;const[W,H]=DIM[p.d.o],[bx0,by0,bx1,by1]=CLIP.box,w=bx1-bx0,h=by1-by0;
+ let dx=x-(bx0+w/2),dy=y-(by0+h/2);dx=Math.max(-bx0+4,Math.min(W-4-bx1,dx));dy=Math.max(-by0+4,Math.min(H-4-by1,dy));
+ const C=JSON.parse(JSON.stringify({s:CLIP.s,t:CLIP.t,im:CLIP.im,n:CLIP.n,f:CLIP.f,e:CLIP.e})),b=snap(p.d);
+ for(const s of C.s)for(let i=0;i<s.p.length;i+=3){s.p[i]=r1(s.p[i]+dx);s.p[i+1]=r1(s.p[i+1]+dy)}
+ for(const o of [...C.t,...C.im,...C.n,...C.f]){o.x=r1(o.x+dx);o.y=r1(o.y+dy);o.id=o.id&&!C.n.includes(o)?uid():o.id}
+ const idm=new Map(C.n.map(n=>[n.id,uid()]));for(const n of C.n)n.id=idm.get(n.id);for(const e of C.e){e.id=uid();e.a=idm.get(e.a);e.b=idm.get(e.b)}
+ book.media=book.media||{};for(const[k,v]of Object.entries(CLIP.media||{}))if(!book.media[k])book.media[k]=v;
+ p.d.s.push(...C.s);p.d.t.push(...C.t);(p.d.im=p.d.im||[]).push(...C.im);(p.d.n=p.d.n||[]).push(...C.n);(p.d.e=p.d.e||[]).push(...C.e);(p.d.f=p.d.f||[]).push(...C.f);
+ push(p.d.id,b);texts(p);redraw(p);save();set.tool='sel';saveSet();tools();sel={p,s:C.s,t:C.t,im:C.im,n:C.n,f:C.f};showSel();toast('Geplakt')}
+function pasteMenu(p,x,y,cx,cy){const a=document.createElement('i');a.style.cssText=`position:fixed;left:${cx}px;top:${cy}px;width:1px;height:1px`;document.body.append(a);
+ openPop(a,`<button class="po" data-v="paste">${I.copy}<span>Hier plakken</span></button>`,null,()=>{closePop();pasteAt(p,x,y)});a.remove()}
+function pasteCenter(){if(!CLIP||!P[cur])return;const p=P[cur],r=p.pg.getBoundingClientRect(),sr=sc.getBoundingClientRect(),[W,H]=DIM[p.d.o];
+ const cx=Math.max(r.left,sr.left)/2+Math.min(r.right,sr.right)/2,cy=Math.max(r.top,sr.top)/2+Math.min(r.bottom,sr.bottom)/2;pasteAt(p,Math.max(0,Math.min(W,(cx-r.left)/z)),Math.max(0,Math.min(H,(cy-r.top)/z)))}
 function showSel(){
  document.querySelectorAll('.selbox').forEach(e=>e.remove());
  if(sel&&!sel.im)sel.im=[];if(sel&&!sel.n)sel.n=[];if(sel&&!sel.f)sel.f=[];
@@ -979,7 +1016,7 @@ $('#mmbar').addEventListener('click',e=>{const a=e.target.closest('[data-n]')?.d
  if(a==='ok')selNode(null)});
 function recolorSel(c){if(!sel)return;const p=sel.p,b=snap(p.d);for(const x of sel.s)x.c=c;for(const x of sel.t)x.c=c;for(const x of sel.f)x.c=c;for(const x of sel.n){x.c=c;for(const e of p.d.e||[])if(e.b===x.id)e.c=c}
  addRecent('pen',c);push(p.d.id,b);texts(p);redraw(p);save();showSel()}
-$('#selbar').addEventListener('click',e=>{const a=e.target.closest('[data-s]')?.dataset.s;if(!a||!sel)return;const p=sel.p,b=snap(p.d);
+$('#selbar').addEventListener('click',e=>{const a=e.target.closest('[data-s]')?.dataset.s;if(!a||!sel)return;if(a==='copy')return copySel();if(a==='cut')return copySel(true);const p=sel.p,b=snap(p.d);
  if(a==='col')return recolorSel(e.target.closest('[data-c]').dataset.c);
  if(a==='clr'){if(!$('#pop').hidden)return closePop();const cs=sel.s[0]?.c||sel.f[0]?.c||sel.t[0]?.c||'#1d1d1f';return colorPanel(e.target.closest('[data-s]'),null,c=>recolorSel(c),cs)}
  if(a==='fm'||a==='fp'){const k=a==='fp'?1.15:1/1.15;for(const t of sel.t)t.f=Math.max(8,Math.min(120,Math.round(t.f*k)));for(const n of sel.n){n.f=Math.max(10,Math.min(48,Math.round(n.f*k)));sizeNode(n)}push(p.d.id,b);texts(p);redraw(p);save();showSel();return}
@@ -1083,7 +1120,7 @@ const up=e=>{
  if(a.k==='draw'){if(a.st.p.length){if(a.st.sh&&a.st.p.length===3)delete a.st.sh;simplify(a.st);a.p.d.s.push(a.st);if(a.p.ctx)drawStroke(a.p.ctx,a.st);if(a.p.hx)drawStroke(a.p.hx,a.st);push(a.p.d.id,a.b);save()}endLive(a.p)}
  if(a.k==='er'){if(a.ch){redraw(a.p);push(a.p.d.id,a.b);save()}if(e.pointerType==='touch'||set.tool!=='er'||e.type==='pointercancel')hideEcur()}
  if((a.k==='mv'&&a.moved)||(a.k==='rs'&&a.f)){for(const s of sel.s){BB.delete(s);s.p=s.p.map((v,i)=>i%3===2?v:r1(v));s.w=Math.round(s.w*100)/100}for(const t of sel.t){t.x=r1(t.x);t.y=r1(t.y)}for(const m of [...sel.im,...sel.n,...sel.f]){m.x=r1(m.x);m.y=r1(m.y);m.w=r1(m.w);m.h=r1(m.h)}push(a.p.d.id,a.b);texts(a.p);redraw(a.p);save();showSel()}
- if(a.k==='lasso'){endLive(a.p);const poly=a.pts;if(poly.length<3)return;const d=a.p.d;
+ if(a.k==='lasso'){endLive(a.p);const poly=a.pts;{let mx=0;for(const[x,y]of poly)mx=Math.max(mx,Math.hypot(x-poly[0][0],y-poly[0][1]));if(mx<8/z){if(CLIP&&e.type==='pointerup')pasteMenu(a.p,poly[0][0],poly[0][1],e.clientX,e.clientY);return}}if(poly.length<3)return;const d=a.p.d;
   /* alles wat de lasso raakt telt mee, ook als het maar half binnen ligt */
   let lx0=1e9,ly0=1e9,lx1=-1e9,ly1=-1e9;for(const[x,y]of poly){lx0=Math.min(lx0,x);ly0=Math.min(ly0,y);lx1=Math.max(lx1,x);ly1=Math.max(ly1,y)}
   const segX=(ax,ay,bx,by)=>{for(let j=0,m=poly.length-1;j<poly.length;m=j++){const[cx,cy]=poly[m],[dx,dy]=poly[j],d1=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax),d2=(bx-ax)*(dy-ay)-(by-ay)*(dx-ax),d3=(dx-cx)*(ay-cy)-(dy-cy)*(ax-cx),d4=(dx-cx)*(by-cy)-(dy-cy)*(bx-cx);if(d1*d2<0&&d3*d4<0)return true}return false};
@@ -1252,6 +1289,9 @@ document.addEventListener('keydown',e=>{
  if(mmSel&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();$('#mmbar [data-n=del]').click();return}
  if(mmSel&&e.key==='Tab'){e.preventDefault();addAuto(mmSel.p,mmSel.n,false);return}
  if(mmSel&&e.key==='Enter'){e.preventDefault();addAuto(mmSel.p,mmSel.n,true);return}
+ if(mod&&k==='c'&&sel){e.preventDefault();return copySel()}
+ if(mod&&k==='x'&&sel){e.preventDefault();return copySel(true)}
+ if(mod&&k==='v'&&CLIP){e.preventDefault();return pasteCenter()}
  if(sel&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();$('#selbar [data-s=del]').click();return}
  const t={p:'pen',m:'hl',e:'er',t:'text',s:'sel',v:'shape',k:'mm'}[k];if(t&&!e.ctrlKey&&!e.metaKey){set.tool=t;saveSet();tools()}
 });
