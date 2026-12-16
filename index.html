@@ -687,7 +687,9 @@ function eraseAt(a,x,y){const r=set.er.w,px=a.lx??x,py=a.ly??y;a.lx=x;a.ly=y;sho
  const bx0=Math.min(x,px)-r,by0=Math.min(y,py)-r,bx1=Math.max(x,px)+r,by1=Math.max(y,py)+r,d=a.p.d;let ch=false;
  const dbx=[];let other=false;const near=b=>!(b[2]<bx0||b[0]>bx1||b[3]<by0||b[1]>by1),hitAny=(s,dx=0,dy=0)=>pts.some(([qx,qy])=>hit(s,qx-dx,qy-dy,r));
  if(d.f?.length){const f0=d.f.length;d.f=d.f.filter(f=>{const[X,Y,W,H]=shBox(f);if(!near([X-f.lw,Y-f.lw,X+W+f.lw,Y+H+f.lw]))return true;return!pts.some(([qx,qy])=>shHit(f,qx,qy,r))});if(d.f.length!==f0){ch=true;other=true}}
- for(const n of d.n||[]){if(!n.k?.length||!near([n.x,n.y,n.x+n.w,n.y+n.h]))continue;inkFix(n);const cx=n.x+nbPad(n),cy=n.y,k0=n.k.length;n.k=n.k.filter(s=>!hitAny(s,cx,cy));if(n.k.length!==k0){ch=true;other=true}}
+ for(const n of d.n||[]){if(!(n.k?.length||n.sk?.length)||!near([n.x-40,n.y-40,n.x+n.w+40,n.y+n.h+40]))continue;inkFix(n);if(n.k?.length){const cx=n.x+nbPad(n),cy=n.y,k0=n.k.length;n.k=n.k.filter(s=>!hitAny(s,cx,cy));if(n.k.length!==k0){ch=true;other=true}}
+  /* ook het handschrift in de uitleg */
+  if(n.sk?.length&&subOn(n)){const cx=n.x+nbPad(n),cy=n.y+nTh(n),k0=n.sk.length;n.sk=n.sk.filter(s=>!hitAny(s,cx,cy));if(n.sk.length!==k0){ch=true;other=true}}}
  if(set.er.m==='st'){const out=[];let c2=false;
   for(const s of d.s){if(!near(sbb(s))||!hitAny(s)){out.push(s);continue}c2=true;const p=dens(s.p),R2=r+s.w*.3;let run=[];
    const flush2=()=>{if(run.length>=6)out.push({...s,p:run.map(r1)});run=[]};
