@@ -801,7 +801,7 @@ function sizeNode(n){inkFix(n);let KX=0,KY=0;for(const s of n.k||[])for(let i=0;
  else{if(KX)w=Math.max(w,KX+16);if(KY)h=Math.max(h,KY+10)}
  if(subOn(n)){/* lagere tekst (uitleg) onder de titel */
   /* titelzone zo laag als de titel zelf: geen lege ruimte boven het lijntje */
-  const th=Math.max(n.v?L.length*n.f*1.3+14:0,(KY?KY+8:0),2.4*n.f);
+  const th=(n.v||KY)?Math.max(n.v?L.length*n.f*1.22+6:0,KY?KY+3:0):2.2*n.f;
   const f2=Math.round(n.f*.8),lh2=f2*1.35;mc.font=`400 ${f2}px Kalam, Figtree, sans-serif`;
   const paras=n.sub?n.sub.split('\n'):[],longest=Math.max(0,...paras.map(t=>mc.measureText(t).width));
   let inner=n.uw?w-SUBI-14:Math.min(260*n.f/18,Math.max(w-SUBI-14,longest));inner=Math.max(n.uw?20:60,inner);if(!n.uw)w=Math.max(w,inner+SUBI+14);
