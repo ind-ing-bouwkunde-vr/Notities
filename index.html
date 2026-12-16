@@ -823,10 +823,10 @@ function shapePath(c,sh,x,y,w,h){c.beginPath();
 const tint=hex=>{const n=parseInt(hex.slice(1),16),m=v=>Math.round(255+(v-255)*.15);return`rgb(${m(n>>16&255)},${m(n>>8&255)},${m(n&255)})`};
 function drawNode(c,n){c.save();shapePath(c,n.sh,n.x,n.y,n.w,n.h);c.fillStyle=tint(n.c);c.fill();c.lineWidth=n.lw||2;c.strokeStyle=n.c;c.lineJoin='round';c.stroke();
  const TH=nTh(n);
- if(GUIDE&&set.tool==='mm'&&set.mm.guide!==false&&!n.v&&mmSel&&mmSel.n===n){c.save();shapePath(c,n.sh,n.x+3,n.y+3,n.w-6,n.h-6);c.clip();c.strokeStyle=n.c;c.globalAlpha=.32;c.lineWidth=.8;c.setLineDash([3,4]);const sp=Math.max(24,n.f*1.7),cnt=Math.max(1,Math.floor((TH-8)/sp)),y0=n.y+sp*.86;for(let i=0;i<cnt;i++){const y=y0+i*sp;c.beginPath();c.moveTo(n.x+10+nbPad(n),y);c.lineTo(n.x+n.w-10,y);c.stroke()}c.restore()}
+ if(GUIDE&&set.tool==='mm'&&set.mm.guide!==false&&!n.v&&mmSel&&mmSel.n===n){c.save();shapePath(c,n.sh,n.x+3,n.y+3,n.w-6,n.h-6);c.clip();c.strokeStyle=n.c;c.globalAlpha=.32;c.lineWidth=.8;c.setLineDash([3,4]);const sp=set.mm.gsp||Math.max(24,n.f*1.7),y0=n.y+sp*.86+(set.mm.gof||0),cnt=Math.max(1,Math.floor((n.y+TH-4-y0)/sp)+1);for(let i=0;i<cnt;i++){const y=y0+i*sp;c.beginPath();c.moveTo(n.x+10+nbPad(n),y);c.lineTo(n.x+n.w-10,y);c.stroke()}c.restore()}
  const pd=nbPad(n),ccx=n.x+pd+(n.w-pd)/2;
  if(subOn(n)){const y=n.y+TH,f2=Math.round(n.f*.8),lh2=f2*1.35,x0=n.x+pd;c.save();c.strokeStyle=n.c;c.globalAlpha=.45;c.lineWidth=1;c.setLineDash([]);c.beginPath();c.moveTo(n.x+12,y);c.lineTo(n.x+n.w-12,y);c.stroke();c.restore();
-  if(GUIDE&&set.tool==='mm'&&set.mm.guide!==false&&!n.sub&&mmSel&&mmSel.n===n){c.save();c.strokeStyle=n.c;c.globalAlpha=.3;c.lineWidth=.8;c.setLineDash([3,4]);const sp=Math.max(24,f2*1.75);for(let yy=y+sp;yy<n.y+n.h-6;yy+=sp){c.beginPath();c.moveTo(x0+12,yy);c.lineTo(n.x+n.w-12,yy);c.stroke()}c.restore()}
+  if(GUIDE&&set.tool==='mm'&&set.mm.guide!==false&&!n.sub&&mmSel&&mmSel.n===n){c.save();c.strokeStyle=n.c;c.globalAlpha=.3;c.lineWidth=.8;c.setLineDash([3,4]);const sp=set.mm.gsp||Math.max(24,f2*1.75);for(let yy=y+sp*.86+(set.mm.gof||0);yy<n.y+n.h-4;yy+=sp){c.beginPath();c.moveTo(x0+12,yy);c.lineTo(n.x+n.w-12,yy);c.stroke()}c.restore()}
   if(n.sub&&n.id!==mmSubEdit){c.save();c.font=`400 ${f2}px Kalam, Figtree, sans-serif`;c.textBaseline='top';c.textAlign='left';const inner=n.w-pd-SUBI-10;let yy=y+9;
    for(const t of n.sub.split('\n')){const W=wrapLines(c,t,inner);if(t.trim()){c.fillStyle=n.c;c.beginPath();c.arc(x0+SUBI-11,yy+f2*.58,Math.max(2.2,f2*.17),0,7);c.fill()}c.fillStyle=tcol(n)||'#3a3a3c';W.forEach((l,i)=>{c.fillText(l,x0+SUBI-2,yy);yy+=lh2});if(!W.length)yy+=lh2}c.restore()}
   if(n.sk?.length){c.save();c.translate(x0,y);const tc=tcol(n);for(const s of n.sk)drawStroke(c,tc?{...s,c:tc}:s);c.restore()}}
@@ -1245,12 +1245,29 @@ function mmPenPop(btn){const R=RNG.pen,cols=[...new Set([...set.pal.pen,...CPAGE
    else if('more' in t.dataset){closePop();return bigPicker(set.pen.c,c=>{set.pen.c=c;addRecent('pen',c);saveSet();mmTb()})}
    saveSet();sync()});
   sync()},()=>{})}
+/* hulplijnen: aan/uit, afstand tussen de lijnen en verschuiving */
+function guidePop(btn){const re=()=>P.forEach(p=>{if(p.d.n?.length)redraw(p)});
+ openPop(btn,`<div class="ppn"><h4>Hulplijnen in het vakje</h4><label class="ppg"><span>Hulplijnen tonen</span><input type="checkbox" data-gon></label>
+ <div class="ppr"><span>Afstand</span><button data-gs="-2">−</button><input type="range" data-gr="sp" min="12" max="44" step="1"><button data-gs="2">+</button><b data-go="sp"></b></div>
+ <div class="ppr"><span>Hoogte</span><button data-gf="-2">−</button><input type="range" data-gr="of" min="-20" max="30" step="1"><button data-gf="2">+</button><b data-go="of"></b></div>
+ <button class="po" data-gd><span>Standaard</span></button></div>`,el=>{
+  const sync=()=>{const sp=set.mm.gsp||26;el.querySelector('[data-gon]').checked=set.mm.guide!==false;el.querySelector('[data-gr=sp]').value=sp;el.querySelector('[data-go=sp]').textContent=set.mm.gsp?sp:'auto';el.querySelector('[data-gr=of]').value=set.mm.gof||0;el.querySelector('[data-go=of]').textContent=(set.mm.gof||0)>0?'+'+set.mm.gof:(set.mm.gof||0)};
+  const box=el.querySelector('.ppn');
+  box.addEventListener('input',e=>{const r=e.target.dataset.gr;if(r==='sp')set.mm.gsp=+e.target.value;if(r==='of')set.mm.gof=+e.target.value;sync();re()});
+  box.addEventListener('change',()=>saveSet());
+  box.addEventListener('click',e=>{const t=e.target.closest('button,input[data-gon]');if(!t)return;
+   if('gon' in t.dataset){set.mm.guide=t.checked;saveSet();mmTb();re();return}
+   if(t.dataset.gs)set.mm.gsp=Math.max(12,Math.min(44,(set.mm.gsp||26)+(+t.dataset.gs)));
+   if(t.dataset.gf)set.mm.gof=Math.max(-20,Math.min(30,(set.mm.gof||0)+(+t.dataset.gf)));
+   if('gd' in t.dataset){delete set.mm.gsp;delete set.mm.gof}
+   saveSet();sync();re()});sync()},()=>{})}
 function recolorBranch(p,n,c){const g=mmGraph(p.d),{T}=treeOf(g,n);n.c=c;n.bc=c;const edge=x=>{for(const e of p.d.e||[])if(e.b===x.id&&!e.x)e.c=x.c};edge(n);
  const walk=(x,dp)=>{for(const k of T.get(x.id)||[]){k.bc=c;k.c=shade(c,Math.min(.55,.24*dp));edge(k);walk(k,dp+1)}};walk(n,1)}
 $('#mmtb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const m=mmSel,a=b.dataset.mt;
  if(b.dataset.bc){if(!m)return;const bb=snap(m.p.d);recolorBranch(m.p,m.n,b.dataset.bc);push(m.p.d.id,bb);redraw(m.p);save();mmTb();return}
  if(a?.startsWith('in:')){set.mm.in=a.slice(3);saveSet();mmTb();toast(writeMode()?'Nieuwe vakjes blijven leeg: schrijf erin met de pen':'Nieuwe vakjes openen meteen om te typen');return}
- if(a==='guide'){set.mm.guide=set.mm.guide===false;saveSet();mmTb();P.forEach(p=>{if(p.d.n?.length)redraw(p)});return}
+ if(a==='guide'){return guidePop(b)}
+ if(a==='guide-x'){set.mm.guide=set.mm.guide===false;saveSet();mmTb();P.forEach(p=>{if(p.d.n?.length)redraw(p)});return}
  if(a==='pen')return mmPenPop(b);
  if(a==='pal'||a==='vorm'||a==='lay'||a==='con')return mmPop(b,a);
  if(a==='quiz')return quizAll();
