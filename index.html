@@ -810,7 +810,7 @@ function sizeNode(n){inkFix(n);let KX=0,KY=0;for(const s of n.k||[])for(let i=0;
  w+=nbPad(n);
  n.w=r1(w);n.h=r1(h)}/* linkerbovenhoek blijft altijd staan: het vakje groeit naar rechts en naar onder */
 /* tekst en handschrift in de kleur van het kader (lichte tinten iets donkerder voor de leesbaarheid) */
-const tcol=n=>{if(!set.mm.tc||!/^#[0-9a-f]{6}$/i.test(n.c||''))return null;const[r,g,b]=h2r(n.c),L=(.299*r+.587*g+.114*b)/255;if(L<=.5)return n.c;const k=Math.min(.6,(L-.42)*1.3);return r2h(r*(1-k),g*(1-k),b*(1-k))};
+const tcol=n=>{if(!n.tc||!/^#[0-9a-f]{6}$/i.test(n.c||''))return null;const[r,g,b]=h2r(n.c),L=(.299*r+.587*g+.114*b)/255;if(L<=.6)return n.c;const k=.12;return r2h(r*(1-k),g*(1-k),b*(1-k))};
 const SUBI=26,subOn=n=>!!(n.ex&&!n.hide),nTh=n=>subOn(n)&&n.th?n.th:(n.ex&&n.hide?n.h-12:n.h);
 const chevHit=(n,x,y)=>!!n.ex&&Math.abs(x-(n.x+n.w/2))<20&&y>n.y+n.h-20&&y<n.y+n.h+4;
 function shapePath(c,sh,x,y,w,h){c.beginPath();
@@ -912,7 +912,7 @@ function relayout(p,n,dir,last){const N=new Map((p.d.n||[]).map(x=>[x.id,x]));
   if(dir==='r')across=n.x+n.w+80-g.k.x;if(dir==='l')across=n.x-80-g.k.w-g.k.x;if(dir==='d')across=n.y+n.h+60-g.k.y;if(dir==='u')across=n.y-60-g.k.h-g.k.y;
   for(const m of g.t){if(hz){m.y=r1(m.y+along);m.x=r1(m.x+across)}else{m.x=r1(m.x+along);m.y=r1(m.y+across)}}
   cur+=g.a1-g.a0+gap}}
-function styleChild(p,par,c){const g=mmGraph(p.d),root=rootOf(g,par);if(par.num){c.nb=1;c.no=nextNo(p,par,c)}c.f=par===root?17:Math.max(14,par.f-1);if(set.mm.auto!==false)colFor(g,par,root,c);else c.c=par.c;sizeNode(c);return par===root}
+function styleChild(p,par,c){const g=mmGraph(p.d),root=rootOf(g,par);if(par.tc)c.tc=1;if(par.num){c.nb=1;c.no=nextNo(p,par,c)}c.f=par===root?17:Math.max(14,par.f-1);if(set.mm.auto!==false)colFor(g,par,root,c);else c.c=par.c;sizeNode(c);return par===root}
 function lastEdgeW(p,c,main){const e=p.d.e[p.d.e.length-1];if(e&&e.b===c.id){e.w=main?3.2:2;e.c=c.c}return e}
 /* nieuw vakje op een vrije plek zetten zonder de rest te verschuiven (herschikken enkel via de knop) */
 function placeFree(p,c,dir){const[W,H]=DIM[p.d.o],o=(p.d.n||[]).filter(x=>x!==c),hor=dir==='r'||dir==='l',m=8;
@@ -1094,7 +1094,7 @@ function recolor(p,n0){const g=mmGraph(p.d),root=rootOf(g,n0),{T}=treeOf(g,root)
  (T.get(root.id)||[]).forEach((k,i)=>{const bc=BR[i%BR.length],walk=(n,dp)=>{n.bc=bc;n.c=dp===1?bc:shade(bc,Math.min(.55,.24*(dp-1)));edge(n);(T.get(n.id)||[]).forEach(m=>walk(m,dp+1))};walk(k,1)})}
 function addAuto(p,n,sib){const g=mmGraph(p.d);let par=n;if(sib){par=g.par.get(n.id);if(!par)return toast('Het hoofdidee heeft geen naastliggende tak: kies + Tak')}
  const root=rootOf(g,par),mode=set.mm.lay||'rond',b=snap(p.d),c=newNode(p,0,0);
- c.f=par===root?17:Math.max(14,par.f-1);if(par.num){c.nb=1;c.no=nextNo(p,par,c)}if(set.mm.auto!==false)colFor(g,par,root,c);else c.c=par.c;sizeNode(c);
+ c.f=par===root?17:Math.max(14,par.f-1);if(par.num){c.nb=1;c.no=nextNo(p,par,c)}if(par.tc)c.tc=1;if(set.mm.auto!==false)colFor(g,par,root,c);else c.c=par.c;sizeNode(c);
  const s=par===root?'r':sideOf(root,par);c.x=s==='l'?par.x-60-c.w:par.x+par.w+60;c.y=sib?n.y+1:par.y+par.h+999;if(mode==='omlaag'){c.x=sib?n.x+1:par.x+999;c.y=par.y+par.h+50}
  link(p,par,c,c.c);const e=p.d.e[p.d.e.length-1];if(e&&e.b===c.id)e.w=par===root?3.2:2;
  {const ks=(mmGraph(p.d).K.get(par.id)||[]).filter(k=>k!==c);let dir;
@@ -1221,11 +1221,10 @@ function mmTb(){const tb=$('#mmtb');if(set.tool!=='mm'){tb.hidden=true;return}co
  <button data-mt="lay" title="Indeling">${I.mm}Indeling</button>
  <button data-mt="con" title="Verbindingen">${sv('<path d="M3 18C10 18 12 6 21 6"/>')}Lijnen</button>
  <button data-mt="pen" title="Pen om in de vakjes te schrijven: soort, dikte en kleur"><i class="mpen" style="background:${set.pen.c};width:${Math.max(6,Math.min(16,set.pen.w*2.2))}px;height:${Math.max(6,Math.min(16,set.pen.w*2.2))}px"></i>Pen</button>
- <button data-mt="tc" class="${set.mm.tc?'on':''}" title="Tekst (geschreven en getypt) in de kleur van het kader">${sv('<path d="M5 19l5-14h4l5 14M7.5 13h9"/>')}Tekst in kaderkleur</button>
  <button data-mt="guide" class="${set.mm.guide!==false?'on':''}" title="Hulplijnen in de vakjes om recht te schrijven">${sv('<path d="M4 8h16M4 13h16M4 18h16" stroke-dasharray="2 2.5"/>')}Hulplijnen</button>
  <button data-mt="quiz" title="Alle uitleg op deze pagina verbergen of tonen om jezelf te overhoren">${sv('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .6-1.5 1.2-1.5 2.3M12 17h.01"/>')}Overhoren</button>
  <span class="sep"></span>
- ${m?`<button data-mt="num" class="${(()=>{const g=mmGraph(m.p.d),pr=g.par.get(m.n.id)||m.n;return pr.num?'on':''})()}" title="Dit niveau nummeren: 1, 2, 3 ...">${sv('<circle cx="8" cy="12" r="5"/><path d="M7 10.5l1.2-1v5M14 12h7"/>')}Nummeren</button>${m.n.nb?`<button data-mt="no-" title="Eerder in de volgorde">◀ Nr.</button><button data-mt="no+" title="Later in de volgorde">Nr. ▶</button>`:''}${m.n.ex?`<button data-mt="subt" title="Uitleg typen">${I.text}Uitleg typen</button><button data-mt="subh" class="${m.n.hide?'on':''}" title="Uitleg in- of uitklappen">${m.n.hide?'Uitleg tonen':'Uitleg verbergen'}</button><button data-mt="subx" title="Uitleg weghalen">− Uitleg</button>`:`<button data-mt="sub" title="Lagere tekst onder de titel toevoegen">${I.plus}Uitleg</button>`}${m.n.uw?`<button data-mt="rsz" title="Vakje terug naar de standaardgrootte">${sv('<path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/>')}Standaardgrootte</button>`:''}<span class="mhint" style="padding-right:2px">Kleur tak</span><span class="mbc">${[pal[1],...pal[2]].map(c=>`<button data-bc="${c}" style="background:${c}" class="${m.n.c===c?'on':''}" title="Kleur voor deze tak"></button>`).join('')}</span>`:`<span class="mhint">Tik op een vakje om zijn kleur te kiezen. Sleep vakjes met je vinger.</span>`}`;
+ ${m?`<button data-mt="num" class="${(()=>{const g=mmGraph(m.p.d),pr=g.par.get(m.n.id)||m.n;return pr.num?'on':''})()}" title="Dit niveau nummeren: 1, 2, 3 ...">${sv('<circle cx="8" cy="12" r="5"/><path d="M7 10.5l1.2-1v5M14 12h7"/>')}Nummeren</button><button data-mt="tc" class="${m.n.tc?'on':''}" title="Tekst (geschreven en getypt) van dit vakje in de kleur van het kader">${sv('<path d="M5 19l5-14h4l5 14M7.5 13h9"/>')}Tekst in kaderkleur</button>${m.n.nb?`<button data-mt="no-" title="Eerder in de volgorde">◀ Nr.</button><button data-mt="no+" title="Later in de volgorde">Nr. ▶</button>`:''}${m.n.ex?`<button data-mt="subt" title="Uitleg typen">${I.text}Uitleg typen</button><button data-mt="subh" class="${m.n.hide?'on':''}" title="Uitleg in- of uitklappen">${m.n.hide?'Uitleg tonen':'Uitleg verbergen'}</button><button data-mt="subx" title="Uitleg weghalen">− Uitleg</button>`:`<button data-mt="sub" title="Lagere tekst onder de titel toevoegen">${I.plus}Uitleg</button>`}${m.n.uw?`<button data-mt="rsz" title="Vakje terug naar de standaardgrootte">${sv('<path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/>')}Standaardgrootte</button>`:''}<span class="mhint" style="padding-right:2px">Kleur tak</span><span class="mbc">${[pal[1],...pal[2]].map(c=>`<button data-bc="${c}" style="background:${c}" class="${m.n.c===c?'on':''}" title="Kleur voor deze tak"></button>`).join('')}</span>`:`<span class="mhint">Tik op een vakje om zijn kleur te kiezen. Sleep vakjes met je vinger.</span>`}`;
  tb.hidden=false}
 /* pen instellen zonder de mindmap-modus te verlaten */
 function mmPenPop(btn){const R=RNG.pen,cols=[...new Set([...set.pal.pen,...CPAGES.donker.slice(0,2).flatMap(p=>p[1])])].slice(0,24);
@@ -1249,7 +1248,6 @@ function recolorBranch(p,n,c){const g=mmGraph(p.d),{T}=treeOf(g,n);n.c=c;n.bc=c;
 $('#mmtb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const m=mmSel,a=b.dataset.mt;
  if(b.dataset.bc){if(!m)return;const bb=snap(m.p.d);recolorBranch(m.p,m.n,b.dataset.bc);push(m.p.d.id,bb);redraw(m.p);save();mmTb();return}
  if(a?.startsWith('in:')){set.mm.in=a.slice(3);saveSet();mmTb();toast(writeMode()?'Nieuwe vakjes blijven leeg: schrijf erin met de pen':'Nieuwe vakjes openen meteen om te typen');return}
- if(a==='tc'){set.mm.tc=!set.mm.tc;saveSet();mmTb();P.forEach(p=>{if(p.d.n?.length)redraw(p)});toast(set.mm.tc?'Tekst krijgt de kleur van het kader':'Tekst weer in zwart');return}
  if(a==='guide'){set.mm.guide=set.mm.guide===false;saveSet();mmTb();P.forEach(p=>{if(p.d.n?.length)redraw(p)});return}
  if(a==='pen')return mmPenPop(b);
  if(a==='pal'||a==='vorm'||a==='lay'||a==='con')return mmPop(b,a);
@@ -1260,6 +1258,7 @@ $('#mmtb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(a==='subh')return setHide(m.p,m.n,!m.n.hide);
  if(a==='subt')return editSub(m.p,m.n);
  if(a==='num')return toggleNum(m.p,m.n);
+ if(a==='tc'){const bb=snap(m.p.d);if(m.n.tc)delete m.n.tc;else m.n.tc=1;push(m.p.d.id,bb);redraw(m.p);save();mmTb();return}
  if(a==='no-'||a==='no+')return moveNo(m.p,m.n,a==='no-'?-1:1);
  if(a==='rsz'){const bb=snap(m.p.d);delete m.n.uw;delete m.n.uh;sizeNode(m.n);clampNode(m.n,m.p.d);push(m.p.d.id,bb);redraw(m.p);save();showMM();mmTb();return}
  if(a==='kid')return $('#mmbar [data-n=kid]').click();
