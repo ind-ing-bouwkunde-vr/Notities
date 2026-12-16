@@ -681,7 +681,7 @@ function eraseAt(a,x,y){const r=set.er.w,px=a.lx??x,py=a.ly??y;a.lx=x;a.ly=y;sho
  const bx0=Math.min(x,px)-r,by0=Math.min(y,py)-r,bx1=Math.max(x,px)+r,by1=Math.max(y,py)+r,d=a.p.d;let ch=false;
  const near=b=>!(b[2]<bx0||b[0]>bx1||b[3]<by0||b[1]>by1),hitAny=(s,dx=0,dy=0)=>pts.some(([qx,qy])=>hit(s,qx-dx,qy-dy,r));
  if(d.f?.length){const f0=d.f.length;d.f=d.f.filter(f=>{const[X,Y,W,H]=shBox(f);if(!near([X-f.lw,Y-f.lw,X+W+f.lw,Y+H+f.lw]))return true;return!pts.some(([qx,qy])=>shHit(f,qx,qy,r))});if(d.f.length!==f0)ch=true}
- for(const n of d.n||[]){if(!n.k?.length||!near([n.x,n.y,n.x+n.w,n.y+n.h]))continue;const cx=n.x+n.w/2,cy=n.y+n.h/2,k0=n.k.length;n.k=n.k.filter(s=>!hitAny(s,cx,cy));if(n.k.length!==k0)ch=true}
+ for(const n of d.n||[]){if(!n.k?.length||!near([n.x,n.y,n.x+n.w,n.y+n.h]))continue;inkFix(n);const cx=n.x+nbPad(n),cy=n.y,k0=n.k.length;n.k=n.k.filter(s=>!hitAny(s,cx,cy));if(n.k.length!==k0)ch=true}
  if(set.er.m==='st'){const out=[];let c2=false;
   for(const s of d.s){if(!near(sbb(s))||!hitAny(s)){out.push(s);continue}c2=true;const p=dens(s.p),R2=r+s.w*.3;let run=[];
    const flush2=()=>{if(run.length>=6)out.push({...s,p:run.map(r1)});run=[]};
@@ -776,20 +776,22 @@ function wrapLines(c,txt,mw){const out=[];for(const para of txt.split('\n')){let
 const nFont=n=>`${n.it?'italic ':''}${n.bo===0?'400':'600'} ${n.f}px Figtree, sans-serif`;const nDeco=n=>n.ul?'underline':'none',nMax=n=>n.uw?Math.max(30,n.uw*(GROW[n.sh]?.62:1)-34):240*n.f/18;
 const nRuns=n=>n.r||[{t:n.v||''}],nLines=(c,n)=>richLines(c,nRuns(n),n.f,nMax(n),n.bo===0?400:600,800,n.it,n.ul);
 const nbPad=n=>n.nb?Math.round(n.f*1.7+12):0;let NUM=new Map();
-function sizeNode(n){const L=nLines(mc,n),tw=Math.max(0,...L.map(l=>l.w));
+/* handschrift in een vakje hangt vast aan de linkerbovenhoek (niet meer gecentreerd); oude vakjes worden één keer omgezet */
+function inkFix(n){if(n.ka)return;if(n.k?.length){const pd=nbPad(n),dx=(n.w-pd)/2,dy=(subOn(n)&&n.th?n.th:(n.ex&&n.hide?n.h-12:n.h))/2;for(const s of n.k)s.p=s.p.map((v,i)=>i%3===0?r1(v+dx):i%3===1?r1(v+dy):v)}delete n.mw;delete n.mh;n.ka=1}
+function sizeNode(n){inkFix(n);let KX=0,KY=0;for(const s of n.k||[])for(let i=0;i<s.p.length;i+=3){KX=Math.max(KX,s.p[i]);KY=Math.max(KY,s.p[i+1])}
+ const L=nLines(mc,n),tw=Math.max(0,...L.map(l=>l.w));
  if(n.ex&&n.hide){/* uitleg verborgen: enkel een klein vakje met de titel */
-  let ix=0,iy=0;for(const s of n.k||[])for(let i=0;i<s.p.length;i+=3){ix=Math.max(ix,Math.abs(s.p[i]));iy=Math.max(iy,Math.abs(s.p[i+1]))}
-  let w=Math.max(n.v?tw+30:0,ix?ix*2+22:0,60),h=Math.max(n.v?L.length*n.f*1.3+12:0,iy?iy*2+12:0,2.2*n.f)+12;if(n.sh==='pill')w+=h*.4;w+=nbPad(n);delete n.th;
+  let w=Math.max(n.v?tw+30:0,KX?KX+16:0,60),h=Math.max(n.v?L.length*n.f*1.3+12:0,KY?KY+8:0,2.2*n.f)+12;if(n.sh==='pill')w+=h*.4;w+=nbPad(n);delete n.th;
   const had=n.w>0,cx=n.x+n.w/2;n.w=r1(w);n.h=r1(h);if(had)n.x=r1(cx-w/2);return}
  let w=Math.max(100*n.f/18,tw+34),h=Math.max(48*n.f/18,L.length*n.f*1.3+24);const g=GROW[n.sh];if(g){w*=g[0];h*=g[1]}if(n.sh==='pill')w+=h*.4;
- if(n.hw){w=Math.max(w,8.5*n.f*(g?g[0]:1));h=Math.max(h,3.6*n.f*(g?g[1]:1))}
+ if(n.hw){w=Math.max(w,8.5*n.f*(g?g[0]:1));h=Math.max(h,2.6*n.f*(g?g[1]:1))}
  if(n.uw){/* zelf gekozen grootte: nooit kleiner dan de tekst of het handschrift erin */
-  let ix=0,iy=0;for(const s of n.k||[])for(let i=0;i<s.p.length;i+=3){ix=Math.max(ix,Math.abs(s.p[i]));iy=Math.max(iy,Math.abs(s.p[i+1]))}const G=g||[1,1];
-  w=Math.max(n.uw,(tw+34)*(g?G[0]:1),ix?(ix*2+16)*G[0]:0,40);h=Math.max(n.uh||0,(L.length*n.f*1.3+16)*(g?G[1]:1),iy?(iy*2+12)*G[1]:0,28)}
- else{if(n.mw)w=Math.max(w,n.mw);if(n.mh)h=Math.max(h,n.mh)}
+  const G=g||[1,1];
+  w=Math.max(n.uw,(tw+34)*(g?G[0]:1),KX?KX+16:0,40);h=Math.max(n.uh||0,(L.length*n.f*1.3+16)*(g?G[1]:1),KY?KY+10:0,28)}
+ else{if(KX)w=Math.max(w,KX+16);if(KY)h=Math.max(h,KY+10)}
  if(subOn(n)){/* lagere tekst (uitleg) onder de titel */
   /* titelzone zo laag als de titel zelf: geen lege ruimte boven het lijntje */
-  const th=Math.max(n.v?L.length*n.f*1.3+14:0,(()=>{let iy=0;for(const s of n.k||[])for(let i=0;i<s.p.length;i+=3)iy=Math.max(iy,Math.abs(s.p[i+1]));return iy?iy*2+14:0})(),2.4*n.f);
+  const th=Math.max(n.v?L.length*n.f*1.3+14:0,(KY?KY+8:0),2.4*n.f);
   const f2=Math.round(n.f*.8),lh2=f2*1.35;mc.font=`400 ${f2}px Figtree, sans-serif`;
   const paras=n.sub?n.sub.split('\n'):[],longest=Math.max(0,...paras.map(t=>mc.measureText(t).width));
   let inner=n.uw?w-SUBI-14:Math.min(260*n.f/18,Math.max(w-SUBI-14,longest));inner=Math.max(60,inner);w=Math.max(w,inner+SUBI+14);
@@ -809,7 +811,7 @@ function shapePath(c,sh,x,y,w,h){c.beginPath();
 const tint=hex=>{const n=parseInt(hex.slice(1),16),m=v=>Math.round(255+(v-255)*.15);return`rgb(${m(n>>16&255)},${m(n>>8&255)},${m(n&255)})`};
 function drawNode(c,n){c.save();shapePath(c,n.sh,n.x,n.y,n.w,n.h);c.fillStyle=tint(n.c);c.fill();c.lineWidth=n.lw||2;c.strokeStyle=n.c;c.lineJoin='round';c.stroke();
  const TH=nTh(n);
- if(GUIDE&&set.tool==='mm'&&set.mm.guide!==false&&!n.v&&mmSel&&mmSel.n===n){c.save();shapePath(c,n.sh,n.x+3,n.y+3,n.w-6,n.h-6);c.clip();c.strokeStyle=n.c;c.globalAlpha=.32;c.lineWidth=.8;c.setLineDash([3,4]);const sp=Math.max(24,n.f*1.7),cnt=Math.max(1,Math.floor((TH-10)/sp)),y0=n.y+TH/2-(cnt-1)*sp/2+sp*.32;for(let i=0;i<cnt;i++){const y=y0+i*sp;c.beginPath();c.moveTo(n.x+10+nbPad(n),y);c.lineTo(n.x+n.w-10,y);c.stroke()}c.restore()}
+ if(GUIDE&&set.tool==='mm'&&set.mm.guide!==false&&!n.v&&mmSel&&mmSel.n===n){c.save();shapePath(c,n.sh,n.x+3,n.y+3,n.w-6,n.h-6);c.clip();c.strokeStyle=n.c;c.globalAlpha=.32;c.lineWidth=.8;c.setLineDash([3,4]);const sp=Math.max(24,n.f*1.7),cnt=Math.max(1,Math.floor((TH-8)/sp)),y0=n.y+sp*.86;for(let i=0;i<cnt;i++){const y=y0+i*sp;c.beginPath();c.moveTo(n.x+10+nbPad(n),y);c.lineTo(n.x+n.w-10,y);c.stroke()}c.restore()}
  const pd=nbPad(n),ccx=n.x+pd+(n.w-pd)/2;
  if(subOn(n)){const y=n.y+TH,f2=Math.round(n.f*.8),lh2=f2*1.35,x0=n.x+pd;c.save();c.strokeStyle=n.c;c.globalAlpha=.45;c.lineWidth=1;c.setLineDash([]);c.beginPath();c.moveTo(n.x+12,y);c.lineTo(n.x+n.w-12,y);c.stroke();c.restore();
   if(GUIDE&&set.tool==='mm'&&set.mm.guide!==false&&!n.sub&&mmSel&&mmSel.n===n){c.save();c.strokeStyle=n.c;c.globalAlpha=.3;c.lineWidth=.8;c.setLineDash([3,4]);const sp=Math.max(24,f2*1.75);for(let yy=y+sp;yy<n.y+n.h-6;yy+=sp){c.beginPath();c.moveTo(x0+12,yy);c.lineTo(n.x+n.w-12,yy);c.stroke()}c.restore()}
@@ -819,7 +821,7 @@ function drawNode(c,n){c.save();shapePath(c,n.sh,n.x,n.y,n.w,n.h);c.fillStyle=ti
  if(n.ex&&(n.hide||(mmSel&&mmSel.n===n&&GUIDE))){c.save();c.strokeStyle=n.c;c.lineWidth=2;c.lineCap='round';c.setLineDash([]);const bx=n.x+n.w/2,by=n.y+n.h-7,d=n.hide?1:-1;c.beginPath();c.moveTo(bx-6,by-2*d);c.lineTo(bx,by+2*d);c.lineTo(bx+6,by-2*d);c.stroke();c.restore()}
  if(n.nb){const r=n.f*.85,bx=n.x+Math.max(8,n.h*.12)+r+(n.sh==='pill'?n.h*.1:0),by=n.y+TH/2;c.save();c.setLineDash([]);c.beginPath();c.arc(bx,by,r,0,7);c.fillStyle='#fff';c.fill();c.lineWidth=1.6;c.strokeStyle=n.c;c.stroke();c.fillStyle=n.c;c.font=`700 ${Math.round(n.f*1.05)}px Figtree, sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(String(NUM.get(n.id)??'•'),bx,by+1);c.restore()}
  if(n.v&&n.id!==mmEdit){c.fillStyle='#1d1d1f';c.textAlign='left';c.textBaseline='middle';const L=nLines(c,n),lh=n.f*1.3;drawLines(c,L,ccx,n.y+TH/2-(L.length-1)*lh/2+(n.sh==='heart'?-n.h*.06:0),lh,n.f,'c')}
- if(n.k?.length){c.save();c.translate(ccx,n.y+TH/2);for(const s of n.k)drawStroke(c,s);c.restore()}
+ if(n.k?.length){inkFix(n);c.save();c.translate(n.x+pd,n.y);for(const s of n.k)drawStroke(c,s);c.restore()}
  c.restore()}
 function borderPt(n,tx,ty){const cx=n.x+n.w/2,cy=n.y+n.h/2,dx=tx-cx,dy=ty-cy;if(!dx&&!dy)return[cx,cy];let k;
  if(n.sh==='el'||n.sh==='cloud'||n.sh==='flower')k=1/Math.hypot(dx/(n.w/2),dy/(n.h/2));else if(n.sh==='dia'||n.sh==='star'||n.sh==='heart')k=1/(Math.abs(dx)/(n.w/2)+Math.abs(dy)/(n.h/2));else k=Math.min(Math.abs(n.w/2/(dx||1e-9)),Math.abs(n.h/2/(dy||1e-9)));
@@ -913,11 +915,16 @@ function mmDrawEnd(a){const p=a.p,st=a.st,pts=st.p,n=pts.length/3;let L=0,x0=1e9
  if(A&&B&&B!==A){const g=mmGraph(p.d),hasPar=g.par.has(B.id),anc=(()=>{let q=A;const seen=new Set();while(q&&!seen.has(q.id)){if(q===B)return true;seen.add(q.id);q=g.par.get(q.id)}return false})();
   if(!hasPar&&!anc){const main=rootOf(g,A)===A;if(set.mm.auto!==false){colFor(g,A,main?A:rootOf(g,A),B)}link(p,A,B,B.c);lastEdgeW(p,B,main)}else link(p,A,B,null,true);
   push(p.d.id,b);redraw(p);save();selNode(p,B);return}
- if(A&&(B===A||(x0>=A.x-20&&x1<=A.x+A.w+20&&y0>=A.y-20&&y1<=A.y+A.h+20))){/* handschrift in de vorm */
+ /* schrijven dat over de rand loopt (bochtig, geen rechte lijn) blijft handschrift in het vakje */
+ let wig=false;if(A&&pts.length>9){let pl=0;for(let i=3;i<pts.length;i+=3)pl+=Math.hypot(pts[i]-pts[i-3],pts[i+1]-pts[i-2]);const ch=Math.hypot(pts[pts.length-3]-pts[0],pts[pts.length-2]-pts[1]);wig=pts[0]>=A.x-6&&pts[0]<=A.x+A.w+6&&pts[1]>=A.y-6&&pts[1]<=A.y+A.h+6&&pl>ch*1.3&&y0>=A.y-40&&y1<=A.y+A.h+60}
+ if(A&&(B===A||wig||(x0>=A.x-20&&x1<=A.x+A.w+20&&y0>=A.y-20&&y1<=A.y+A.h+20))){/* handschrift in de vorm */
   if(subOn(A)&&pts[1]>A.y+nTh(A)){const ox=A.x+nbPad(A),oy=A.y+nTh(A);(A.sk=A.sk||[]).push({...st,p:pts.map((v,i)=>i%3===0?r1(v-ox):i%3===1?r1(v-oy):v)});sizeNode(A);clampNode(A,p.d);push(p.d.id,b);redraw(p);save();if(!mmSel||mmSel.n!==A)selNode(p,A);else showMM();return}
-  const cx=A.x+A.w/2+nbPad(A)/2,cy=A.y+nTh(A)/2;(A.k=A.k||[]).push({...st,p:pts.map((v,i)=>i%3===0?r1(v-cx):i%3===1?r1(v-cy):v)});
-  let ix0=1e9,iy0=1e9,ix1=-1e9,iy1=-1e9;for(const s of A.k)for(let i=0;i<s.p.length;i+=3){ix0=Math.min(ix0,s.p[i]);iy0=Math.min(iy0,s.p[i+1]);ix1=Math.max(ix1,s.p[i]);iy1=Math.max(iy1,s.p[i+1])}
-  const g=GROW[A.sh]||[1,1];A.mw=Math.max(A.mw||0,(Math.max(-ix0,ix1)*2+30)*g[0]);A.mh=Math.max(A.mh||0,(Math.max(-iy0,iy1)*2+24)*g[1]);sizeNode(A);clampNode(A,p.d);push(p.d.id,b);redraw(p);save();if(!mmSel||mmSel.n!==A)selNode(p,A);else showMM();return}
+  inkFix(A);const cx=A.x+nbPad(A),cy=A.y;(A.k=A.k||[]).push({...st,p:pts.map((v,i)=>i%3===0?r1(v-cx):i%3===1?r1(v-cy):v)});
+  /* niets mag links of boven buiten het vakje vallen: dan schuift het handschrift mee */
+  let ix0=1e9,iy0=1e9;for(const s of A.k)for(let i=0;i<s.p.length;i+=3){ix0=Math.min(ix0,s.p[i]);iy0=Math.min(iy0,s.p[i+1])}
+  const sx=ix0<8?8-ix0:0,sy=iy0<6?6-iy0:0;if(sx||sy)for(const s of A.k)s.p=s.p.map((v,i)=>i%3===0?r1(v+sx):i%3===1?r1(v+sy):v);
+  /* het vakje groeit enkel naar rechts en naar onder; links en boven blijven staan */
+  const X0=A.x-sx,Y0=A.y-sy;A._kt=1;sizeNode(A);delete A._kt;A.x=r1(X0);A.y=r1(Y0);if(A.sk?.length&&sy){}clampNode(A,p.d);push(p.d.id,b);redraw(p);save();if(!mmSel||mmSel.n!==A)selNode(p,A);else showMM();return}
  if(A&&!B&&L>40){/* lijn van een vorm naar een lege plek = nieuwe tak */
   const c=newNode(p,a.x,a.y),main=styleChild(p,A,c);c.x=r1(a.x-c.w/2);c.y=r1(a.y-c.h/2);clampNode(c,p.d);link(p,A,c,c.c);lastEdgeW(p,c,main);push(p.d.id,b);redraw(p);save();selNode(p,c);afterNew(p,c);return}
  if(!A&&closed&&diag>30){/* bol tekenen = nieuwe vorm */
