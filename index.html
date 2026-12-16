@@ -89,7 +89,7 @@ svg{width:22px;height:22px;display:block}
 #mmtb .mtl{font-weight:700;color:var(--ac);padding:0 8px 0 4px}#mmtb .mseg{display:inline-flex;background:light-dark(#fff,#1c1b1f);border-radius:11px;padding:2px}#mmtb .mseg button{height:34px}
 .mpd{display:inline-flex;gap:2px}.mpd b{width:12px;height:12px;border-radius:50%}.mpd b:first-child{width:15px;height:15px}
 .mbc{display:inline-flex;gap:4px;padding:0 4px}.mbc button{width:26px!important;height:26px!important;padding:0!important;border-radius:50%!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}.mbc button.on{box-shadow:0 0 0 2px var(--bar),0 0 0 4px var(--ac)}
-.mhint{color:var(--mut);padding:0 6px}#mmtb .sep{width:1px;height:24px;background:var(--ln);margin:0 4px}
+.mhint{color:var(--mut);padding:0 6px}@media (max-width:1400px){#mmtb .mtl,#mmtb .mhint[style]{display:none}}#mmtb .sep{width:1px;height:24px;background:var(--ln);margin:0 4px}
 </style>
 <main id="lib">
   <header class="lh2" id="lhd"></header>
@@ -743,10 +743,11 @@ const mc=document.createElement('canvas').getContext('2d');
 function wrapLines(c,txt,mw){const out=[];for(const para of txt.split('\n')){let line='';for(const w of para.split(' ')){const t=line?line+' '+w:w;if(line&&c.measureText(t).width>mw){out.push(line);line=w}else line=t}out.push(line)}return out}
 const nFont=n=>`${n.it?'italic ':''}${n.bo===0?'400':'600'} ${n.f}px Figtree, sans-serif`;const nDeco=n=>n.ul?'underline':'none',nMax=n=>240*n.f/18;
 const nRuns=n=>n.r||[{t:n.v||''}],nLines=(c,n)=>richLines(c,nRuns(n),n.f,nMax(n),n.bo===0?400:600,800,n.it,n.ul);
+const nbPad=n=>n.nb?Math.round(n.f*1.7+12):0;let NUM=new Map();
 function sizeNode(n){const L=nLines(mc,n),tw=Math.max(0,...L.map(l=>l.w));
  let w=Math.max(100*n.f/18,tw+34),h=Math.max(48*n.f/18,L.length*n.f*1.3+24);const g=GROW[n.sh];if(g){w*=g[0];h*=g[1]}if(n.sh==='pill')w+=h*.4;
  if(n.hw){w=Math.max(w,8.5*n.f*(g?g[0]:1));h=Math.max(h,3.6*n.f*(g?g[1]:1))}
- if(n.mw)w=Math.max(w,n.mw);if(n.mh)h=Math.max(h,n.mh);
+ if(n.mw)w=Math.max(w,n.mw);if(n.mh)h=Math.max(h,n.mh);w+=nbPad(n);
  const had=n.w>0,cx=n.x+n.w/2,cy=n.y+n.h/2;n.w=r1(w);n.h=r1(h);if(had){n.x=r1(cx-w/2);n.y=r1(cy-h/2)}}
 function shapePath(c,sh,x,y,w,h){c.beginPath();
  if(sh==='el')c.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,Math.PI*2);
@@ -755,9 +756,11 @@ function shapePath(c,sh,x,y,w,h){c.beginPath();
  else{const r=sh==='rect'?3:sh==='pill'?h/2:Math.min(14,h/3);if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h)}}
 const tint=hex=>{const n=parseInt(hex.slice(1),16),m=v=>Math.round(255+(v-255)*.15);return`rgb(${m(n>>16&255)},${m(n>>8&255)},${m(n&255)})`};
 function drawNode(c,n){c.save();shapePath(c,n.sh,n.x,n.y,n.w,n.h);c.fillStyle=tint(n.c);c.fill();c.lineWidth=n.lw||2;c.strokeStyle=n.c;c.lineJoin='round';c.stroke();
- if(GUIDE&&set.tool==='mm'&&set.mm.guide!==false&&!n.v&&n.id!=='pv'){c.save();shapePath(c,n.sh,n.x+3,n.y+3,n.w-6,n.h-6);c.clip();c.strokeStyle=n.c;c.globalAlpha=.32;c.lineWidth=.8;c.setLineDash([3,4]);const sp=Math.max(24,n.f*1.7),cnt=Math.max(1,Math.floor((n.h-10)/sp)),y0=n.y+n.h/2-(cnt-1)*sp/2+sp*.32;for(let i=0;i<cnt;i++){const y=y0+i*sp;c.beginPath();c.moveTo(n.x+10,y);c.lineTo(n.x+n.w-10,y);c.stroke()}c.restore()}
- if(n.v&&n.id!==mmEdit){c.fillStyle='#1d1d1f';c.textAlign='left';c.textBaseline='middle';const L=nLines(c,n),lh=n.f*1.3;drawLines(c,L,n.x+n.w/2,n.y+n.h/2-(L.length-1)*lh/2+(n.sh==='heart'?-n.h*.06:0),lh,n.f,'c')}
- if(n.k?.length){c.save();c.translate(n.x+n.w/2,n.y+n.h/2);for(const s of n.k)drawStroke(c,s);c.restore()}
+ if(GUIDE&&set.tool==='mm'&&set.mm.guide!==false&&!n.v&&n.id!=='pv'){c.save();shapePath(c,n.sh,n.x+3,n.y+3,n.w-6,n.h-6);c.clip();c.strokeStyle=n.c;c.globalAlpha=.32;c.lineWidth=.8;c.setLineDash([3,4]);const sp=Math.max(24,n.f*1.7),cnt=Math.max(1,Math.floor((n.h-10)/sp)),y0=n.y+n.h/2-(cnt-1)*sp/2+sp*.32;for(let i=0;i<cnt;i++){const y=y0+i*sp;c.beginPath();c.moveTo(n.x+10+nbPad(n),y);c.lineTo(n.x+n.w-10,y);c.stroke()}c.restore()}
+ const pd=nbPad(n),ccx=n.x+pd+(n.w-pd)/2;
+ if(n.nb){const r=n.f*.85,bx=n.x+Math.max(8,n.h*.12)+r+(n.sh==='pill'?n.h*.1:0),by=n.y+n.h/2;c.save();c.setLineDash([]);c.beginPath();c.arc(bx,by,r,0,7);c.fillStyle='#fff';c.fill();c.lineWidth=1.6;c.strokeStyle=n.c;c.stroke();c.fillStyle=n.c;c.font=`700 ${Math.round(n.f*1.05)}px Figtree, sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(String(NUM.get(n.id)??'•'),bx,by+1);c.restore()}
+ if(n.v&&n.id!==mmEdit){c.fillStyle='#1d1d1f';c.textAlign='left';c.textBaseline='middle';const L=nLines(c,n),lh=n.f*1.3;drawLines(c,L,ccx,n.y+n.h/2-(L.length-1)*lh/2+(n.sh==='heart'?-n.h*.06:0),lh,n.f,'c')}
+ if(n.k?.length){c.save();c.translate(ccx,n.y+n.h/2);for(const s of n.k)drawStroke(c,s);c.restore()}
  c.restore()}
 function borderPt(n,tx,ty){const cx=n.x+n.w/2,cy=n.y+n.h/2,dx=tx-cx,dy=ty-cy;if(!dx&&!dy)return[cx,cy];let k;
  if(n.sh==='el'||n.sh==='cloud'||n.sh==='flower')k=1/Math.hypot(dx/(n.w/2),dy/(n.h/2));else if(n.sh==='dia'||n.sh==='star'||n.sh==='heart')k=1/(Math.abs(dx)/(n.w/2)+Math.abs(dy)/(n.h/2));else k=Math.min(Math.abs(n.w/2/(dx||1e-9)),Math.abs(n.h/2/(dy||1e-9)));
@@ -774,7 +777,7 @@ function drawEdge(c,e,A,B){const[p0,c1,c2,p1]=edgePts(A,B,e.o),w=e.w||2;c.save()
  c.stroke();
  if(e.ar){c.setLineDash([]);const a=Math.atan2(p1[1]-from[1],p1[0]-from[0]),L=6+w*2.2;c.beginPath();c.moveTo(...p1);c.lineTo(p1[0]-L*Math.cos(a-.42),p1[1]-L*Math.sin(a-.42));c.lineTo(p1[0]-L*Math.cos(a+.42),p1[1]-L*Math.sin(a+.42));c.closePath();c.fill()}
  c.restore()}
-function paintMM(c,d){if(!d.n?.length)return;const N=new Map(d.n.map(n=>[n.id,n])),Hd=hiddenOf(d);for(const e of d.e||[]){const A=N.get(e.a),B=N.get(e.b);if(A&&B&&!Hd.has(A.id)&&!Hd.has(B.id))drawEdge(c,e,A,B)}
+function paintMM(c,d){if(!d.n?.length)return;NUM=numbering(d);const N=new Map(d.n.map(n=>[n.id,n])),Hd=hiddenOf(d);for(const e of d.e||[]){const A=N.get(e.a),B=N.get(e.b);if(A&&B&&!Hd.has(A.id)&&!Hd.has(B.id))drawEdge(c,e,A,B)}
  for(const n of d.n){if(Hd.has(n.id))continue;drawNode(c,n);if(n.fold){const g=mmGraph(d),kids=g.K.get(n.id)||[];if(!kids.length)continue;let cnt=0;const seen=new Set(),w=m=>{for(const k of g.K.get(m.id)||[]){if(seen.has(k.id))continue;seen.add(k.id);cnt++;w(k)}};w(n);
   const bx=n.x+n.w-2,by=n.y+2;c.save();c.beginPath();c.arc(bx,by,12,0,7);c.fillStyle='#fff';c.fill();c.beginPath();c.arc(bx,by,10.5,0,7);c.fillStyle=n.c;c.fill();c.fillStyle='#fff';c.font='700 11px Figtree, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(cnt>99?'99+':String(cnt),bx,by+.5);c.restore()}}}
 const nodeAt=(p,x,y,pad=4)=>{const L=p.d.n||[],Hd=hiddenOf(p.d);for(let i=L.length-1;i>=0;i--){const n=L[i];if(!Hd.has(n.id)&&x>n.x-pad&&x<n.x+n.w+pad&&y>n.y-pad&&y<n.y+n.h+pad)return n}return null};
@@ -795,7 +798,7 @@ function relayout(p,n,dir,last){const N=new Map((p.d.n||[]).map(x=>[x.id,x]));
   if(dir==='r')across=n.x+n.w+80-g.k.x;if(dir==='l')across=n.x-80-g.k.w-g.k.x;if(dir==='d')across=n.y+n.h+60-g.k.y;if(dir==='u')across=n.y-60-g.k.h-g.k.y;
   for(const m of g.t){if(hz){m.y=r1(m.y+along);m.x=r1(m.x+across)}else{m.x=r1(m.x+along);m.y=r1(m.y+across)}}
   cur+=g.a1-g.a0+gap}}
-function styleChild(p,par,c){const g=mmGraph(p.d),root=rootOf(g,par);c.f=par===root?17:Math.max(14,par.f-1);if(set.mm.auto!==false)colFor(g,par,root,c);else c.c=par.c;sizeNode(c);return par===root}
+function styleChild(p,par,c){const g=mmGraph(p.d),root=rootOf(g,par);if(par.num)c.nb=1;c.f=par===root?17:Math.max(14,par.f-1);if(set.mm.auto!==false)colFor(g,par,root,c);else c.c=par.c;sizeNode(c);return par===root}
 function lastEdgeW(p,c,main){const e=p.d.e[p.d.e.length-1];if(e&&e.b===c.id){e.w=main?3.2:2;e.c=c.c}return e}
 function addChild(p,n,dir){{const g=mmGraph(p.d),root=rootOf(g,n);if(root!==n){const sd=sideOf(root,n),opp={r:'l',l:'r',u:'d',d:'u'};if(dir===opp[sd])dir=sd}}const b=snap(p.d),c=newNode(p,0,0),main=styleChild(p,n,c);
  if(dir==='r'){c.x=n.x+n.w+80;c.y=n.y+n.h/2-c.h/2}if(dir==='l'){c.x=n.x-80-c.w;c.y=n.y+n.h/2-c.h/2}if(dir==='d'){c.y=n.y+n.h+60;c.x=n.x+n.w/2-c.w/2}if(dir==='u'){c.y=n.y-60-c.h;c.x=n.x+n.w/2-c.w/2}
@@ -809,7 +812,7 @@ function showMM(){document.querySelectorAll('.mms').forEach(e=>e.remove());
 function editNode(p,n){if(mmEdit)document.querySelector('.mme')?.blur();const b=snap(p.d);mmEdit=n.id;redraw(p);
  const el=document.createElement('div');el.className='mme';el.contentEditable='true';
  el.addEventListener('paste',e=>{e.preventDefault();document.execCommand('insertText',false,(e.clipboardData||window.clipboardData)?.getData('text/plain')||'')});
- const pos=()=>{const ins=GROW[n.sh]?n.w*.18:14;Object.assign(el.style,{left:n.x+ins+'px',top:n.y+'px',width:n.w-2*ins+'px',height:n.h+'px',font:nFont(n)})};pos();if(n.r)el.innerHTML=runsHTML(n.r);else el.textContent=n.v;el.style.textDecoration=nDeco(n);el._v0=el.textContent;p.ly.append(el);el.focus();
+ const pos=()=>{const ins=GROW[n.sh]?n.w*.18:14;Object.assign(el.style,{left:n.x+ins+nbPad(n)+'px',top:n.y+'px',width:n.w-2*ins-nbPad(n)+'px',height:n.h+'px',font:nFont(n)})};pos();if(n.r)el.innerHTML=runsHTML(n.r);else el.textContent=n.v;el.style.textDecoration=nDeco(n);el._v0=el.textContent;p.ly.append(el);el.focus();
  try{const r=document.createRange();r.selectNodeContents(el);r.collapse(false);const s=getSelection();s.removeAllRanges();s.addRange(r)}catch(e){}
  let tab=false;
  let comp=false,ut=0;
@@ -827,7 +830,7 @@ function mmDrawEnd(a){const p=a.p,st=a.st,pts=st.p,n=pts.length/3;let L=0,x0=1e9
   if(!hasPar&&!anc){const main=rootOf(g,A)===A;if(set.mm.auto!==false){colFor(g,A,main?A:rootOf(g,A),B)}link(p,A,B,B.c);lastEdgeW(p,B,main)}else link(p,A,B,null,true);
   push(p.d.id,b);redraw(p);save();selNode(p,B);return}
  if(A&&(B===A||(x0>=A.x-20&&x1<=A.x+A.w+20&&y0>=A.y-20&&y1<=A.y+A.h+20))){/* handschrift in de vorm */
-  const cx=A.x+A.w/2,cy=A.y+A.h/2;(A.k=A.k||[]).push({...st,p:pts.map((v,i)=>i%3===0?r1(v-cx):i%3===1?r1(v-cy):v)});
+  const cx=A.x+A.w/2+nbPad(A)/2,cy=A.y+A.h/2;(A.k=A.k||[]).push({...st,p:pts.map((v,i)=>i%3===0?r1(v-cx):i%3===1?r1(v-cy):v)});
   let ix0=1e9,iy0=1e9,ix1=-1e9,iy1=-1e9;for(const s of A.k)for(let i=0;i<s.p.length;i+=3){ix0=Math.min(ix0,s.p[i]);iy0=Math.min(iy0,s.p[i+1]);ix1=Math.max(ix1,s.p[i]);iy1=Math.max(iy1,s.p[i+1])}
   const g=GROW[A.sh]||[1,1];A.mw=Math.max(A.mw||0,(Math.max(-ix0,ix1)*2+30)*g[0]);A.mh=Math.max(A.mh||0,(Math.max(-iy0,iy1)*2+24)*g[1]);sizeNode(A);clampNode(A,p.d);push(p.d.id,b);redraw(p);save();showMM();return}
  if(A&&!B&&L>40){/* lijn van een vorm naar een lege plek = nieuwe tak */
@@ -874,6 +877,12 @@ function fitMap(p,ids){const d=p.d,[W,H]=DIM[d.o],m=10,N=new Map((d.n||[]).map(n
  for(const n of vis)clampNode(n,d)}
 function mmGraph(d){const N=new Map((d.n||[]).map(n=>[n.id,n])),K=new Map(),par=new Map();for(const e of d.e||[]){if(e.x||!N.has(e.a)||!N.has(e.b))continue;if(!K.has(e.a))K.set(e.a,[]);K.get(e.a).push(N.get(e.b));if(!par.has(e.b))par.set(e.b,N.get(e.a))}return{N,K,par}}
 function rootOf(g,n){const seen=new Set();while(g.par.has(n.id)&&!seen.has(n.id)){seen.add(n.id);n=g.par.get(n.id)}return n}
+/* nummering per niveau: de kinderen van een vakje met num krijgen 1, 2, 3 ... (rond de titel met de klok mee vanaf boven, anders van boven naar onder) */
+function numbering(d){const M=new Map();if(!(d.n||[]).some(n=>n.num))return M;const g=mmGraph(d);
+ for(const p of d.n){if(!p.num)continue;const ks=[...(g.K.get(p.id)||[])],root=!g.par.has(p.id),px=p.x+p.w/2,py=p.y+p.h/2;
+  if(root)ks.sort((a,b)=>{const f=n=>{let t=Math.atan2(n.x+n.w/2-px,-(n.y+n.h/2-py));return t<0?t+2*Math.PI:t};return f(a)-f(b)});else ks.sort((a,b)=>(a.y-b.y)||(a.x-b.x));
+  ks.forEach((k,i)=>M.set(k.id,i+1))}return M}
+function toggleNum(p,n){const g=mmGraph(p.d),par=g.par.get(n.id)||n,b=snap(p.d);par.num=par.num?0:1;for(const k of g.K.get(par.id)||[]){if(par.num)k.nb=1;else delete k.nb;sizeNode(k)}if(!par.num)delete par.num;layoutMap(p,par,set.mm.lay||'rond');push(p.d.id,b);redraw(p);save();showMM();mmTb();toast(par.num?'Dit niveau is genummerd':'Nummering uit')}
 function hiddenOf(d){if(!(d.n||[]).some(n=>n.fold))return new Set();const g=mmGraph(d),h=new Set(),walk=n=>{for(const k of g.K.get(n.id)||[]){if(h.has(k.id))continue;h.add(k.id);walk(k)}};for(const n of d.n)if(n.fold)walk(n);return h}
 function treeOf(g,root){const T=new Map(),seen=new Set([root.id]),q=[root];while(q.length){const c=q.shift(),ks=[];for(const k of g.K.get(c.id)||[]){if(seen.has(k.id))continue;seen.add(k.id);ks.push(k);q.push(k)}T.set(c.id,ks)}return{T,seen}}
 function layoutMap(p,n0,mode,last){const d=p.d,g=mmGraph(d),root=rootOf(g,n0),{T,seen}=treeOf(g,root),GX=60,GY=14,DX=20,DY=50,memo=new Map(),dirOf=new Map();
@@ -915,7 +924,7 @@ function recolor(p,n0){const g=mmGraph(p.d),root=rootOf(g,n0),{T}=treeOf(g,root)
  (T.get(root.id)||[]).forEach((k,i)=>{const bc=BR[i%BR.length],walk=(n,dp)=>{n.bc=bc;n.c=dp===1?bc:shade(bc,Math.min(.55,.24*(dp-1)));edge(n);(T.get(n.id)||[]).forEach(m=>walk(m,dp+1))};walk(k,1)})}
 function addAuto(p,n,sib){const g=mmGraph(p.d);let par=n;if(sib){par=g.par.get(n.id);if(!par)return toast('Het hoofdidee heeft geen naastliggende tak: kies + Tak')}
  const root=rootOf(g,par),mode=set.mm.lay||'rond',b=snap(p.d),c=newNode(p,0,0);
- c.f=par===root?17:Math.max(14,par.f-1);if(set.mm.auto!==false)colFor(g,par,root,c);else c.c=par.c;sizeNode(c);
+ c.f=par===root?17:Math.max(14,par.f-1);if(par.num)c.nb=1;if(set.mm.auto!==false)colFor(g,par,root,c);else c.c=par.c;sizeNode(c);
  const s=par===root?'r':sideOf(root,par);c.x=s==='l'?par.x-60-c.w:par.x+par.w+60;c.y=sib?n.y+1:par.y+par.h+999;if(mode==='omlaag'){c.x=sib?n.x+1:par.x+999;c.y=par.y+par.h+50}
  link(p,par,c,c.c);const e=p.d.e[p.d.e.length-1];if(e&&e.b===c.id)e.w=par===root?3.2:2;
  layoutMap(p,par,mode,c);push(p.d.id,b);redraw(p);save();selNode(p,c);afterNew(p,c)}
@@ -1037,7 +1046,7 @@ function mmTb(){const tb=$('#mmtb');if(set.tool!=='mm'){tb.hidden=true;return}co
  <button data-mt="con" title="Verbindingen">${sv('<path d="M3 18C10 18 12 6 21 6"/>')}Lijnen</button>
  <button data-mt="guide" class="${set.mm.guide!==false?'on':''}" title="Hulplijnen in de vakjes om recht te schrijven">${sv('<path d="M4 8h16M4 13h16M4 18h16" stroke-dasharray="2 2.5"/>')}Hulplijnen</button>
  <span class="sep"></span>
- ${m?`<span class="mhint" style="padding-right:2px">Kleur tak</span><span class="mbc">${[pal[1],...pal[2]].map(c=>`<button data-bc="${c}" style="background:${c}" class="${m.n.c===c?'on':''}" title="Kleur voor deze tak"></button>`).join('')}</span>`:`<span class="mhint">Tik op een vakje om zijn kleur te kiezen. Sleep vakjes met je vinger.</span>`}`;
+ ${m?`<button data-mt="num" class="${(()=>{const g=mmGraph(m.p.d),pr=g.par.get(m.n.id)||m.n;return pr.num?'on':''})()}" title="Dit niveau nummeren: 1, 2, 3 ...">${sv('<circle cx="8" cy="12" r="5"/><path d="M7 10.5l1.2-1v5M14 12h7"/>')}Nummeren</button><span class="mhint" style="padding-right:2px">Kleur tak</span><span class="mbc">${[pal[1],...pal[2]].map(c=>`<button data-bc="${c}" style="background:${c}" class="${m.n.c===c?'on':''}" title="Kleur voor deze tak"></button>`).join('')}</span>`:`<span class="mhint">Tik op een vakje om zijn kleur te kiezen. Sleep vakjes met je vinger.</span>`}`;
  tb.hidden=false}
 function recolorBranch(p,n,c){const g=mmGraph(p.d),{T}=treeOf(g,n);n.c=c;n.bc=c;const edge=x=>{for(const e of p.d.e||[])if(e.b===x.id&&!e.x)e.c=x.c};edge(n);
  const walk=(x,dp)=>{for(const k of T.get(x.id)||[]){k.bc=c;k.c=shade(c,Math.min(.55,.24*dp));edge(k);walk(k,dp+1)}};walk(n,1)}
@@ -1047,6 +1056,7 @@ $('#mmtb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(a==='guide'){set.mm.guide=set.mm.guide===false;saveSet();mmTb();P.forEach(p=>{if(p.d.n?.length)redraw(p)});return}
  if(a==='pal'||a==='vorm'||a==='lay'||a==='con')return mmPop(b,a);
  if(!m)return;
+ if(a==='num')return toggleNum(m.p,m.n);
  if(a==='kid')return $('#mmbar [data-n=kid]').click();
  if(a==='lay2')return $('#mmbar [data-n=lay]').click();
  if(a==='fm'||a==='fp')return $('#mmbar [data-n='+a+']').click()});
