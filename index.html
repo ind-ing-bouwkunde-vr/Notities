@@ -876,9 +876,16 @@ function relayout(p,n,dir,last){const N=new Map((p.d.n||[]).map(x=>[x.id,x]));
   cur+=g.a1-g.a0+gap}}
 function styleChild(p,par,c){const g=mmGraph(p.d),root=rootOf(g,par);if(par.num){c.nb=1;c.no=nextNo(p,par,c)}c.f=par===root?17:Math.max(14,par.f-1);if(set.mm.auto!==false)colFor(g,par,root,c);else c.c=par.c;sizeNode(c);return par===root}
 function lastEdgeW(p,c,main){const e=p.d.e[p.d.e.length-1];if(e&&e.b===c.id){e.w=main?3.2:2;e.c=c.c}return e}
+/* nieuw vakje op een vrije plek zetten zonder de rest te verschuiven (herschikken enkel via de knop) */
+function placeFree(p,c,dir){const[W,H]=DIM[p.d.o],o=(p.d.n||[]).filter(x=>x!==c),hor=dir==='r'||dir==='l',m=8;
+ const free=(x,y)=>x>=4&&y>=4&&x+c.w<=W-4&&y+c.h<=H-4&&!o.some(q=>x<q.x+q.w+m&&x+c.w+m>q.x&&y<q.y+q.h+m&&y+c.h+m>q.y);
+ const x0=c.x,y0=c.y,st=hor?c.h+14:c.w+20;
+ for(let k=0;k<40;k++){const off=k===0?0:Math.ceil(k/2)*st*(k%2?1:-1)*.5;let x=hor?x0:x0+off,y=hor?y0+off:y0;x=Math.max(4,Math.min(W-4-c.w,x));y=Math.max(4,Math.min(H-4-c.h,y));if(free(x,y)){c.x=r1(x);c.y=r1(y);return}}
+ for(let k=1;k<6;k++){const x=hor?x0+(dir==='r'?1:-1)*k*60:x0,y=hor?y0:y0+(dir==='d'?1:-1)*k*50;if(free(x,y)){c.x=r1(x);c.y=r1(y);return}}
+ c.x=r1(Math.max(4,Math.min(W-4-c.w,x0)));c.y=r1(Math.max(4,Math.min(H-4-c.h,y0)))}
 function addChild(p,n,dir){{const g=mmGraph(p.d),root=rootOf(g,n);if(root!==n){const sd=sideOf(root,n),opp={r:'l',l:'r',u:'d',d:'u'};if(dir===opp[sd])dir=sd}}const b=snap(p.d),c=newNode(p,0,0),main=styleChild(p,n,c);
  if(dir==='r'){c.x=n.x+n.w+80;c.y=n.y+n.h/2-c.h/2}if(dir==='l'){c.x=n.x-80-c.w;c.y=n.y+n.h/2-c.h/2}if(dir==='d'){c.y=n.y+n.h+60;c.x=n.x+n.w/2-c.w/2}if(dir==='u'){c.y=n.y-60-c.h;c.x=n.x+n.w/2-c.w/2}
- link(p,n,c,c.c);{const e=lastEdgeW(p,c,main);if(e&&e.b===c.id)e.o=dir==='r'||dir==='l'?'h':'v'}relayout(p,n,dir,c);{const g=mmGraph(p.d),ids=treeOf(g,rootOf(g,n)).seen,ns=(p.d.n||[]).filter(x=>ids.has(x.id));if(ns.some((a,i)=>ns.some((o,j)=>j>i&&a.x<o.x+o.w+6&&a.x+a.w+6>o.x&&a.y<o.y+o.h+6&&a.y+a.h+6>o.y)))layoutMap(p,n,set.mm.lay||'rond');fitMap(p,[...ids])}push(p.d.id,b);redraw(p);save();selNode(p,c);afterNew(p,c)}
+ link(p,n,c,c.c);{const e=lastEdgeW(p,c,main);if(e&&e.b===c.id)e.o=dir==='r'||dir==='l'?'h':'v'}placeFree(p,c,dir);push(p.d.id,b);redraw(p);save();selNode(p,c);afterNew(p,c)}
 function mmResize(h,p,n,d,g){h.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{h.setPointerCapture(e.pointerId)}catch(err){}const b=snap(p.d),X=e.clientX,Y=e.clientY,ox=n.x,oy=n.y,w0=n.w-nbPad(n),h0=n.h;let moved=false;
   const mv=ev=>{moved=true;const[W,H]=DIM[p.d.o];n.uw=Math.max(30,Math.min(W-ox-nbPad(n)-4,w0+(ev.clientX-X)/z));n.uh=Math.max(24,Math.min(H-oy-4,h0+(ev.clientY-Y)/z));sizeNode(n);n.x=ox;n.y=oy;Object.assign(d.style,{width:n.w+2*g+'px',height:n.h+2*g+'px'});queueRedraw(p)};
   const up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);if(!moved)return;n.uw=r1(n.uw);n.uh=r1(n.uh);sizeNode(n);n.x=ox;n.y=oy;push(p.d.id,b);redraw(p);save();showMM();mmTb()};
@@ -1004,7 +1011,7 @@ function numbering(d){const M=new Map();if(!(d.n||[]).some(n=>n.num))return M;co
   const pos=n=>{if(root){let t=Math.atan2(n.x+n.w/2-px,-(n.y+n.h/2-py));return t<0?t+2*Math.PI:t}return n.y*1e4+n.x};
   ks.sort((a,b)=>((a.no??1e9)-(b.no??1e9))||(pos(a)-pos(b)));
   ks.forEach((k,i)=>M.set(k.id,i+1))}return M}
-function toggleNum(p,n){const g=mmGraph(p.d),par=g.par.get(n.id)||n,b=snap(p.d);par.num=par.num?0:1;for(const k of g.K.get(par.id)||[]){if(par.num)k.nb=1;else{delete k.nb;delete k.no}sizeNode(k)}if(par.num){const M=numbering(p.d);for(const k of g.K.get(par.id)||[])k.no=M.get(k.id)}if(!par.num)delete par.num;layoutMap(p,par,set.mm.lay||'rond');push(p.d.id,b);redraw(p);save();showMM();mmTb();toast(par.num?'Dit niveau is genummerd':'Nummering uit')}
+function toggleNum(p,n){const g=mmGraph(p.d),par=g.par.get(n.id)||n,b=snap(p.d);par.num=par.num?0:1;for(const k of g.K.get(par.id)||[]){if(par.num)k.nb=1;else{delete k.nb;delete k.no}sizeNode(k)}if(par.num){const M=numbering(p.d);for(const k of g.K.get(par.id)||[])k.no=M.get(k.id)}if(!par.num)delete par.num;push(p.d.id,b);redraw(p);save();showMM();mmTb();toast(par.num?'Dit niveau is genummerd':'Nummering uit')}
 function nextNo(p,par,c){const g=mmGraph(p.d);let m=0;for(const k of g.K.get(par.id)||[])if(k!==c&&k.no)m=Math.max(m,k.no);return m+1}
 /* nummer van een tak verschuiven: eerder of later in de volgorde */
 function moveNo(p,n,dir){const g=mmGraph(p.d),par=g.par.get(n.id);if(!par||!par.num)return;const b=snap(p.d),M=numbering(p.d),ks=[...(g.K.get(par.id)||[])].sort((a,c)=>M.get(a.id)-M.get(c.id));ks.forEach((k,i)=>k.no=i+1);const i=ks.indexOf(n),j=i+dir;if(j<0||j>=ks.length)return;ks[i].no=j+1;ks[j].no=i+1;push(p.d.id,b);redraw(p);save();mmTb();toast(`Nu nummer ${j+1}`)}
@@ -1052,7 +1059,11 @@ function addAuto(p,n,sib){const g=mmGraph(p.d);let par=n;if(sib){par=g.par.get(n
  c.f=par===root?17:Math.max(14,par.f-1);if(par.num){c.nb=1;c.no=nextNo(p,par,c)}if(set.mm.auto!==false)colFor(g,par,root,c);else c.c=par.c;sizeNode(c);
  const s=par===root?'r':sideOf(root,par);c.x=s==='l'?par.x-60-c.w:par.x+par.w+60;c.y=sib?n.y+1:par.y+par.h+999;if(mode==='omlaag'){c.x=sib?n.x+1:par.x+999;c.y=par.y+par.h+50}
  link(p,par,c,c.c);const e=p.d.e[p.d.e.length-1];if(e&&e.b===c.id)e.w=par===root?3.2:2;
- layoutMap(p,par,mode,c);push(p.d.id,b);redraw(p);save();selNode(p,c);afterNew(p,c)}
+ {const ks=(mmGraph(p.d).K.get(par.id)||[]).filter(k=>k!==c);let dir;
+  if(mode==='omlaag'){dir='d';const last=ks[ks.length-1];c.y=par.y+par.h+50;c.x=last?last.x+last.w+20:par.x+par.w/2-c.w/2;if(last)dir='r'}
+  else{dir=s==='l'?'l':'r';c.x=s==='l'?par.x-70-c.w:par.x+par.w+70;const last=sib?n:ks[ks.length-1];c.y=last?last.y+last.h+16:par.y+par.h/2-c.h/2}
+  placeFree(p,c,mode==='omlaag'?'d':dir);clampNode(c,p.d)}
+ push(p.d.id,b);redraw(p);save();selNode(p,c);afterNew(p,c)}
 function mmPop(btn,only){const has=k=>!only||only===k;const L=[['rond','Rond (alle kanten)','<rect x="9" y="10" width="6" height="4" rx="1"/><path d="M12 10V6M12 14v4M9 12H5M15 12h4"/><rect x="9.5" y="2.5" width="5" height="3" rx="1"/><rect x="9.5" y="18.5" width="5" height="3" rx="1"/><rect x="1" y="10.5" width="4" height="3" rx="1"/><rect x="19" y="10.5" width="4" height="3" rx="1"/>'],['balans','Links en rechts','<rect x="9" y="10" width="6" height="4" rx="1"/><path d="M9 12H6M15 12h3M6 7v10M18 7v10M6 7h-2M6 17h-2M18 7h2M18 17h2"/>'],['rechts','Naar rechts (boom)','<rect x="2" y="10" width="6" height="4" rx="1"/><path d="M8 12h3M11 6v12M11 6h3M11 12h3M11 18h3"/><rect x="14" y="4.5" width="7" height="3" rx="1"/><rect x="14" y="10.5" width="7" height="3" rx="1"/><rect x="14" y="16.5" width="7" height="3" rx="1"/>'],['omlaag','Naar onder (schema)','<rect x="9" y="2" width="6" height="4" rx="1"/><path d="M12 6v3M5 9h14M5 9v3M12 9v3M19 9v3"/><rect x="2.5" y="12" width="5" height="4" rx="1"/><rect x="9.5" y="12" width="5" height="4" rx="1"/><rect x="16.5" y="12" width="5" height="4" rx="1"/>']];
  const lay=set.mm.lay||'rond',auto=set.mm.auto!==false;
  openPop(btn,(has('in')?`<h4>In de vakjes</h4><div class="lr" style="grid-template-columns:1fr 1fr"><button class="po lsb${writeMode()?' on':''}" data-in="pen" style="gap:8px">${I.pen}<span>Schrijven</span></button><button class="po lsb${writeMode()?'':' on'}" data-in="type" style="gap:8px">${I.text}<span>Typen</span></button></div>`:'')+
@@ -1074,7 +1085,7 @@ function mmPop(btn,only){const has=k=>!only||only===k;const L=[['rond','Rond (al
    toast(b.title+(b.dataset.ar?(set.mm.ar?' aan':' uit'):'')+(m?' voor deze mindmap':''));
    if(m){const bb=snap(m.p.d),g=mmGraph(m.p.d),ids=treeOf(g,rootOf(g,m.n)).seen;for(const e of m.p.d.e||[])if(!e.x&&ids.has(e.b)){e.ls=set.mm.ls;e.lc=set.mm.lc;e.ar=set.mm.ar?1:0}push(m.p.d.id,bb);redraw(m.p);save()}return}
   if(b.dataset.auto){set.mm.auto=!auto;saveSet();closePop();toast(set.mm.auto?'Elke hoofdtak krijgt een eigen kleur':'Kleur per tak uit');if(m&&set.mm.auto){const bb=snap(m.p.d);recolor(m.p,m.n);push(m.p.d.id,bb);redraw(m.p);save()}return}
-  if(b.dataset.v){set.mm.sh=b.dataset.v;saveSet();closePop();toast(b.textContent.trim());if(m){const bb=snap(m.p.d);m.n.sh=b.dataset.v;sizeNode(m.n);layoutMap(m.p,m.n,set.mm.lay||'rond');push(m.p.d.id,bb);redraw(m.p);save();showMM()}}})}
+  if(b.dataset.v){set.mm.sh=b.dataset.v;saveSet();closePop();toast(b.textContent.trim());if(m){const bb=snap(m.p.d);m.n.sh=b.dataset.v;sizeNode(m.n);clampNode(m.n,m.p.d);push(m.p.d.id,bb);redraw(m.p);save();showMM()}}})}
 
 /* ---------- vormen (kaders): rechthoek, ovaal, wolk, ... ---------- */
 function cloudSegs(X,Y,W,H,bs){const b=bs||Math.max(16,Math.min(36,Math.min(W,H)/3.5)),d=b*.42,x0=X+d,y0=Y+d,w=Math.max(2,W-2*d),h=Math.max(2,H-2*d),r=Math.min(w,h)*.32,P=[];
@@ -1158,7 +1169,7 @@ $('#mmbar').addEventListener('click',e=>{const a=e.target.closest('[data-n]')?.d
  if(a==='kid'||a==='sib')return addAuto(p,n,a==='sib');
  if(a==='bo'||a==='it'||a==='ul'){const ed=fmtTarget();if(ed&&ed.classList.contains('mme')&&!getSelection().getRangeAt(0).collapsed){document.execCommand({bo:'bold',it:'italic',ul:'underline'}[a]);return}
   const b=snap(p.d);if(a==='bo')n.bo=n.bo===0?1:0;else if(a==='it')n.it=n.it?0:1;else n.ul=n.ul?0:1;sizeNode(n);clampNode(n,p.d);push(p.d.id,b);redraw(p);save();showMM();return}
- if(a==='fold'){const b=snap(p.d);n.fold=!n.fold;if(!n.fold)layoutMap(p,n,set.mm.lay||'rond');push(p.d.id,b);redraw(p);save();showMM();return}
+ if(a==='fold'){const b=snap(p.d);n.fold=!n.fold;push(p.d.id,b);redraw(p);save();showMM();return}
  if(a==='lay'){const b=snap(p.d);layoutMap(p,n,set.mm.lay||'rond');push(p.d.id,b);redraw(p);save();showMM();toast('Herschikt');return}
  if(a==='fm'||a==='fp'){const b=snap(p.d);n.f=Math.max(10,Math.min(48,n.f+(a==='fp'?2:-2)));sizeNode(n);push(p.d.id,b);redraw(p);save();showMM();toast('Tekstgrootte '+n.f);return}
  if(a==='del'){const b=snap(p.d),g=mmGraph(p.d),root=rootOf(g,n),gone=n===root?new Set([n.id]):treeOf(g,n).seen;if(n!==root){for(const id of [...gone]){if(id!==n.id&&!treeOf(g,root).seen.has(id))gone.delete(id)}}p.d.n=p.d.n.filter(x=>!gone.has(x.id));p.d.e=(p.d.e||[]).filter(x=>!gone.has(x.a)&&!gone.has(x.b));push(p.d.id,b);redraw(p);save();selNode(null)}
