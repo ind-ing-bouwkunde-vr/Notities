@@ -577,6 +577,10 @@ function sharp(p){const s=Math.min(z*dpr(),12);if(!p.vis||s<=BASE+.01||!p.ctx){i
  geo(p.hc,p.hx,g,s);p.hg={...g,s};const[W,H]=DIM[p.d.o];paint(p.hx,p.d,W,H)}
 let shT=0;const sharpAll=()=>{clearTimeout(shT);shT=setTimeout(()=>{if(!act)P.forEach(p=>p.vis&&sharp(p))},110)};
 function redraw(p){p.dirty=true;render(p)}
+/* enkel een stukje van de pagina opnieuw tekenen (veel sneller dan alles, bv. tijdens gummen) */
+function redrawRect(p,b){const s=Math.min(z*dpr(),BASE);if(!p.vis||!p.ctx||p.s!==s||p.dirty)return redraw(p);const[W,H]=DIM[p.d.o],x0=Math.max(0,b[0]),y0=Math.max(0,b[1]),x1=Math.min(W,b[2]),y1=Math.min(H,b[3]);if(x1<=x0||y1<=y0)return;
+ for(const c of [p.ctx,p.hc&&p.hc.style.display!=='none'?p.hx:null]){if(!c)continue;c.save();c.beginPath();c.rect(x0,y0,x1-x0,y1-y0);c.clip();c.clearRect(x0,y0,x1-x0,y1-y0);paint(c,p.d,W,H);c.restore()}}
+function queueErase(a,b){if(b){a.db=a.db?[Math.min(a.db[0],b[0]),Math.min(a.db[1],b[1]),Math.max(a.db[2],b[2]),Math.max(a.db[3],b[3])]:b.slice()}else a.full=true;if(a.er)return;a.er=requestAnimationFrame(()=>{a.er=0;if(a.full){a.full=false;a.db=null;return redraw(a.p)}if(a.db){const d=a.db;a.db=null;redrawRect(a.p,[d[0]-2,d[1]-2,d[2]+2,d[3]+2])}})}
 function refreshPage(p){p.w.querySelectorAll('[data-a=o]').forEach(b=>b.classList.toggle('on',b.dataset.v===p.d.o));p.w.querySelector('select').value=p.d.bg;texts(p);layout();redraw(p)}
 
 /* tekstvakken */
@@ -679,17 +683,18 @@ function sbb(s){let b=BB.get(s);if(b)return b;const p=s.p;let x0=1e9,y0=1e9,x1=-
 function eraseAt(a,x,y){const r=set.er.w,px=a.lx??x,py=a.ly??y;a.lx=x;a.ly=y;showEcur();
  const L=Math.hypot(x-px,y-py),st=Math.max(1,Math.ceil(L/(r*.5))),pts=[];for(let i=1;i<=st;i++)pts.push([px+(x-px)*i/st,py+(y-py)*i/st]);
  const bx0=Math.min(x,px)-r,by0=Math.min(y,py)-r,bx1=Math.max(x,px)+r,by1=Math.max(y,py)+r,d=a.p.d;let ch=false;
- const near=b=>!(b[2]<bx0||b[0]>bx1||b[3]<by0||b[1]>by1),hitAny=(s,dx=0,dy=0)=>pts.some(([qx,qy])=>hit(s,qx-dx,qy-dy,r));
- if(d.f?.length){const f0=d.f.length;d.f=d.f.filter(f=>{const[X,Y,W,H]=shBox(f);if(!near([X-f.lw,Y-f.lw,X+W+f.lw,Y+H+f.lw]))return true;return!pts.some(([qx,qy])=>shHit(f,qx,qy,r))});if(d.f.length!==f0)ch=true}
- for(const n of d.n||[]){if(!n.k?.length||!near([n.x,n.y,n.x+n.w,n.y+n.h]))continue;inkFix(n);const cx=n.x+nbPad(n),cy=n.y,k0=n.k.length;n.k=n.k.filter(s=>!hitAny(s,cx,cy));if(n.k.length!==k0)ch=true}
+ const dbx=[];let other=false;const near=b=>!(b[2]<bx0||b[0]>bx1||b[3]<by0||b[1]>by1),hitAny=(s,dx=0,dy=0)=>pts.some(([qx,qy])=>hit(s,qx-dx,qy-dy,r));
+ if(d.f?.length){const f0=d.f.length;d.f=d.f.filter(f=>{const[X,Y,W,H]=shBox(f);if(!near([X-f.lw,Y-f.lw,X+W+f.lw,Y+H+f.lw]))return true;return!pts.some(([qx,qy])=>shHit(f,qx,qy,r))});if(d.f.length!==f0){ch=true;other=true}}
+ for(const n of d.n||[]){if(!n.k?.length||!near([n.x,n.y,n.x+n.w,n.y+n.h]))continue;inkFix(n);const cx=n.x+nbPad(n),cy=n.y,k0=n.k.length;n.k=n.k.filter(s=>!hitAny(s,cx,cy));if(n.k.length!==k0){ch=true;other=true}}
  if(set.er.m==='st'){const out=[];let c2=false;
   for(const s of d.s){if(!near(sbb(s))||!hitAny(s)){out.push(s);continue}c2=true;const p=dens(s.p),R2=r+s.w*.3;let run=[];
    const flush2=()=>{if(run.length>=6)out.push({...s,p:run.map(r1)});run=[]};
    for(let i=0;i<p.length;i+=3){if(pts.some(([qx,qy])=>Math.hypot(p[i]-qx,p[i+1]-qy)<R2))flush2();else run.push(p[i],p[i+1],p[i+2])}flush2()}
-  if(c2){d.s=out;ch=true}}
- else{const before=d.s.length;d.s=d.s.filter(s=>!near(sbb(s))||!hitAny(s));if(d.s.length!==before)ch=true}
+  if(c2){d.s=out;ch=true;const mw=Math.max(...d.s.map(s=>s.w),8)*1.5+4;dbx.push([bx0-mw,by0-mw,bx1+mw,by1+mw])}}
+ else{const before=d.s.length;d.s=d.s.filter(s=>{const bb=sbb(s);if(!near(bb)||!hitAny(s))return true;const w=s.w*1.5+2;dbx.push([bb[0]-w,bb[1]-w,bb[2]+w,bb[3]+w]);return false});if(d.s.length!==before)ch=true}
  if(d.e?.length)for(const[qx,qy]of pts)eraseEdges(a,qx,qy,r);
- if(ch){a.ch=true;queueRedraw(a.p)}}
+ if(d.e?.length&&ch)other=true;
+ if(ch){a.ch=true;if(other||!dbx.length)queueErase(a,null);else for(const b of dbx)queueErase(a,b)}}
 /* cirkeltje dat toont waar je gumt (ook als de pen boven het scherm zweeft) */
 let ecX=0,ecY=0;
 /* sommige tablets geven bij ingedrukte zijknop een verschoven positie door: we meten die verschuiving en corrigeren */
