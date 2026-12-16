@@ -39,7 +39,7 @@ svg{width:22px;height:22px;display:block}
 .la2>button,.la2>label{height:42px;padding:0 12px;border-radius:10px;display:inline-flex;align-items:center;gap:8px;font-size:15px;cursor:pointer;color:var(--ink)}.la2>button:hover,.la2>label:hover{background:light-dark(#e8e8ec,#2a282e)}.la2 svg{width:21px;height:21px}
 .la2>button.on{background:var(--act);color:var(--ac)}
 .srch{display:flex;align-items:center;background:light-dark(#e9e9ed,#26242a);border-radius:22px;height:42px;padding:0 6px 0 16px;margin-left:6px;width:min(300px,60vw)}.srch input{flex:1;border:0;background:none;font-size:16px;outline:none;color:var(--ink);min-width:0}.srch svg{width:20px;height:20px;color:var(--mut);margin:0 6px}
-.crumb{display:flex;align-items:center;flex-wrap:wrap;gap:2px;padding:2px max(16px,calc(50% - 680px)) 6px;color:var(--mut);font-size:15px}.crumb button{height:34px;padding:0 6px;border-radius:8px;color:var(--mut)}.crumb button:last-child{color:var(--ink);font-weight:600}.crumb button:hover{background:light-dark(#e8e8ec,#2a282e)}.crumb svg{width:20px;height:20px}
+.crumb{display:flex;align-items:center;flex-wrap:wrap;gap:2px;padding:2px max(16px,calc(50% - 680px)) 6px;color:var(--mut);font-size:15px}.crumb button{height:34px;padding:0 6px;border-radius:8px;color:var(--mut);display:inline-flex;align-items:center;gap:4px}.crumb button:last-child{color:var(--ink);font-weight:600}.crumb button:hover{background:light-dark(#e8e8ec,#2a282e)}.crumb svg{width:20px;height:20px}
 .lbody{padding:14px max(16px,calc(50% - 680px)) 110px}
 .frow{display:flex;flex-wrap:wrap;gap:26px 22px;padding:10px 6px 8px}
 .fc{position:relative;isolation:isolate;width:140px;height:92px;margin-top:6px;background:light-dark(#fff,#24222a);border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.13);padding:9px 11px 9px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;text-align:left}
@@ -71,6 +71,18 @@ svg{width:22px;height:22px;display:block}
 .ppf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:2px 2px 6px}.ppf p{margin:0;font-size:13px;color:var(--mut);flex:1 1 100%}
 .fv{position:relative;width:64px;height:34px;border-radius:10px;background:#fff;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}.fv canvas{width:60px;height:28px;display:block;margin:auto}.fv i{position:absolute;top:-8px;right:-8px;width:22px;height:22px;border-radius:50%;background:var(--bar);box-shadow:0 1px 3px rgba(0,0,0,.3);display:none;place-items:center;color:var(--mut)}.fv i svg{width:14px;height:14px}.fv:hover i,.fv:focus i{display:grid}
 .fv.add{background:transparent;border:1.5px dashed var(--ln);box-shadow:none;display:grid;place-items:center;color:var(--mut)}.fv.add svg{width:20px;height:20px}
+
+#pside{width:196px;flex:none;display:flex;flex-direction:column;background:var(--bar);border-right:1px solid var(--ln);min-height:0}
+.psh{display:flex;align-items:center;justify-content:space-between;padding:10px 8px 6px 14px}.psh button{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:var(--mut)}.psh svg{width:18px;height:18px}
+.psl{flex:1;overflow:auto;padding:4px 10px 10px;position:relative;touch-action:pan-y}
+.pst{border-radius:12px;padding:8px 8px 4px;margin-bottom:6px;cursor:pointer}.pst.on{background:var(--act)}.pst.drag{opacity:.4}
+.psc{display:grid;place-items:center;height:150px}.psc canvas{max-width:100%;max-height:150px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.psm{display:flex;align-items:center;gap:2px;margin-top:4px;font-size:13px}.psm .sp{flex:1}.psm button,.psg{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--mut)}.psm button:hover{background:light-dark(#fff,#1c1b1f)}.psm svg{width:17px;height:17px}.psg{cursor:grab;touch-action:none}.pst.on .psm b{color:var(--ac)}
+.psmk{position:absolute;left:10px;right:10px;height:4px;border-radius:2px;background:var(--ac);pointer-events:none}
+.psa{margin:6px 10px 12px;height:42px;border-radius:11px;border:1.5px dashed var(--ln);display:flex;align-items:center;justify-content:center;gap:6px;color:var(--mut);font-weight:500}.psa svg{width:18px;height:18px}
+#pov.on{background:var(--act);color:var(--ac)}
+@media (max-width:760px){#pside{width:150px}.psc{height:110px}.psc canvas{max-height:110px}}
+.bkr{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;background:light-dark(#fff7e0,#3a3120);border:1px solid light-dark(#f2d58a,#6b5a2c);border-radius:14px;padding:12px 14px;margin:4px 0 14px}.bkr>svg{width:26px;height:26px;color:#b07a00;flex:none}.bkr div{flex:1 1 260px}.bkr b{display:block}.bkr span{font-size:14px;color:var(--mut)}
 </style>
 <main id="lib">
   <header class="lh2" id="lhd"></header>
@@ -116,7 +128,8 @@ svg{width:22px;height:22px;display:block}
 #selbar span{align-self:center;padding:0 10px;color:var(--mut);font-size:14px}#selbar .sbc{display:flex;align-items:center;gap:2px;padding:0 4px;border-left:1px solid var(--ln);border-right:1px solid var(--ln)}#selbar .sbc[hidden]{display:none}#selbar .sbc .sw{width:28px;height:28px;padding:0;margin:0 2px}
 #zl{min-width:52px;text-align:center;font-size:14px;font-variant-numeric:tabular-nums;flex:none}
 #pgn{font-size:14px;color:var(--mut);padding:0 8px;flex:none;font-variant-numeric:tabular-nums}
-#sc{flex:1;overflow:auto;touch-action:none;position:relative;overscroll-behavior:contain}
+#erow{flex:1;display:flex;min-height:0}
+#sc{flex:1;min-width:0;overflow:auto;touch-action:none;position:relative;overscroll-behavior:contain}
 #pages{width:max-content;min-width:100%;padding:22px 16px 160px}
 .pw{width:max-content;margin:0 auto 30px}
 .ph{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:14px;color:var(--mut);user-select:none}
@@ -151,7 +164,6 @@ svg{width:22px;height:22px;display:block}
     <button class="tbtn" data-tool="shape" title="Vormen: sleep met de pen om een vorm of kader te tekenen (V)"></button>
     <button class="tbtn" data-tool="mm" title="Mindmap: tik voor een titel, + voegt takken toe, schrijf er met de pen in (K)"></button>
     <button class="tbtn" data-tool="sel" title="Selecteren: omcirkel met de pen (S)"></button>
-    <button class="tbtn" id="ln" title="Enkel rechte lijnen"></button>
     <button class="tbtn" id="img" title="Afbeelding invoegen"></button><input type="file" id="imgf" accept="image/*" hidden>
     <span class="sep"></span>
 
@@ -168,11 +180,10 @@ svg{width:22px;height:22px;display:block}
     <span class="sep"></span>
     <button class="tbtn" id="ap" title="Staande pagina toevoegen"></button>
     <button class="tbtn" id="al" title="Liggende pagina toevoegen"></button>
-    <span id="pgn"></span>
+    <button class="tbtn" id="pov" title="Paginaoverzicht"></button><span id="pgn"></span>
     <button class="tbtn" id="mo" title="Meer"></button>
   </nav>
-  <div id="sc"><div id="pages"></div></div>
-  <div id="pop" hidden></div>
+  <div id="erow"><aside id="pside" hidden></aside><div id="sc"><div id="pages"></div></div></div>
   <div id="mmbar" hidden><button data-n="kid" title="Tak toevoegen (Tab)">+ Tak</button><button data-n="sib" title="Tak op hetzelfde niveau (Enter)">+ Naast</button><button data-n="fold" id="mmfold">Inklappen</button><button data-n="lay" title="Hele mindmap netjes herschikken">Herschikken</button><button data-n="txt" title="In dit vakje typen">Typen</button><button data-n="bo" class="fz" title="Vet" style="font-family:Georgia,serif">B</button><button data-n="it" class="fz" title="Cursief" style="font-family:Georgia,serif;font-style:italic">I</button><button data-n="ul" class="fz" title="Onderstreept" style="font-family:Georgia,serif;text-decoration:underline">U</button><button data-n="fm" title="Tekst kleiner" class="fz">A−</button><button data-n="fp" title="Tekst groter" class="fz big">A+</button><button data-n="del">Verwijderen</button><button data-n="ok">Klaar</button></div>
   <div id="selbar" hidden><span id="seln"></span><span class="sbc" id="sbc"></span><button data-s="fm" title="Tekst kleiner" class="fz">A−</button><button data-s="fp" title="Tekst groter" class="fz big">A+</button><button data-s="dup">Dupliceren</button><button data-s="del"><span class="si"></span>Verwijderen</button><button data-s="ok">Klaar</button></div>
   <div id="menu" hidden>
@@ -215,6 +226,7 @@ svg{width:22px;height:22px;display:block}
 #ecur{position:fixed;z-index:30;border-radius:50%;border:1.5px solid rgba(30,30,35,.75);box-shadow:0 0 0 1px rgba(255,255,255,.85),inset 0 0 0 1px rgba(255,255,255,.6);background:rgba(138,45,90,.06);pointer-events:none}
 #toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:var(--bar);padding:12px 18px;border-radius:12px;font-size:15px;z-index:60;max-width:90vw}
 </style>
+<div id="pop" hidden></div>
 <div id="dlg" hidden></div>
 <div id="cpk" hidden></div>
 <div id="ecur" hidden></div>
@@ -260,6 +272,8 @@ const I={
  search:sv('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>'),
  sort:sv('<path d="M6 4v16M3 17l3 3 3-3M12 6h9M12 11h7M12 16h5"/>'),
  aup:sv('<path d="M12 20V5M6 11l6-6 6 6"/>'),adown:sv('<path d="M12 4v15M6 13l6 6 6-6"/>'),
+ grip:sv('<circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/>'),
+ pages:sv('<rect x="3" y="4" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="5" rx="1.5"/><path d="M13 6h8M13 10h6M13 16h8"/>'),
  fold:sv('<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>'),
  grid:sv('<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/>')
 };
@@ -385,6 +399,19 @@ const fmt=t=>new Date(t).toLocaleDateString('nl-BE',{day:'numeric',month:'short'
 function sample(){return{id:uid(),smp:1,name:'Mijn eerste notitieboek',upd:Date.now(),pages:[
  {id:uid(),o:'p',bg:'lines',s:[],t:[{id:uid(),x:84,y:40,f:30,c:'#8a2d5a',v:'Welkom!'},{id:uid(),x:84,y:96,f:16,c:'#1d1d1f',v:'Schrijf met je S Pen, scroll en zoom met je vinger (knijpen om te zoomen).\nTyp tekst: kies de T-knop en tik waar de tekst moet komen.\nBoven elke pagina kies je Staand of Liggend.\nHoud de knop van je S Pen ingedrukt om te gummen.'}]},
  {id:uid(),o:'l',bg:'grid',s:[],t:[{id:uid(),x:40,y:30,f:16,c:'#6d6874',v:'Dit is een liggende pagina met ruitjes.'}]}]}}
+/* ---------- prullenbak en back-upherinnering ---------- */
+let trash=[],trashView=false;const DAY=864e5;
+function toTrash(b){books=books.filter(x=>x!==b);b.del=Date.now();trash.push(b);putBook(b)}
+function trashBody(){const L=[...trash].sort((a,b)=>b.del-a.del);
+ $('#grid').innerHTML=`<p class="srow" style="justify-content:flex-start">Verwijderde notitieboeken blijven hier 30 dagen. Tik erop om ze terug te zetten.</p>`+(L.length?`<div class="ng ${set.lib.view}">${L.map(b=>{const left=Math.max(0,30-Math.floor((Date.now()-b.del)/DAY));return`<article class="nc" data-tid="${esc(b.id)}"><div class="nth"><canvas></canvas></div><h3></h3><p>nog ${left} dag${left===1?'':'en'}</p></article>`}).join('')}</div>`:'<p class="empty">De prullenbak is leeg.</p>');
+ $('#grid').querySelectorAll('.nc').forEach(el=>{const b=trash.find(x=>x.id===el.dataset.tid);el.querySelector('h3').textContent=b.name;const d=b.pages[0];if(!d)return;const[W,H]=DIM[d.o],kk=360/Math.max(W,H),c=el.querySelector('canvas');c.width=W*kk;c.height=H*kk;const x=c.getContext('2d');x.scale(kk,kk);paint(x,d,W,H,true,b.media)});
+ $('#libbar').hidden=true}
+async function trashAct(t){const b=trash.find(x=>x.id===t.dataset.tid);if(!b)return;
+ openPop(t,`<button class="po" data-v="back">${I.up}<span>Terugzetten</span></button><button class="po" data-v="del" style="color:#c8323b">${I.trash}<span>Definitief verwijderen</span></button>`,null,async x=>{closePop();
+  if(x.dataset.v==='back'){trash=trash.filter(y=>y!==b);delete b.del;if(b.f&&!folders.some(f=>f.id===b.f))delete b.f;books.push(b);putBook(b);toast(`"${b.name}" staat terug${b.f?' in zijn map':' bij Notities'}`);return lib()}
+  if(!await dlg({title:'Definitief verwijderen?',text:`"${b.name}" wordt helemaal gewist. Dit kan niet ongedaan gemaakt worden.`,ok:'Definitief verwijderen',danger:true}))return;trash=trash.filter(y=>y!==b);delBook(b.id);lib()})}
+function bkBanner(){if(trashView||curF||libQ.trim()||!books.length)return'';const last=set.lastBk||0,changed=books.some(b=>b.upd>last);if(!changed||Date.now()-last<7*DAY||Date.now()<(set.bkSn||0))return'';
+ const ago=last?Math.floor((Date.now()-last)/DAY):0;return`<div class="bkr">${I.dl}<div><b>${last?`Je laatste back-up is ${ago} dagen oud`:'Je hebt nog geen back-up gemaakt'}</b><span>Je notities staan enkel op deze tablet. Met een back-up ben je ze niet kwijt als er iets met de tablet of de browser gebeurt.</span></div><button class="btn" id="bkn">Back-up maken</button><button class="btn ghost" id="bkl">Later</button></div>`}
 /* ---------- overzicht in de stijl van Samsung Notes ---------- */
 set.lib=Object.assign({sort:'c',asc:false,view:'big'},set.lib||{});
 let libQ='',editLib=false,libSel=new Set();
@@ -402,16 +429,17 @@ function lib(){
  const F=folders.find(f=>f.id===curF);
  $('#lhd').innerHTML=`<div class="lt"><h1></h1></div><div class="la2"><button id="nb2">${I.newnote}Notitie maken</button><label for="pdfl">${I.pdfi}PDF importeren</label><button id="edm" class="${editLib?'on':''}">${I.check}${editLib?'Klaar':'Bewerk'}</button><button id="vw">${I.grid}Weergeven</button><div class="srch"><input id="q" type="search" placeholder="Zoeken" value="${esc(libQ)}" aria-label="Zoeken"><span>${I.search}</span></div><button id="lm" title="Meer">${I.mo}</button></div>`;
  $('#lhd h1').textContent=F?F.name:'Notities';
+ if(trashView){$('#lhd').innerHTML=`<div class="lt"><h1>Prullenbak</h1></div><div class="la2">${trash.length?`<button id="tempty">${I.trash}Prullenbak leegmaken</button>`:''}</div>`;const cr=$('#crumb');cr.hidden=false;cr.innerHTML=`<button data-go="">${I.back}Notities</button>`;return trashBody()}
  const cr=$('#crumb');cr.hidden=!F;if(F)cr.innerHTML=`<button data-go="" title="Alle notities">${I.fold}</button>`+fpath(curF).map(f=>`<span>›</span><button data-go="${esc(f.id)}">${esc(f.name)}</button>`).join('');
  body()}
-function body(){const q=libQ.trim().toLowerCase(),k=set.lib.sort;
+function body(){if(trashView)return trashBody();const q=libQ.trim().toLowerCase(),k=set.lib.sort;
  const srt=(a,b)=>{const v=k==='n'?a.name.localeCompare(b.name,'nl',{numeric:true}):k==='u'?a.upd-b.upd:created(a)-created(b);return set.lib.asc?v:-v};
  const fl=q?[]:subF(curF).sort((a,b)=>a.name.localeCompare(b.name,'nl',{numeric:true}));
  const list=(q?books.filter(b=>b.name.toLowerCase().includes(q)||b.pages.some(d=>(d.t||[]).some(t=>(t.v||'').toLowerCase().includes(q)))):books.filter(b=>inFolder(b)===curF)).sort(srt);
  const cnt=f=>books.filter(b=>b.f===f.id).length+subF(f.id).length,chk=id=>editLib?`<i class="chk"></i>`:'';
  const fc=fl.map(f=>`<button class="fc${libSel.has('f:'+f.id)?' sel':''}" data-fid="${esc(f.id)}" style="--fc:${esc(f.c||'#f2b705')}"><i class="tab"></i>${chk()}<b>${cnt(f)}</b><span></span></button>`).join('');
  const dt=b=>fmtD(k==='u'?b.upd:created(b));
- $('#grid').innerHTML=(q?`<p class="srow" style="justify-content:flex-start">${list.length} resultaat${list.length===1?'':'en'} voor “${esc(libQ.trim())}”</p>`:`<div class="frow">${fc}${editLib?'':`<button class="fc add" id="nf">${I.plus}<span>Map</span></button>`}</div>`)+
+ $('#grid').innerHTML=bkBanner()+(q?`<p class="srow" style="justify-content:flex-start">${list.length} resultaat${list.length===1?'':'en'} voor “${esc(libQ.trim())}”</p>`:`<div class="frow">${fc}${editLib?'':`<button class="fc add" id="nf">${I.plus}<span>Map</span></button>`}</div>`)+
   `<div class="srow"><button id="srtb">${I.sort}${SORTN[k]}</button><i></i><button id="srtd" title="${set.lib.asc?'Oplopend':'Aflopend'}">${set.lib.asc?I.aup:I.adown}</button></div>`+
   (list.length?`<div class="ng ${set.lib.view}">${list.map(b=>`<article class="nc${libSel.has('b:'+b.id)?' sel':''}" data-id="${esc(b.id)}"><div class="nth">${chk()}<canvas></canvas></div><h3></h3><p>${dt(b)}${set.lib.view==='list'?` · ${b.pages.length} p.`:''}${q&&inFolder(b)?` · ${esc(fpath(b.f).map(f=>f.name).join(' › '))}`:''}</p></article>`).join('')}</div>`
   :`<p class="empty">${q?'Niets gevonden.':fl.length?'Geen notities in deze map.':'Nog geen notities. Tik op <b>Notitie maken</b> of <b>PDF importeren</b>.'}</p>`);
@@ -422,15 +450,19 @@ function libBar(){const bar=$('#libbar');if(!editLib){bar.hidden=true;return}con
  bar.innerHTML=`<span>${n} geselecteerd</span><button data-lb="all">Alles</button><button data-lb="ren" ${one?'':'disabled'}>Hernoemen</button><button data-lb="pdf" ${one&&bs.length?'':'disabled'}>PDF</button><button data-lb="mv" ${n?'':'disabled'}>Verplaatsen</button><button data-lb="del" ${n?'':'disabled'}>Verwijderen</button><button data-lb="ok">Klaar</button>`;bar.hidden=false}
 function folderOpts(skip){const out=[['','Notities (hoofdniveau)']];const walk=(pid,dep)=>{for(const f of subF(pid).sort((a,b)=>a.name.localeCompare(b.name,'nl'))){if(skip.has(f.id))continue;out.push([f.id,'\u00a0\u00a0\u00a0'.repeat(dep)+f.name]);walk(f.id,dep+1)}};walk(null,1);return out}
 $('#lib').addEventListener('input',e=>{if(e.target.id==='q'){libQ=e.target.value;body()}});
-$('#lib').addEventListener('click',async e=>{const t=e.target.closest('button,[data-id],label');if(!t||t.tagName==='LABEL')return;
- if(t.dataset.go!==undefined){curF=t.dataset.go||null;libQ='';lib();$('#lib').scrollTop=0;return}
+$('#lib').addEventListener('click',async e=>{const t=e.target.closest('button,[data-id],[data-tid],label');if(!t||t.tagName==='LABEL')return;
+ if(t.dataset.go!==undefined){trashView=false;curF=t.dataset.go||null;libQ='';lib();$('#lib').scrollTop=0;return}
  if(t.id==='nb2')return newBook();
  if(t.id==='edm'){editLib=!editLib;libSel.clear();return lib()}
  if(t.id==='vw'){const o=['big','small','list'];set.lib.view=o[(o.indexOf(set.lib.view)+1)%3];saveSet();toast(VIEWN[set.lib.view]);return body()}
  if(t.id==='srtd'){set.lib.asc=!set.lib.asc;saveSet();return body()}
  if(t.id==='srtb')return openPop(t,`<h4>Sorteren op</h4>${Object.entries(SORTN).map(([v,l])=>`<button class="po${set.lib.sort===v?' on':''}" data-v="${v}"><span>${l}</span></button>`).join('')}`,null,b=>{set.lib.sort=b.dataset.v;saveSet();closePop();body()});
- if(t.id==='lm')return openPop(t,`<button class="po" data-v="nf">${I.fold}<span>Nieuwe map</span></button><button class="po" data-v="bk">${I.dl}<span>Back-up maken</span></button><button class="po" data-v="imp">${I.up}<span>Back-up terugzetten</span></button>`,null,b=>{closePop();const v=b.dataset.v;if(v==='nf')folderDlg();if(v==='bk')$('#bk').click();if(v==='imp')$('#imp').click()});
+ if(t.id==='lm')return openPop(t,`<button class="po" data-v="nf">${I.fold}<span>Nieuwe map</span></button><button class="po" data-v="bk">${I.dl}<span>Back-up maken</span></button><button class="po" data-v="imp">${I.up}<span>Back-up terugzetten</span></button><button class="po" data-v="tr">${I.trash}<span>Prullenbak${trash.length?` (${trash.length})`:''}</span></button>`,null,b=>{closePop();const v=b.dataset.v;if(v==='nf')folderDlg();if(v==='bk')$('#bk').click();if(v==='imp')$('#imp').click();if(v==='tr'){trashView=true;editLib=false;libSel.clear();libQ='';lib()}});
  if(t.id==='nf')return folderDlg();
+ if(t.dataset.tid)return trashAct(t);
+ if(t.id==='tempty'){if(!await dlg({title:'Prullenbak leegmaken?',text:`${trash.length} notitieboek${trash.length===1?'':'en'} worden helemaal gewist. Dit kan niet ongedaan gemaakt worden.`,ok:'Leegmaken',danger:true}))return;trash.forEach(b=>delBook(b.id));trash=[];return lib()}
+ if(t.id==='bkn')return $('#bk').click();
+ if(t.id==='bkl'){set.bkSn=Date.now()+2*DAY;saveSet();return body()}
  if(t.dataset.lb)return libAct(t.dataset.lb);
  if(t.dataset.fid){if(editLib){const k='f:'+t.dataset.fid;libSel.has(k)?libSel.delete(k):libSel.add(k);return body()}curF=t.dataset.fid;libQ='';lib();$('#lib').scrollTop=0;return}
  if(t.dataset.id){if(editLib){const k='b:'+t.dataset.id;libSel.has(k)?libSel.delete(k):libSel.add(k);return body()}const b=books.find(x=>x.id===t.dataset.id);if(b)open(b)}});
@@ -441,9 +473,9 @@ async function libAct(a){const ids=[...libSel],bs=ids.filter(s=>s[0]==='b').map(
  if(a==='pdf'&&bs[0])return pdf(bs[0]);
  if(a==='mv'){const skip=new Set();fs.forEach(f=>descIds(f.id).forEach(i=>skip.add(i)));const r=await dlg({title:`${ids.length} item${ids.length===1?'':'s'} verplaatsen`,ok:'Verplaatsen',fields:[{id:'f',type:'select',label:'Naar map',value:curF||'',opts:folderOpts(skip)}]});if(!r)return;
   for(const b of bs){if(r.f)b.f=r.f;else delete b.f;putBook(b)}for(const f of fs){if(r.f)f.p=r.f;else delete f.p}if(fs.length)putFolders();libSel.clear();editLib=false;lib();toast('Verplaatst');return}
- if(a==='del'){const txt=[bs.length?`${bs.length} notitie${bs.length===1?'':'s'} worden gewist.`:'',fs.length?`${fs.length} map${fs.length===1?'':'pen'} verdwijnen; wat erin zit, gaat naar de map erboven.`:''].join(' ');
-  if(!await dlg({title:'Verwijderen?',text:txt+(bs.length?' Dit kan niet ongedaan gemaakt worden.':''),ok:'Verwijderen',danger:true}))return;
-  for(const b of bs){books=books.filter(x=>x!==b);delBook(b.id)}
+ if(a==='del'){const txt=[bs.length?`${bs.length} notitie${bs.length===1?'':'s'} gaan naar de prullenbak.`:'',fs.length?`${fs.length} map${fs.length===1?'':'pen'} verdwijnen; wat erin zit, gaat naar de map erboven.`:''].join(' ');
+  if(!await dlg({title:'Verwijderen?',text:txt+(bs.length?' Notitieboeken gaan naar de prullenbak (30 dagen).':''),ok:'Verwijderen',danger:true}))return;
+  for(const b of bs)toTrash(b)
   for(const f of fs){const up=folders.some(x=>x.id===f.p)?f.p:null;books.forEach(b=>{if(b.f===f.id){if(up)b.f=up;else delete b.f;putBook(b)}});folders.forEach(x=>{if(x.p===f.id){if(up)x.p=up;else delete x.p}});folders=folders.filter(x=>x!==f)}
   if(fs.length)putFolders();libSel.clear();editLib=false;lib()}}
 const FC=[['#f2b705','Geel'],['#7bc043','Groen'],['#8a8a8a','Grijs'],['#2f80ed','Blauw'],['#e5484d','Rood'],['#8a2d5a','Bes'],['#9b59b6','Paars'],['#f2994a','Oranje'],['#1a9aa0','Petrol']];
@@ -459,14 +491,14 @@ const dl=async(blob,name)=>{let cap=null;try{cap=dlCap?await dlCap:null}catch(e)
  if(cap){try{await cap.save({filename:name,data:blob});toast('Opgeslagen')}catch(err){if(err?.code==='host_unavailable')toast('Opslaan lukt hier niet: open de app in een browser');else if(err?.code!=='declined')toast('Opslaan lukte niet')}return}
  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}catch(e){toast('Downloaden lukt hier niet')}};
 const fname=s=>s.replace(/[^\p{L}\p{N} _.-]/gu,'').trim()||'notities';
-$('#bk').onclick=()=>{flush();dl(new Blob([JSON.stringify({app:'notities',v:2,folders,books})],{type:'application/json'}),'notities-backup-'+new Date().toLocaleDateString('nl-BE').replace(/\//g,'-')+'.json')};
+$('#bk').onclick=()=>{flush();set.lastBk=Date.now();set.bkSn=0;saveSet();if(!$('#lib').hidden)setTimeout(body,300);dl(new Blob([JSON.stringify({app:'notities',v:2,folders,books})],{type:'application/json'}),'notities-backup-'+new Date().toLocaleDateString('nl-BE').replace(/\//g,'-')+'.json')};
 $('#imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());const arr=Array.isArray(j)?j:j.books;if(Array.isArray(j.folders)){for(const f of j.folders)if(f&&f.id&&f.name&&!folders.some(x=>x.id===f.id))folders.push({id:String(f.id),name:String(f.name),c:/^#[0-9a-f]{6}$/i.test(f.c)?f.c:'#f2b705',...(f.p?{p:String(f.p)}:{})});putFolders()}let n=0;for(const b of arr||[]){if(!b||!b.id||!Array.isArray(b.pages))continue;books=books.filter(x=>x.id!==b.id);books.push(b);putBook(b);n++}lib();toast(n+' notitieboek'+(n===1?'':'en')+' teruggezet')}catch(err){toast('Dat bestand kon niet gelezen worden')}};
 
 /* ---------- editor ---------- */
 const sc=$('#sc'),pagesEl=$('#pages');
 let P=[],z=1,undo=[],redo=[],cur=0,io=null,rt=0,st=0;
 const dpr=()=>window.devicePixelRatio||1;
-function open(b){book=b;undo=[];redo=[];$('#lib').hidden=true;$('#ed').hidden=false;$('#ttl').textContent=b.name;build();
+function open(b){book=b;undo=[];redo=[];cur=0;$('#lib').hidden=true;$('#ed').hidden=false;$('#ttl').textContent=b.name;$('#pside').hidden=!set.side;$('#pov').classList.toggle('on',!!set.side);build();
  const mw=Math.max(...b.pages.map(d=>DIM[d.o][0]));z=Math.max(.35,Math.min(1.3,(sc.clientWidth-40)/mw));layout();sc.scrollTop=0;sc.scrollLeft=0;ub();onScroll()}
 function tpl(d,i){return`<section class="pw" data-i="${i}"><div class="ph"><b>Pagina ${i+1}</b><span class="seg"><button data-a="o" data-v="p" class="${d.o==='p'?'on':''}">Staand</button><button data-a="o" data-v="l" class="${d.o==='l'?'on':''}">Liggend</button></span><select data-a="bg" aria-label="Achtergrond">${BG.map(([v,l])=>`<option value="${v}"${v===d.bg?' selected':''}>${l}</option>`).join('')}</select><span class="sp"></span><button class="pb" data-a="ins" title="Lege pagina hierna invoegen">${I.plus}Pagina</button><button class="pb" data-a="pdf" title="Enkel deze pagina als PDF">${I.dl}</button><button class="pb" data-a="del" title="Pagina verwijderen">${I.trash}</button></div><div class="pg"><canvas></canvas><div class="ly"></div></div></section>`}
 function build(){SN.clear();
@@ -475,7 +507,7 @@ function build(){SN.clear();
  P=book.pages.map((d,i)=>{const w=pagesEl.children[i],pg=w.querySelector('.pg');return{d,w,pg,cv:pg.querySelector('canvas'),ly:pg.querySelector('.ly'),s:0,vis:false,dirty:true}});
  P.forEach(texts);
  io=new IntersectionObserver(es=>{for(const e of es){const p=P.find(q=>q.pg===e.target);if(!p)continue;p.vis=e.isIntersecting;p.vis?render(p):free(p)}},{root:sc,rootMargin:'900px 400px'});
- P.forEach(p=>io.observe(p.pg));layout();$('#pgn').textContent=`${cur+1}/${P.length}`;
+ P.forEach(p=>io.observe(p.pg));layout();$('#pgn').textContent=`${cur+1}/${P.length}`;sideBuild();
 }
 function layout(){for(const p of P){const[W,H]=DIM[p.d.o];p.pg.style.width=W*z+'px';p.pg.style.height=H*z+'px';p.ly.style.width=W+'px';p.ly.style.height=H+'px';p.ly.style.transform=`scale(${z})`}P.forEach(p=>{if(p.hc)p.hc.style.display='none'});$('#zl').textContent=Math.round(z*100)+'%';if(mmSel)showMM();if(sel)showSel();clearTimeout(rt);rt=setTimeout(()=>P.forEach(p=>{if(p.vis){render(p);sharp(p)}}),140)}
 const BASE=2.5;
@@ -529,7 +561,7 @@ function apply(e,k){SN.clear();
 function doUndo(){document.activeElement?.blur?.();const e=undo.pop();if(!e)return;apply(e,'b');redo.push(e);ub()}
 function doRedo(){const e=redo.pop();if(!e)return;apply(e,'a');undo.push(e);ub()}
 function ub(){$('#un').disabled=!undo.length;$('#re').disabled=!redo.length}
-function save(){if(!book)return;delete book.smp;book.upd=Date.now();clearTimeout(st);const b=book;st=setTimeout(()=>{(window.requestIdleCallback||(f=>setTimeout(f,1)))(()=>putBook(b),{timeout:2500})},1200)}
+function save(){if(!book)return;delete book.smp;book.upd=Date.now();sideRefresh();clearTimeout(st);const b=book;st=setTimeout(()=>{(window.requestIdleCallback||(f=>setTimeout(f,1)))(()=>putBook(b),{timeout:2500})},1200)}
 function flush(){if(book){clearTimeout(st);putBook(book)}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 window.addEventListener('pagehide',flush);
@@ -543,6 +575,33 @@ pagesEl.addEventListener('click',async e=>{
  if(b.dataset.a==='del'){if(book.pages.length===1)return toast('Een notitieboek heeft minstens één pagina');const empty=!p.d.s.length&&!p.d.t.length;if(!empty&&!await dlg({title:`Pagina ${i+1} verwijderen?`,text:'Je kan dit nog ongedaan maken met de terugknop.',ok:'Verwijderen',danger:true}))return;const s=JSON.stringify(book.pages);book.pages.splice(i,1);push('*',s);build();save()}
 });
 pagesEl.addEventListener('change',e=>{const s=e.target.closest('select[data-a=bg]');if(!s)return;const p=P[+s.closest('.pw').dataset.i];const b=snap(p.d);p.d.bg=s.value;push(p.d.id,b);redraw(p);save()});
+/* ---------- paginaoverzicht (zijbalk) ---------- */
+let sideIO=null,sideT=0;
+function thumbDraw(c,d){const[W,H]=DIM[d.o],k=300/Math.max(W,H);c.width=Math.round(W*k);c.height=Math.round(H*k);const x=c.getContext('2d');x.scale(k,k);paint(x,d,W,H,true,book.media);c.dataset.ok=1}
+function sideBuild(){const el=$('#pside');if(!book||el.hidden)return;if(sideIO)sideIO.disconnect();
+ el.innerHTML=`<div class="psh"><b>Pagina's</b><button data-ps="x" title="Sluiten">${I.x||'×'}</button></div><div class="psl">${book.pages.map((d,i)=>`<div class="pst${i===cur?' on':''}" data-i="${i}"><div class="psc ${d.o}"><canvas></canvas></div><div class="psm"><span class="psg" title="Sleep om de pagina te verplaatsen">${I.grip}</span><b>${i+1}</b><span class="sp"></span><button data-ps="dup" title="Pagina dupliceren">${I.copy}</button><button data-ps="del" title="Pagina verwijderen">${I.trash}</button></div></div>`).join('')}</div><button class="psa" data-ps="add">${I.plus}Pagina</button>`;
+ sideIO=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const t=e.target,d=book.pages[+t.dataset.i];if(d&&!t.querySelector('canvas').dataset.ok)thumbDraw(t.querySelector('canvas'),d)}},{root:el,rootMargin:'300px'});
+ el.querySelectorAll('.pst').forEach(t=>sideIO.observe(t))}
+function sideCur(){document.querySelectorAll('#pside .pst').forEach((t,i)=>t.classList.toggle('on',i===cur));const t=document.querySelector('#pside .pst.on'),l=$('#pside .psl');if(t&&l){const r=t.getBoundingClientRect(),lr=l.getBoundingClientRect();if(r.top<lr.top||r.bottom>lr.bottom)t.scrollIntoView({block:'nearest'})}}
+function sideRefresh(){clearTimeout(sideT);sideT=setTimeout(()=>{if(!book||$('#pside').hidden)return;document.querySelectorAll('#pside .pst').forEach(t=>{const c=t.querySelector('canvas'),r=t.getBoundingClientRect();if(c.dataset.ok&&r.bottom>0&&r.top<innerHeight){const d=book.pages[+t.dataset.i];if(d)thumbDraw(c,d)}})},900)}
+function sideShow(on){set.side=on;saveSet();$('#pside').hidden=!on;$('#pov').classList.toggle('on',on);if(on)sideBuild();setTimeout(()=>layout(),0)}
+const goPage=i=>{const p=P[i];if(p)sc.scrollTo({top:p.w.offsetTop-12,behavior:'smooth'})};
+$('#pov').onclick=()=>sideShow($('#pside').hidden);
+$('#pside').addEventListener('click',async e=>{const b=e.target.closest('[data-ps]'),t=e.target.closest('.pst');
+ if(b?.dataset.ps==='x')return sideShow(false);
+ if(b?.dataset.ps==='add')return insPage(book.pages.length-1,book.pages[book.pages.length-1].o);
+ if(!t)return;const i=+t.dataset.i,d=book.pages[i];
+ if(b?.dataset.ps==='dup'){const s=JSON.stringify(book.pages),c=JSON.parse(JSON.stringify(d));c.id=uid();book.pages.splice(i+1,0,c);push('*',s);build();save();toast('Pagina gedupliceerd');goPage(i+1);return}
+ if(b?.dataset.ps==='del'){if(book.pages.length===1)return toast('Een notitieboek heeft minstens één pagina');const empty=!d.s.length&&!d.t.length&&!(d.n||[]).length&&!(d.f||[]).length&&!(d.im||[]).length;if(!empty&&!await dlg({title:`Pagina ${i+1} verwijderen?`,text:'Je kan dit nog ongedaan maken met de terugknop.',ok:'Verwijderen',danger:true}))return;const s=JSON.stringify(book.pages);book.pages.splice(i,1);push('*',s);build();save();return}
+ if(e.target.closest('.psg'))return;goPage(i)});
+/* slepen aan het handvat = pagina verplaatsen */
+$('#pside').addEventListener('pointerdown',e=>{const g=e.target.closest('.psg');if(!g)return;e.preventDefault();const t=g.closest('.pst'),from=+t.dataset.i,l=$('#pside .psl');g.setPointerCapture(e.pointerId);t.classList.add('drag');
+ const mk=document.createElement('i');mk.className='psmk';l.append(mk);let to=from;
+ const mv=ev=>{const ts=[...l.querySelectorAll('.pst')];let k=ts.length;for(let j=0;j<ts.length;j++){const r=ts[j].getBoundingClientRect();if(ev.clientY<r.top+r.height/2){k=j;break}}to=k;const ref=ts[k]||ts[ts.length-1],r=ref.getBoundingClientRect(),lr=l.getBoundingClientRect();mk.style.top=(k<ts.length?r.top:r.bottom)-lr.top+l.scrollTop-4+'px';
+  if(ev.clientY<lr.top+30)l.scrollTop-=12;if(ev.clientY>lr.bottom-30)l.scrollTop+=12};
+ const upd=()=>{g.removeEventListener('pointermove',mv);g.removeEventListener('pointerup',upd);g.removeEventListener('pointercancel',upd);mk.remove();t.classList.remove('drag');
+  let dest=to>from?to-1:to;if(dest===from)return;const s=JSON.stringify(book.pages),[d]=book.pages.splice(from,1);book.pages.splice(dest,0,d);push('*',s);build();save();cur=dest;sideCur();goPage(dest);toast(`Pagina ${from+1} staat nu op plaats ${dest+1}`)};
+ g.addEventListener('pointermove',mv);g.addEventListener('pointerup',upd);g.addEventListener('pointercancel',upd);mv(e)});
 function insPage(after,o){const s=JSON.stringify(book.pages);book.pages.splice(after+1,0,{id:uid(),o,bg:book.pages[after]?.bg||'lines',s:[],t:[]});push('*',s);build();save();const p=P[after+1];if(p)sc.scrollTo({top:p.w.offsetTop-12,behavior:'smooth'})}
 
 /* ---------- invoer: pen schrijft, vinger scrollt en zoomt ---------- */
@@ -1046,11 +1105,11 @@ let pullUntil=0,wheelBurst=false,wheelT=0;
 const atEnd=()=>sc.scrollTop>=sc.scrollHeight-sc.clientHeight-3;
 function overscroll(){if(!book)return;if(Date.now()<pullUntil){pullUntil=0;const last=book.pages[book.pages.length-1];insPage(book.pages.length-1,last?last.o:'p');toast('Nieuwe pagina toegevoegd')}else{pullUntil=Date.now()+3500;toast('Scroll nog eens naar beneden voor een nieuwe pagina')}}
 sc.addEventListener('wheel',e=>{if(e.ctrlKey||e.deltaY<=0||!atEnd())return;if(!wheelBurst){wheelBurst=true;overscroll()}clearTimeout(wheelT);wheelT=setTimeout(()=>wheelBurst=false,350)},{passive:true});
-let sr=0;function onScroll(){if(sr)return;sr=requestAnimationFrame(()=>{sr=0;const r=sc.getBoundingClientRect(),mid=r.top+r.height*.4;let c=0;P.forEach((p,i)=>{if(p.w.getBoundingClientRect().top<mid)c=i});cur=c;$('#pgn').textContent=`${cur+1}/${P.length}`})}
+let sr=0;function onScroll(){if(sr)return;sr=requestAnimationFrame(()=>{sr=0;const r=sc.getBoundingClientRect(),mid=r.top+r.height*.4;let c=0;P.forEach((p,i)=>{if(p.w.getBoundingClientRect().top<mid)c=i});cur=c;sideCur();$('#pgn').textContent=`${cur+1}/${P.length}`})}
 sc.addEventListener('scroll',onScroll,{passive:true});sc.addEventListener('scroll',sharpAll,{passive:true});
 
 /* ---------- werkbalk ---------- */
-['back','un','re','zo','zi','ap','al','mo','ln','img'].forEach(id=>$('#'+id).innerHTML=I[id==='back'?'back':id]);
+['back','un','re','zo','zi','ap','al','mo','img'].forEach(id=>$('#'+id).innerHTML=I[id==='back'?'back':id]);$('#pov').innerHTML=I.pages;
 document.querySelectorAll('[data-tool]').forEach(b=>b.innerHTML=I[b.dataset.tool]);
 const mi=document.querySelectorAll('#menu .mi');mi[0].outerHTML=I.dl;mi[1].outerHTML=I.edit;mi[2].outerHTML=I.grid;mi[3].outerHTML=I.pen;mi[4].outerHTML=I.up;
 $('#selbar [data-s=dup]').insertAdjacentHTML('afterbegin',I.copy);$('#selbar [data-s=del] .si').outerHTML=I.trash;
@@ -1065,7 +1124,7 @@ const palsOf=k=>PALS[k==='hl'?'licht':'donker'];
 function tools(){
  document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===set.tool));
  document.body.classList.toggle('tt',set.tool==='text');
- $('#ln').classList.toggle('on',!!(set.tool==='hl'?set.hl:set.pen).line);document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('more',!!OPT[b.dataset.tool]));
+ document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('more',!!OPT[b.dataset.tool]));
 
  if(set.tool!=='sel'&&set.tool!=='shape'&&sel)clearSel();if(set.tool!=='mm'&&mmSel)selNode(null);
  const k=set.tool,pal=set.pal[k];
@@ -1118,7 +1177,7 @@ function penPanel(btn){const k=set.tool;set.fav=set.fav||[];const R=RNG[k],grid=
   prev.addEventListener('input',e=>{const r=e.target.dataset.r;if(r==='w')setW(+e.target.value);if(r==='a')setA(e.target.value/100);sync()});
   prev.addEventListener('change',()=>saveSet());
   prev.addEventListener('click',e=>{const t=e.target.closest('button,input[data-ln]');if(!t)return;
-   if(t.dataset.ln!==undefined){set[k].line=t.checked;saveSet();$('#ln').classList.toggle('on',!!set[k].line);return}
+   if(t.dataset.ln!==undefined){set[k].line=t.checked;saveSet();return}
    if(t.dataset.pt){if(k==='pen')set.pen.t=t.dataset.pt;else set.hl.tip=t.dataset.pt}
    else if(t.dataset.ls)set.pen.ls=t.dataset.ls;
    else if(t.dataset.st){const[f,d]=t.dataset.st.split(':');if(f==='w')setW(set[k].w+(+d)*(k==='pen'?.1:1)*(R[2]>=1?1:1));else setA(Math.round(alphaOf(k)*100+(+d))/100)}
@@ -1136,7 +1195,7 @@ function palPop(btn){const k=set.tool,cur=set.pal[k].join();
 function openPop(anchor,html,init,pick){const p=$('#pop');p.innerHTML=html;p.hidden=false;const r=anchor.getBoundingClientRect();p.style.top=(r.bottom+8+p.offsetHeight>innerHeight-8?Math.max(8,r.top-8-p.offsetHeight):r.bottom+8)+'px';p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-8,r.left))+'px';if(init)init(p);p.onclick=e=>{const b=e.target.closest('button.po');if(b)pick(b)}}
 function closePop(){$('#pop').hidden=true}
 document.addEventListener('pointerdown',e=>{if(!$('#pop').hidden&&!e.target.closest('#pop,[data-tool],#ce,#sws,#cpk,#sbc'))closePop()});
-$('#ln').onclick=()=>{if(set.tool!=='pen'&&set.tool!=='hl')set.tool='pen';const k=set.tool;set[k].line=!set[k].line;saveSet();tools();toast((set[k].line?'Rechte lijnen aan':'Rechte lijnen uit')+(k==='hl'?' voor de markeerstift':' voor de pen'))};
+const lnToggle=()=>{if(set.tool!=='pen'&&set.tool!=='hl')set.tool='pen';const k=set.tool;set[k].line=!set[k].line;saveSet();tools();toast((set[k].line?'Rechte lijnen aan':'Rechte lijnen uit')+(k==='hl'?' voor de markeerstift':' voor de pen'))};
 if(typeof set.line==='boolean'){set.pen.line=set.hl.line=set.line;delete set.line;saveSet()}
 const cp=$('#cp');
 function editSlot(i){const k=set.tool;cp.dataset.i=i;cp.dataset.k=k;cp.value=set.pal[k][i];try{cp.showPicker?cp.showPicker():cp.click()}catch(e){cp.click()}}
@@ -1334,7 +1393,7 @@ let tt=0;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;cl
 
 /* ---------- start ---------- */
 try{if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
-(async()=>{await openDB();books=await allBooks();folders=await getFolders();if(!books.length){const b=sample();books=[b];putBook(b)}
+(async()=>{await openDB();books=await allBooks();folders=await getFolders();trash=books.filter(b=>b.del);books=books.filter(b=>!b.del);for(const b of trash.filter(b=>Date.now()-b.del>30*DAY))delBook(b.id);trash=trash.filter(b=>Date.now()-b.del<=30*DAY);if(!books.length&&!trash.length){const b=sample();books=[b];putBook(b)}
  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
  tools();ub();lib()})();
 }

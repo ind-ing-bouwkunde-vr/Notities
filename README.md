@@ -19,6 +19,9 @@ Een notitie-app voor de Samsung Galaxy Tab (en andere tablets met een pen), in d
 - PDF's en afbeeldingen importeren, en exporteren als PDF (heel notitieboek of één pagina).
 - Overzicht zoals Samsung Notes: mappen met gekleurd tabje, mappen in mappen met kruimelpad, zoeken (ook in getypte tekst), sorteren op datum gemaakt, gewijzigd of naam, grote of kleine miniaturen of lijst, en Bewerk om meerdere items tegelijk te verplaatsen of te verwijderen.
 - Onderaan twee keer verder scrollen = nieuwe pagina.
+- Paginaoverzicht: zijbalk met miniaturen om te springen, pagina's te verslepen, te dupliceren of te verwijderen.
+- Prullenbak: verwijderde notitieboeken blijven 30 dagen bewaard (via ⋯ in het overzicht).
+- Herinnering om een back-up te maken als je laatste back-up meer dan een week oud is.
 - Tekst vet, cursief en onderstreept, per woord.
 
 ## Installeren op je tablet
