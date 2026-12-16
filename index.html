@@ -788,7 +788,8 @@ function sizeNode(n){const L=nLines(mc,n),tw=Math.max(0,...L.map(l=>l.w));
   w=Math.max(n.uw,(tw+34)*(g?G[0]:1),ix?(ix*2+16)*G[0]:0,40);h=Math.max(n.uh||0,(L.length*n.f*1.3+16)*(g?G[1]:1),iy?(iy*2+12)*G[1]:0,28)}
  else{if(n.mw)w=Math.max(w,n.mw);if(n.mh)h=Math.max(h,n.mh)}
  if(subOn(n)){/* lagere tekst (uitleg) onder de titel */
-  const th=n.uw&&n.uh?Math.max((L.length*n.f*1.3+16),(()=>{let iy=0;for(const s of n.k||[])for(let i=0;i<s.p.length;i+=3)iy=Math.max(iy,Math.abs(s.p[i+1]));return iy?iy*2+12:0})(),Math.min(h,3.2*n.f)):h;
+  /* titelzone zo laag als de titel zelf: geen lege ruimte boven het lijntje */
+  const th=Math.max(n.v?L.length*n.f*1.3+14:0,(()=>{let iy=0;for(const s of n.k||[])for(let i=0;i<s.p.length;i+=3)iy=Math.max(iy,Math.abs(s.p[i+1]));return iy?iy*2+14:0})(),2.4*n.f);
   const f2=Math.round(n.f*.8),lh2=f2*1.35;mc.font=`400 ${f2}px Figtree, sans-serif`;
   const paras=n.sub?n.sub.split('\n'):[],longest=Math.max(0,...paras.map(t=>mc.measureText(t).width));
   let inner=n.uw?w-SUBI-14:Math.min(260*n.f/18,Math.max(w-SUBI-14,longest));inner=Math.max(60,inner);w=Math.max(w,inner+SUBI+14);
@@ -822,17 +823,27 @@ function drawNode(c,n){c.save();shapePath(c,n.sh,n.x,n.y,n.w,n.h);c.fillStyle=ti
 function borderPt(n,tx,ty){const cx=n.x+n.w/2,cy=n.y+n.h/2,dx=tx-cx,dy=ty-cy;if(!dx&&!dy)return[cx,cy];let k;
  if(n.sh==='el'||n.sh==='cloud'||n.sh==='flower')k=1/Math.hypot(dx/(n.w/2),dy/(n.h/2));else if(n.sh==='dia'||n.sh==='star'||n.sh==='heart')k=1/(Math.abs(dx)/(n.w/2)+Math.abs(dy)/(n.h/2));else k=Math.min(Math.abs(n.w/2/(dx||1e-9)),Math.abs(n.h/2/(dy||1e-9)));
  return[cx+dx*k,cy+dy*k]}
-function edgePts(A,B,o){const a=[A.x+A.w/2,A.y+A.h/2],b=[B.x+B.w/2,B.y+B.h/2],hz=o?o==='h':Math.abs(b[0]-a[0])>=Math.abs(b[1]-a[1]);
+function edgePts(A,B,o){const a=[A.x+A.w/2,A.y+A.h/2],b=[B.x+B.w/2,B.y+B.h/2],adx=Math.abs(b[0]-a[0]),ady=Math.abs(b[1]-a[1]);if(o==='v'&&adx>ady*1.6)o='h';else if(o==='h'&&ady>adx*1.6)o='v';const hz=o?o==='h':adx>=ady;
  const p0=o?(hz?borderPt(A,a[0]+(b[0]>=a[0]?1e4:-1e4),a[1]):borderPt(A,a[0],a[1]+(b[1]>=a[1]?1e4:-1e4))):borderPt(A,...b),p1=o?(hz?borderPt(B,b[0]+(b[0]>=a[0]?-1e4:1e4),b[1]):borderPt(B,b[0],b[1]+(b[1]>=a[1]?-1e4:1e4))):borderPt(B,...a);
  const m=hz?(p1[0]-p0[0])/2:(p1[1]-p0[1])/2;return hz?[p0,[p0[0]+m,p0[1]],[p1[0]-m,p1[1]],p1]:[p0,[p0[0],p0[1]+m],[p1[0],p1[1]-m],p1]}
-function drawEdge(c,e,A,B){const[p0,c1,c2,p1]=edgePts(A,B,e.o),w=e.w||2;c.save();c.strokeStyle=c.fillStyle=e.c;c.lineWidth=w;c.lineCap='round';c.lineJoin='round';
+function drawEdge(c,e,A,B){let[p0,c1,c2,p1]=edgePts(A,B,e.o);const w=e.w||2;c.save();c.strokeStyle=c.fillStyle=e.c;c.lineWidth=w;c.lineCap='round';c.lineJoin='round';
+ /* richting aan het einde van de lijn, om de pijlpunt netjes in het verlengde te zetten */
+ let dir=null,AL=0,tip=null;
+ if(e.ar){AL=7+w*2.4;let tx,ty;
+  if(e.lc==='line'){tx=p1[0]-p0[0];ty=p1[1]-p0[1]}
+  else if(e.lc==='elbow'){const hz=c1[1]===p0[1];tx=hz?Math.sign(p1[0]-p0[0])||1:0;ty=hz?0:Math.sign(p1[1]-p0[1])||1}
+  else{tx=p1[0]-c2[0];ty=p1[1]-c2[1];if(Math.hypot(tx,ty)<.5){tx=p1[0]-c1[0];ty=p1[1]-c1[1]}}
+  const l=Math.hypot(tx,ty)||1;dir=[tx/l,ty/l];
+  /* lijn stopt aan de voet van de pijlpunt */
+  const k=AL*.85;p1=[p1[0]-dir[0]*k,p1[1]-dir[1]*k];if(e.lc!=='line'&&e.lc!=='elbow')c2=[c2[0]-dir[0]*k,c2[1]-dir[1]*k];
+  tip=[p1[0]+dir[0]*k,p1[1]+dir[1]*k]}
  if(e.ls==='dash')c.setLineDash([w*3.5,w*2.5]);else if(e.ls==='dot'){c.setLineDash([.1,w*2.4])}
- c.beginPath();c.moveTo(...p0);let from=c2;
- if(e.lc==='line'){c.lineTo(...p1);from=p0}
- else if(e.lc==='elbow'){const hz=c1[1]===p0[1],t=hz?p0[0]+Math.sign(p1[0]-p0[0])*Math.min(26,Math.abs(p1[0]-p0[0])/2):p0[1]+Math.sign(p1[1]-p0[1])*Math.min(22,Math.abs(p1[1]-p0[1])/2),m1=hz?[t,p0[1]]:[p0[0],t],m2=hz?[t,p1[1]]:[p1[0],t],r=Math.min(10,Math.abs(hz?p1[1]-p0[1]:p1[0]-p0[0])/2,Math.abs(hz?t-p0[0]:t-p0[1]));c.arcTo(...m1,...m2,r);c.arcTo(...m2,...p1,r);c.lineTo(...p1);from=m2}
+ c.beginPath();c.moveTo(...p0);
+ if(e.lc==='line')c.lineTo(...p1);
+ else if(e.lc==='elbow'){const hz=c1[1]===p0[1],t=hz?p0[0]+Math.sign(p1[0]-p0[0])*Math.min(26,Math.abs(p1[0]-p0[0])/2):p0[1]+Math.sign(p1[1]-p0[1])*Math.min(22,Math.abs(p1[1]-p0[1])/2),m1=hz?[t,p0[1]]:[p0[0],t],m2=hz?[t,p1[1]]:[p1[0],t],r=Math.min(10,Math.abs(hz?p1[1]-p0[1]:p1[0]-p0[0])/2,Math.abs(hz?t-p0[0]:t-p0[1]));c.arcTo(...m1,...m2,r);c.arcTo(...m2,...p1,r);c.lineTo(...p1)}
  else c.bezierCurveTo(...c1,...c2,...p1);
  c.stroke();
- if(e.ar){c.setLineDash([]);const a=Math.atan2(p1[1]-from[1],p1[0]-from[0]),L=6+w*2.2;c.beginPath();c.moveTo(...p1);c.lineTo(p1[0]-L*Math.cos(a-.42),p1[1]-L*Math.sin(a-.42));c.lineTo(p1[0]-L*Math.cos(a+.42),p1[1]-L*Math.sin(a+.42));c.closePath();c.fill()}
+ if(dir){c.setLineDash([]);const bx=tip[0]-dir[0]*AL,by=tip[1]-dir[1]*AL,hw=AL*.5,nx=-dir[1],ny=dir[0];c.beginPath();c.moveTo(tip[0],tip[1]);c.lineTo(bx+nx*hw,by+ny*hw);c.quadraticCurveTo(tip[0]-dir[0]*AL*.72,tip[1]-dir[1]*AL*.72,bx-nx*hw,by-ny*hw);c.closePath();c.lineWidth=Math.max(1,w*.5);c.fill();c.stroke()}
  c.restore()}
 function paintMM(c,d){if(!d.n?.length)return;NUM=numbering(d);const N=new Map(d.n.map(n=>[n.id,n])),Hd=hiddenOf(d);for(const e of d.e||[]){const A=N.get(e.a),B=N.get(e.b);if(A&&B&&!Hd.has(A.id)&&!Hd.has(B.id))drawEdge(c,e,A,B)}
  for(const n of d.n){if(Hd.has(n.id))continue;drawNode(c,n);if(n.fold){const g=mmGraph(d),kids=g.K.get(n.id)||[];if(!kids.length)continue;let cnt=0;const seen=new Set(),w=m=>{for(const k of g.K.get(m.id)||[]){if(seen.has(k.id))continue;seen.add(k.id);cnt++;w(k)}};w(n);
