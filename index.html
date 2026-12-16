@@ -668,7 +668,7 @@ function simplify(s){const p=s.p,n=p.length/3;if(s.sh||n<5)return;const keep=new
  const o=[];for(let i=0;i<n;i++)if(keep[i])o.push(p[i*3],p[i*3+1],p[i*3+2]);s.p=o}
 function addPt(s,x,y,e){const pr=e.pointerType==='pen'?(e.pressure||.5):.5,p=s.p,n=p.length;if(n&&Math.hypot(x-p[n-3],y-p[n-2])<Math.min(.5,.8/z))return;p.push(r1(x),r1(y),Math.round(pr*100)/100)}
 /* live laag: één canvas per pagina dat blijft bestaan (geen nieuw groot canvas per lijn), met lage vertraging */
-function startLive(p){render(p);let c=p.lv;if(!c){c=document.createElement('canvas');p.lv=c;p.lx=c.getContext('2d',{desynchronized:true})||c.getContext('2d')}if(c.parentNode!==p.pg)p.pg.insertBefore(c,p.ly);c.style.display='';
+function startLive(p){render(p);let c=p.lv;if(!c){c=document.createElement('canvas');p.lv=c;p.lx=c.getContext('2d')}if(c.nextSibling!==p.ly)p.pg.insertBefore(c,p.ly);c.style.display='';
  if(p.hc&&p.hg&&p.hc.style.display!=='none'){const g=p.hg,s=g.s,W=Math.round(g.w*s),H=Math.round(g.h*s);c.style.cssText=`inset:auto;left:${g.x*z}px;top:${g.y*z}px;width:${g.w*z}px;height:${g.h*z}px`;if(c.width!==W||c.height!==H){c.width=W;c.height=H}else{p.lx.setTransform(1,0,0,1,0,0);p.lx.clearRect(0,0,W,H)}p.lx.setTransform(s,0,0,s,-g.x*s,-g.y*s)}
  else{c.style.cssText='';if(c.width!==p.cv.width||c.height!==p.cv.height){c.width=p.cv.width;c.height=p.cv.height}else{p.lx.setTransform(1,0,0,1,0,0);p.lx.clearRect(0,0,c.width,c.height)}p.lx.setTransform(p.s,0,0,p.s,0,0)}p.lbb=null}
 let lr=0;function queueLive(){if(lr)return;lr=requestAnimationFrame(()=>{lr=0;if(!act||(act.k!=='draw'&&act.k!=='mmd'))return;const p=act.p;if(!p.lx)return;let st=act.st;
