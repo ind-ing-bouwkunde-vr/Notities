@@ -8,14 +8,15 @@ Een notitie-app voor de Samsung Galaxy Tab (en andere tablets met een pen), in d
 
 - Schrijven met de S Pen of typen. Met je vinger scroll en zoom je alleen.
 - Elke pagina apart **staand of liggend**, met gelijnde, geruite, gestippelde of blanco achtergrond.
-- Pennen: vulpen, balpen, potlood, penseel en kalligrafie. Markeerstift met ronde of vierkante punt.
+- Pennen: vulpen, balpen, potlood, penseel en kalligrafie. Markeerstift met ronde of vierkante punt (met afgeronde hoeken).
+- Penpaneel (tik nog eens op de pen of markeerstift): soort pen, grootte, dekking, "Lijnen recht maken" apart per pen, 40 kleuren en favoriete pennen.
 - Vaste diktes en eigen kleuren in de balk. Via het regenboogbolletje swipe je door kleurpaletten en recente kleuren; het wieltje opent monsters, een spectrum en een pipet.
 - Rechte lijnen, en vormen herkennen door de pen even stil te houden: lijn, boog, gebogen lijn, cirkel, ellips, driehoek, rechthoek, veelhoek, hartje, sterretje, wolk (kader) en bloemetje.
 - Vormen en kaders: rechthoek, afgeronde rechthoek, ovaal, wolk (echt kader: bolletjes blijven even groot), driehoek, ruit, ster, hart, lijn en pijl; met of zonder vulling, doorlopend, streepjes of stippels.
 - Gummen: hele lijnen of enkel onder de gum. Houd de penknop ingedrukt om snel te gummen.
 - Selecteren door te omcirkelen (wat de lasso raakt, telt mee): verplaatsen, schalen, dupliceren en verwijderen.
 - PDF's en afbeeldingen importeren, en exporteren als PDF (heel notitieboek of één pagina).
-- Mappen in het overzicht.
+- Overzicht zoals Samsung Notes: mappen met gekleurd tabje, mappen in mappen met kruimelpad, zoeken (ook in getypte tekst), sorteren op datum gemaakt, gewijzigd of naam, grote of kleine miniaturen of lijst, en Bewerk om meerdere items tegelijk te verplaatsen of te verwijderen.
 - Onderaan twee keer verder scrollen = nieuwe pagina.
 - Tekst vet, cursief en onderstreept, per woord.
 
