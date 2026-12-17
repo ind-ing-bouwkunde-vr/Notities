@@ -15,6 +15,9 @@ Een notitie-app voor de Samsung Galaxy Tab (en andere tablets met een pen), in d
 - Vormen en kaders: rechthoek, afgeronde rechthoek, ovaal, wolk (echt kader: bolletjes blijven even groot), driehoek, ruit, ster, hart, lijn en pijl; met of zonder vulling, doorlopend, streepjes of stippels.
 - Mindmap: tik voor de titel, + voegt takken toe die zich netjes rond verdelen. De vakjes blijven leeg om met de pen in te schrijven (of kies Typen). Kleurenpaletten: de titel in de hoofdkleur, elke tak een eigen kleur, deeltakken in een lichtere tint van hun tak.
 - Mindmap-modus met een extra werkbalk: schrijven of typen, kleurenpalet (ook eigen paletten maken), de pen om in de vakjes te schrijven, vorm, indeling, lijnen, hulplijnen in het vakje waarin je schrijft, een niveau nummeren (1, 2, 3 in een bolletje) en een kleur per tak. Vakjes kunnen een uitleg (lagere tekst met puntjes) krijgen die je kan verbergen om jezelf te overhoren. Vakjes versleep je met je vinger en maak je groter of kleiner met het hoekje rechtsonder.
+- Paginaformaten: A4, A4 met extra ruimte rechts of onder (handig naast een PDF), A3 en grote vellen (A2, A1) voor grote mindmaps.
+- Overzicht met favorieten (ster) en recent geopende notitieboeken.
+- Mindmap: een tak omzetten naar een opsomming op een nieuwe pagina (Naar tekst); kaderkleur als penkleur.
 - Sjablonen: Cornell, weekplanning, oefenblad en takenlijst.
 - Kopiëren, knippen en plakken met de lasso, ook naar een ander notitieboek (tik met de lasso op een lege plek).
 - Gummen: hele lijnen of enkel onder de gum. Houd de penknop ingedrukt om snel te gummen.

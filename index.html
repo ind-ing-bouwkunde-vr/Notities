@@ -1241,7 +1241,7 @@ function mmTb(){const tb=$('#mmtb');if(set.tool!=='mm'){tb.hidden=true;return}co
  <button data-mt="guide" class="${set.mm.guide!==false?'on':''}" title="Hulplijnen in de vakjes om recht te schrijven">${sv('<path d="M4 8h16M4 13h16M4 18h16" stroke-dasharray="2 2.5"/>')}Hulplijnen</button>
  <button data-mt="quiz" title="Alle uitleg op deze pagina verbergen of tonen om jezelf te overhoren">${sv('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .6-1.5 1.2-1.5 2.3M12 17h.01"/>')}Overhoren</button>
  <span class="sep"></span>
- ${m?`<button data-mt="num" class="${(()=>{const g=mmGraph(m.p.d),pr=g.par.get(m.n.id)||m.n;return pr.num?'on':''})()}" title="Dit niveau nummeren: 1, 2, 3 ...">${sv('<circle cx="8" cy="12" r="5"/><path d="M7 10.5l1.2-1v5M14 12h7"/>')}Nummeren</button>${m.n.nb?`<button data-mt="no-" title="Eerder in de volgorde">◀ Nr.</button><button data-mt="no+" title="Later in de volgorde">Nr. ▶</button>`:''}${m.n.ex?`<button data-mt="subt" title="Uitleg typen">${I.text}Uitleg typen</button><button data-mt="subh" class="${m.n.hide?'on':''}" title="Uitleg in- of uitklappen">${m.n.hide?'Uitleg tonen':'Uitleg verbergen'}</button><button data-mt="subx" title="Uitleg weghalen">− Uitleg</button>`:`<button data-mt="sub" title="Lagere tekst onder de titel toevoegen">${I.plus}Uitleg</button>`}${m.n.uw?`<button data-mt="rsz" title="Vakje terug naar de standaardgrootte">${sv('<path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/>')}Standaardgrootte</button>`:''}<button data-mt="bcol" title="Kleur van deze tak"><i class="mpen" style="background:${m.n.c};width:14px;height:14px"></i>Takkleur</button>`:`<span class="mhint">Tik op een vakje om zijn kleur te kiezen. Sleep vakjes met je vinger.</span>`}`;
+ ${m?`<button data-mt="num" class="${(()=>{const g=mmGraph(m.p.d),pr=g.par.get(m.n.id)||m.n;return pr.num?'on':''})()}" title="Dit niveau nummeren: 1, 2, 3 ...">${sv('<circle cx="8" cy="12" r="5"/><path d="M7 10.5l1.2-1v5M14 12h7"/>')}Nummeren</button><button data-mt="totext" title="Deze tak als opsomming op een nieuwe pagina zetten">${sv('<path d="M4 6h.01M4 12h.01M4 18h.01M8 6h12M8 12h12M8 18h8" stroke-width="2"/>')}Naar tekst</button>${m.n.nb?`<button data-mt="no-" title="Eerder in de volgorde">◀ Nr.</button><button data-mt="no+" title="Later in de volgorde">Nr. ▶</button>`:''}${m.n.ex?`<button data-mt="subt" title="Uitleg typen">${I.text}Uitleg typen</button><button data-mt="subh" class="${m.n.hide?'on':''}" title="Uitleg in- of uitklappen">${m.n.hide?'Uitleg tonen':'Uitleg verbergen'}</button><button data-mt="subx" title="Uitleg weghalen">− Uitleg</button>`:`<button data-mt="sub" title="Lagere tekst onder de titel toevoegen">${I.plus}Uitleg</button>`}${m.n.uw?`<button data-mt="rsz" title="Vakje terug naar de standaardgrootte">${sv('<path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/>')}Standaardgrootte</button>`:''}<button data-mt="bcol" title="Kleur van deze tak"><i class="mpen" style="background:${m.n.c};width:14px;height:14px"></i>Takkleur</button>`:`<span class="mhint">Tik op een vakje om zijn kleur te kiezen. Sleep vakjes met je vinger.</span>`}`;
  tb.hidden=false}
 /* pen instellen zonder de mindmap-modus te verlaten */
 function mmPenPop(btn){const R=RNG.pen,cols=[...new Set([...set.pal.pen,...CPAGES.donker.slice(0,2).flatMap(p=>p[1])])].slice(0,24);
@@ -1276,6 +1276,15 @@ function guidePop(btn){const re=()=>P.forEach(p=>{if(p.d.n?.length)redraw(p)});
    if(t.dataset.gf)set.mm.gof=Math.max(-20,Math.min(30,(set.mm.gof||0)+(+t.dataset.gf)));
    if('gd' in t.dataset){delete set.mm.gsp;delete set.mm.gof}
    saveSet();sync();re()});sync()},()=>{})}
+/* een tak (met deeltakken en uitleg) omzetten naar een opsomming op een nieuwe pagina */
+function branchToText(p,n){const g=mmGraph(p.d),{T}=treeOf(g,n),M=numbering(p.d),out=[];let hw=0;
+ const label=x=>{const v=(x.v||'').trim();if(v)return v;if(x.k?.length){hw++;return'(handgeschreven)'}return'…'};
+ const walk=(x,dp)=>{const nr=M.get(x.id);out.push((dp?'    '.repeat(dp-1)+(nr?nr+'. ':'• '):'')+label(x));
+  if(x.ex){for(const l of (x.sub||'').split('\n').filter(t=>t.trim()))out.push('    '.repeat(dp)+'– '+l.trim());if(x.sk?.length){hw++;out.push('    '.repeat(dp)+'– (handgeschreven uitleg)')}}
+  for(const k of T.get(x.id)||[])walk(k,dp+1)};
+ walk(n,0);const i=book.pages.indexOf(p.d),s0=JSON.stringify(book.pages),[W]=DIM[p.d.o==='l'?'p':'p'];
+ const d={id:uid(),o:'p',bg:'lines',s:[],t:[{id:uid(),x:60,y:60,f:18,c:'#1d1d1f',v:out.join('\n')}]};book.pages.splice(i+1,0,d);push('*',s0);build();save();
+ const q=P[i+1];if(q)sc.scrollTo({top:q.w.offsetTop-12,behavior:'smooth'});toast(hw?'Opsomming gemaakt. Handgeschreven delen staan erin als "(handgeschreven)"':'Opsomming gemaakt op een nieuwe pagina')}
 function recolorBranch(p,n,c){const g=mmGraph(p.d),{T}=treeOf(g,n);n.c=c;n.bc=c;const edge=x=>{for(const e of p.d.e||[])if(e.b===x.id&&!e.x)e.c=x.c};edge(n);
  const walk=(x,dp)=>{for(const k of T.get(x.id)||[]){k.bc=c;k.c=shade(c,Math.min(.55,.24*dp));edge(k);walk(k,dp+1)}};walk(n,1)}
 $('#mmtb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const m=mmSel,a=b.dataset.mt;
@@ -1293,6 +1302,7 @@ $('#mmtb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(a==='subh')return setHide(m.p,m.n,!m.n.hide);
  if(a==='subt')return editSub(m.p,m.n);
  if(a==='num')return toggleNum(m.p,m.n);
+ if(a==='totext')return branchToText(m.p,m.n);
  if(a==='no-'||a==='no+')return moveNo(m.p,m.n,a==='no-'?-1:1);
  if(a==='rsz'){const bb=snap(m.p.d);delete m.n.uw;delete m.n.uh;sizeNode(m.n);clampNode(m.n,m.p.d);push(m.p.d.id,bb);redraw(m.p);save();showMM();mmTb();return}
  if(a==='kid')return $('#mmbar [data-n=kid]').click();
