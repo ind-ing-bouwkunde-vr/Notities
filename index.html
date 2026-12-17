@@ -209,8 +209,8 @@ svg{width:22px;height:22px;display:block}
   </nav>
   <nav id="mmtb" hidden></nav>
   <div id="erow"><aside id="pside" hidden></aside><div id="sc"><div id="pages"></div></div></div>
-  <div id="mmbar" hidden><button data-n="kid" title="Tak toevoegen (Tab)">+ Tak</button><button data-n="sib" title="Tak op hetzelfde niveau (Enter)">+ Naast</button><button data-n="fold" id="mmfold">Inklappen</button><button data-n="lay" title="Hele mindmap netjes herschikken">Herschikken</button><button data-n="txt" title="In dit vakje typen">Typen</button><button data-n="bo" class="fz" title="Vet" style="font-family:Georgia,serif">B</button><button data-n="it" class="fz" title="Cursief" style="font-family:Georgia,serif;font-style:italic">I</button><button data-n="ul" class="fz" title="Onderstreept" style="font-family:Georgia,serif;text-decoration:underline">U</button><button data-n="fm" title="Tekst kleiner" class="fz">A−</button><button data-n="fp" title="Tekst groter" class="fz big">A+</button><button data-n="del">Verwijderen</button><button data-n="ok">Klaar</button></div>
-  <div id="selbar" hidden><span id="seln"></span><span class="sbc" id="sbc"></span><button data-s="fm" title="Tekst kleiner" class="fz">A−</button><button data-s="fp" title="Tekst groter" class="fz big">A+</button><button data-s="copy">Kopiëren</button><button data-s="cut">Knippen</button><button data-s="dup">Dupliceren</button><button data-s="del"><span class="si"></span>Verwijderen</button><button data-s="ok">Klaar</button></div>
+  <div id="mmbar" hidden><button data-n="kid" title="Tak toevoegen (Tab)">+ Tak</button><button data-n="sib" title="Tak op hetzelfde niveau (Enter)">+ Naast</button><button data-n="fold" id="mmfold">Inklappen</button><button data-n="lay" title="Hele mindmap netjes herschikken">Herschikken</button><button data-n="txt" title="In dit vakje typen">Typen</button><button data-n="ocr" id="mmocr" title="Je handschrift in dit vakje omzetten naar getypte tekst">Naar tekst</button><button data-n="bo" class="fz" title="Vet" style="font-family:Georgia,serif">B</button><button data-n="it" class="fz" title="Cursief" style="font-family:Georgia,serif;font-style:italic">I</button><button data-n="ul" class="fz" title="Onderstreept" style="font-family:Georgia,serif;text-decoration:underline">U</button><button data-n="fm" title="Tekst kleiner" class="fz">A−</button><button data-n="fp" title="Tekst groter" class="fz big">A+</button><button data-n="del">Verwijderen</button><button data-n="ok">Klaar</button></div>
+  <div id="selbar" hidden><span id="seln"></span><span class="sbc" id="sbc"></span><button data-s="fm" title="Tekst kleiner" class="fz">A−</button><button data-s="fp" title="Tekst groter" class="fz big">A+</button><button data-s="ocr" id="selocr" title="Geselecteerd handschrift omzetten naar getypte tekst">Naar tekst</button><button data-s="copy">Kopiëren</button><button data-s="cut">Knippen</button><button data-s="dup">Dupliceren</button><button data-s="del"><span class="si"></span>Verwijderen</button><button data-s="ok">Klaar</button></div>
   <div id="menu" hidden>
     <button data-m="pdf"><span class="mi"></span>Notitieboek als PDF</button>
     <button data-m="ren"><span class="mi"></span>Notitieboek hernoemen</button>
@@ -966,7 +966,7 @@ function showMM(){document.querySelectorAll('.mms').forEach(e=>e.remove());
  const{p,n}=mmSel,d=document.createElement('div');d.className='mms';const g=8/z;Object.assign(d.style,{left:n.x-g+'px',top:n.y-g+'px',width:n.w+2*g+'px',height:n.h+2*g+'px',borderWidth:1.5/z+'px'});
  const s=34/z;d.innerHTML=['r','l','u','d'].map(k=>`<button class="mmp" data-d="${k}" style="width:${s}px;height:${s}px;font-size:${22/z}px;${k==='r'?`left:calc(100% + ${6/z}px);top:calc(50% - ${s/2}px)`:k==='l'?`right:calc(100% + ${6/z}px);top:calc(50% - ${s/2}px)`:k==='u'?`bottom:calc(100% + ${6/z}px);left:calc(50% - ${s/2}px)`:`top:calc(100% + ${6/z}px);left:calc(50% - ${s/2}px)`}" title="Verbonden vorm toevoegen (of slepen naar een andere vorm)">+</button>`).join('');
  d.insertAdjacentHTML('beforeend',`<i class="mmr" title="Sleep om het vakje groter of kleiner te maken" style="width:${26/z}px;height:${26/z}px;right:${-13/z}px;bottom:${-13/z}px;border-width:${2/z}px"></i>`);mmResize(d.querySelector('.mmr'),p,n,d,g);
- p.ly.append(d);$('#mmbar').hidden=false;const hasK=(p.d.e||[]).some(e=>e.a===n.id),fb=$('#mmfold');fb.hidden=!hasK;fb.textContent=n.fold?'Uitklappen':'Inklappen';$('#mmbar [data-n=bo]').classList.toggle('on',n.bo!==0);$('#mmbar [data-n=it]').classList.toggle('on',!!n.it);$('#mmbar [data-n=ul]').classList.toggle('on',!!n.ul)}
+ p.ly.append(d);$('#mmbar').hidden=false;$('#mmocr').hidden=!(n.k?.length||n.sk?.length);const hasK=(p.d.e||[]).some(e=>e.a===n.id),fb=$('#mmfold');fb.hidden=!hasK;fb.textContent=n.fold?'Uitklappen':'Inklappen';$('#mmbar [data-n=bo]').classList.toggle('on',n.bo!==0);$('#mmbar [data-n=it]').classList.toggle('on',!!n.it);$('#mmbar [data-n=ul]').classList.toggle('on',!!n.ul)}
 function editNode(p,n){if(mmEdit)document.querySelector('.mme')?.blur();const b=snap(p.d);mmEdit=n.id;redraw(p);
  const el=document.createElement('div');el.className='mme';el.contentEditable='true';
  el.addEventListener('paste',e=>{e.preventDefault();document.execCommand('insertText',false,(e.clipboardData||window.clipboardData)?.getData('text/plain')||'')});
@@ -1217,7 +1217,7 @@ function showSel(){
  if(sel&&!sel.im)sel.im=[];if(sel&&!sel.n)sel.n=[];if(sel&&!sel.f)sel.f=[];
  if(!sel||(!sel.s.length&&!sel.t.length&&!sel.im.length&&!sel.n.length&&!sel.f.length)){sel=null;$('#selbar').hidden=true;return}
  const[x0,y0,x1,y1]=selBox(),d=document.createElement('div');d.className='selbox';Object.assign(d.style,{left:x0+'px',top:y0+'px',width:x1-x0+'px',height:y1-y0+'px',borderWidth:1.5/z+'px'});const hd=document.createElement('i');hd.style.width=hd.style.height=18/z+'px';d.append(hd);sel.p.ly.append(d);sel.box=[x0,y0,x1,y1];
- const n=sel.s.length+sel.t.length+sel.im.length+sel.n.length+sel.f.length;document.querySelectorAll('#selbar .fz').forEach(x=>x.hidden=!(sel.t.length||sel.n.length));{const cs=sel.s.map(x=>x.c).concat(sel.t.map(x=>x.c),sel.f.map(x=>x.c),sel.n.map(x=>x.c)),one=cs.length&&cs.every(c=>c===cs[0])?cs[0]:null;$('#sbc').hidden=!cs.length;$('#sbc').innerHTML=set.pal.pen.map(c=>`<button class="sw${c===one?' on':''}" data-s="col" data-c="${c}" style="background:${c}" title="Kleur geven"></button>`).join('')+`<button class="sw cc" data-s="clr" title="Andere kleur"></button>`}$('#seln').textContent=n+' geselecteerd';$('#selbar').hidden=false;
+ $('#selocr').hidden=!(sel.s.some(s=>s.k!=='hl')||sel.n.some(n=>n.k?.length||n.sk?.length));const n=sel.s.length+sel.t.length+sel.im.length+sel.n.length+sel.f.length;document.querySelectorAll('#selbar .fz').forEach(x=>x.hidden=!(sel.t.length||sel.n.length));{const cs=sel.s.map(x=>x.c).concat(sel.t.map(x=>x.c),sel.f.map(x=>x.c),sel.n.map(x=>x.c)),one=cs.length&&cs.every(c=>c===cs[0])?cs[0]:null;$('#sbc').hidden=!cs.length;$('#sbc').innerHTML=set.pal.pen.map(c=>`<button class="sw${c===one?' on':''}" data-s="col" data-c="${c}" style="background:${c}" title="Kleur geven"></button>`).join('')+`<button class="sw cc" data-s="clr" title="Andere kleur"></button>`}$('#seln').textContent=n+' geselecteerd';$('#selbar').hidden=false;
 }
 function clearSel(){sel=null;showSel()}
 function selMove(dx,dy){if(sel.box){const[W,H]=dims(sel.p.d);dx=Math.max(-sel.box[0]-6,Math.min(W+6-sel.box[2],dx));dy=Math.max(-sel.box[1]-6,Math.min(H+6-sel.box[3],dy))}for(const m of [...sel.im,...sel.n,...sel.f]){m.x+=dx;m.y+=dy}for(const s of sel.s){BB.delete(s);for(let i=0;i<s.p.length;i+=3){s.p[i]+=dx;s.p[i+1]+=dy}}for(const t of sel.t){t.x+=dx;t.y+=dy;const el=sel.p.ly.querySelector(`.tb[data-id="${t.id}"]`);if(el){el.style.left=t.x+'px';el.style.top=t.y+'px'}}
@@ -1226,6 +1226,7 @@ let mr=0;function queueRedraw(p){if(mr)return;mr=requestAnimationFrame(()=>{mr=0
 $('#mmbar').addEventListener('pointerdown',e=>{if(e.target.closest('[data-n=bo],[data-n=it],[data-n=ul]')&&document.activeElement?.classList.contains('mme'))e.preventDefault()});
 $('#mmbar').addEventListener('click',e=>{const a=e.target.closest('[data-n]')?.dataset.n;if(!a||!mmSel)return;const{p,n}=mmSel;
  if(a==='txt')return editNode(p,n);
+ if(a==='ocr')return ocrNodes(p,[n]);
  if(a==='kid'||a==='sib')return addAuto(p,n,a==='sib');
  if(a==='bo'||a==='it'||a==='ul'){const ed=fmtTarget();if(ed&&ed.classList.contains('mme')&&!getSelection().getRangeAt(0).collapsed){document.execCommand({bo:'bold',it:'italic',ul:'underline'}[a]);return}
   const b=snap(p.d);if(a==='bo')n.bo=n.bo===0?1:0;else if(a==='it')n.it=n.it?0:1;else n.ul=n.ul?0:1;sizeNode(n);clampNode(n,p.d);push(p.d.id,b);redraw(p);save();showMM();return}
@@ -1314,7 +1315,7 @@ $('#mmtb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(a==='fm'||a==='fp')return $('#mmbar [data-n='+a+']').click()});
 function recolorSel(c){if(!sel)return;const p=sel.p,b=snap(p.d);for(const x of sel.s)x.c=c;for(const x of sel.t)x.c=c;for(const x of sel.f)x.c=c;for(const x of sel.n){x.c=c;for(const e of p.d.e||[])if(e.b===x.id)e.c=c}
  addRecent('pen',c);push(p.d.id,b);texts(p);redraw(p);save();showSel()}
-$('#selbar').addEventListener('click',e=>{const a=e.target.closest('[data-s]')?.dataset.s;if(!a||!sel)return;if(a==='copy')return copySel();if(a==='cut')return copySel(true);const p=sel.p,b=snap(p.d);
+$('#selbar').addEventListener('click',e=>{const a=e.target.closest('[data-s]')?.dataset.s;if(!a||!sel)return;if(a==='ocr')return ocrSel();if(a==='copy')return copySel();if(a==='cut')return copySel(true);const p=sel.p,b=snap(p.d);
  if(a==='col')return recolorSel(e.target.closest('[data-c]').dataset.c);
  if(a==='clr'){if(!$('#pop').hidden)return closePop();const cs=sel.s[0]?.c||sel.f[0]?.c||sel.t[0]?.c||'#1d1d1f';return colorPanel(e.target.closest('[data-s]'),null,c=>recolorSel(c),cs)}
  if(a==='fm'||a==='fp'){const k=a==='fp'?1.15:1/1.15;for(const t of sel.t)t.f=Math.max(8,Math.min(120,Math.round(t.f*k)));for(const n of sel.n){n.f=Math.max(10,Math.min(48,Math.round(n.f*k)));sizeNode(n)}push(p.d.id,b);texts(p);redraw(p);save();showSel();return}
@@ -1641,14 +1642,47 @@ function fontPick(){const o=$('#dlg');const sample='De funderingsplaat wordt ges
   ${own&&window.__ownFont?`<button type="button" class="fpo${set.tf==='own'?' on':''}" data-f="own" style="font-family:EigenLettertype,Kalam"><b>Eigen lettertype: ${esc(own)}</b><span>${sample}</span></button>`:''}
   <button type="button" class="fpo" data-f="load"><b>${own?'Ander eigen lettertype kiezen…':'Eigen lettertype kiezen…'}</b><small>Een lettertypebestand (.otf, .ttf of .woff) van je tablet of computer</small></button>
   ${own?'<button type="button" class="fpo" data-f="del"><b>Eigen lettertype verwijderen</b></button>':''}
+  ${set.ocrOk?'<button type="button" class="fpo" data-f="ocroff"><b>Online handschriftherkenning uitzetten</b><small>Nu staat "Naar tekst" toe dat je penlijnen naar Google gaan als je browser zelf niet kan herkennen</small></button>':''}
   </div><div class="row"><button type="button" class="btn" data-x>Klaar</button></div></form>`;
   o.querySelector('[data-x]').onclick=()=>{o.hidden=true;o.innerHTML=''};
   o.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const f=b.dataset.f;
    if(f==='load')return ownPick(draw);
+   if(f==='ocroff'){delete set.ocrOk;saveSet();toast('Online herkenning staat uit');return draw()}
    if(f==='del'){localStorage.removeItem('nt-ownfont');localStorage.removeItem('nt-ownname');window.__ownFont=false;if(set.tf==='own')set.tf='kalam';saveSet();setTF();tfRefresh();return draw()}
    set.tf=f;saveSet();setTF();tfRefresh();draw()})};
  draw();o.hidden=false;o.onclick=e=>{if(e.target===o){o.hidden=true;o.innerHTML=''}}}
 setTF();if(set.tf==='own')ownLoad();
+/* ---------- handschrift omzetten naar getypte tekst ----------
+   1) Herkenning die in de browser zelf zit (Handwriting Recognition API, op het toestel, ook offline) als die er is.
+   2) Anders, na je toestemming, de online handschriftherkenning van Google (de penlijnen worden daarvoor naar Google gestuurd).
+   Het handschrift wordt per regel herkend; de regels worden onder elkaar gezet. */
+function inkLines(strokes){const L=[];for(const s of strokes){let y0=1e9,y1=-1e9,x0=1e9;for(let i=0;i<s.p.length;i+=3){y0=Math.min(y0,s.p[i+1]);y1=Math.max(y1,s.p[i+1]);x0=Math.min(x0,s.p[i])}L.push({s,y0,y1,c:(y0+y1)/2,x0})}
+ const h=L.map(l=>l.y1-l.y0).sort((a,b)=>a-b)[Math.floor(L.length/2)]||20;L.sort((a,b)=>a.c-b.c);const out=[];
+ for(const l of L){const g=out[out.length-1];if(g&&l.c-g.c<Math.max(h*.9,14)){g.s.push(l);g.c=(g.c*(g.s.length-1)+l.c)/g.s.length}else out.push({c:l.c,s:[l]})}
+ return {lines:out.map(g=>g.s.sort((a,b)=>a.x0-b.x0).map(l=>l.s)),h}}
+let HWR=null;
+async function recogLine(strokes){
+ if('createHandwritingRecognizer' in navigator&&HWR!==false){try{HWR=HWR||await navigator.createHandwritingRecognizer({languages:['nl']});
+   const dr=HWR.startDrawing({recognitionType:'text',inputType:'stylus'});let t=0;for(const s of strokes){const st=new HandwritingStroke();for(let i=0;i<s.p.length;i+=3){st.addPoint({x:s.p[i],y:s.p[i+1],t});t+=8}dr.addStroke(st);t+=120}
+   const r=await dr.getPrediction();dr.clear?.();if(r&&r[0])return r[0].text}catch(e){console.warn(e);HWR=false}}
+ if(!set.ocrOk){const ok=await dlg({title:'Handschrift online herkennen?',text:'Deze browser kan handschrift niet zelf herkennen. De app kan je penlijnen daarvoor naar de handschriftherkenning van Google sturen (alleen wat je omzet, alleen als je op "Naar tekst" tikt). Je kan dit later weer uitzetten in ⋯ → Lettertype voor getypte tekst.',ok:'Toestaan'});if(!ok)throw new Error('geen toestemming');set.ocrOk=1;saveSet()}
+ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const s of strokes)for(let i=0;i<s.p.length;i+=3){x0=Math.min(x0,s.p[i]);y0=Math.min(y0,s.p[i+1]);x1=Math.max(x1,s.p[i]);y1=Math.max(y1,s.p[i+1])}
+ let t=0;const ink=strokes.map(s=>{const X=[],Y=[],T=[];for(let i=0;i<s.p.length;i+=3){X.push(Math.round(s.p[i]-x0));Y.push(Math.round(s.p[i+1]-y0));T.push(t);t+=8}t+=120;return[X,Y,T]});
+ const r=await fetch('https://inputtools.google.com/request?ime=handwriting&app=mobilesearch&cs=1&oe=UTF-8',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({options:'enable_pre_space',requests:[{writing_guide:{writing_area_width:Math.round(x1-x0+10),writing_area_height:Math.round(y1-y0+10)},ink,language:'nl'}]})});
+ const j=await r.json();if(j[0]!=='SUCCESS')throw new Error('herkenning mislukt');return(j[1]?.[0]?.[1]?.[0]||'')}
+async function recogInk(strokes){strokes=strokes.filter(s=>s.k!=='hl'&&s.p?.length>=3);if(!strokes.length)return {text:'',h:0};const{lines,h}=inkLines(strokes);const out=[];for(const l of lines)out.push((await recogLine(l)).trim());return {text:out.filter(Boolean).join('\n'),h}}
+async function ocrRun(job){toast('Handschrift wordt herkend…');try{return await job()}catch(e){if(e.message!=='geen toestemming')toast(navigator.onLine?'Herkennen lukte niet':'Herkennen lukte niet: geen internet');console.warn(e);return null}}
+async function ocrNodes(p,nodes){nodes=nodes.filter(n=>n.k?.length||n.sk?.length);if(!nodes.length)return toast('Geen handschrift in dit vakje');
+ const res=await ocrRun(async()=>{const R=[];for(const n of nodes)R.push([n,n.k?.length?(await recogInk(n.k)).text:null,n.sk?.length?(await recogInk(n.sk)).text:null]);return R});if(!res)return;
+ const b=snap(p.d);let any='';for(const[n,t,u]of res){if(t){const sp=n.v?' ':'';if(n.r){n.r.push({t:sp+t})}n.v=(n.v||'')+sp+t;n.k=[];any=any||t}if(u){n.sub=(n.sub?n.sub+'\n':'')+u;n.sk=[];any=any||u}sizeNode(n)}
+ if(!any)return toast('Er werd geen tekst herkend');push(p.d.id,b);redraw(p);save();if(mmSel)showMM();toast('Omgezet naar tekst (ongedaan maken kan)')}
+async function ocrSel(){if(!sel)return;const p=sel.p,strokes=sel.s.filter(s=>s.k!=='hl'),nodes=sel.n.filter(n=>n.k?.length||n.sk?.length);if(!strokes.length&&!nodes.length)return toast('Selecteer eerst handschrift');
+ if(strokes.length){const r=await ocrRun(()=>recogInk(strokes));if(!r)return;if(!r.text)return toast('Er werd geen tekst herkend');
+  const b=snap(p.d);let x0=1e9,y0=1e9;for(const s of strokes)for(let i=0;i<s.p.length;i+=3){x0=Math.min(x0,s.p[i]);y0=Math.min(y0,s.p[i+1])}
+  const cnt={};strokes.forEach(s=>cnt[s.c]=(cnt[s.c]||0)+1);const c=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]||set.text.c;const f=Math.round(Math.max(12,Math.min(64,r.h*.62)));
+  const gone=new Set(strokes);p.d.s=p.d.s.filter(s=>!gone.has(s));p.d.t.push({id:uid(),x:r1(x0),y:r1(y0),f,c,v:r.text});sel=null;push(p.d.id,b);texts(p);redraw(p);save();showSel();toast('Omgezet naar tekst (ongedaan maken kan)')}
+ if(nodes.length)await ocrNodes(p,nodes)}
+
 
 const loadJs=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.append(s)});
 async function pdf(b=book,pages=b.pages,name=b.name){

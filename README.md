@@ -53,6 +53,9 @@ Met **Back-up terugzetten** zet je ze terug, ook op een ander toestel.
 | `sw.js` | Laat de app ook zonder internet openen |
 | `icons/` | App-iconen |
 
+## Handschrift naar tekst
+Selecteer handschrift met de lasso, of een mindmapvak met handschrift, en tik op **Naar tekst**. De app gebruikt eerst de handschriftherkenning van de browser zelf (op het toestel); is die er niet, dan vraagt ze één keer toestemming om de online herkenning van Google te gebruiken (uit te zetten via ⋯ → Lettertype voor getypte tekst). In een mindmapvak wordt de titel en de uitleg apart omgezet. Ongedaan maken kan.
+
 ## Lettertype
 Via ⋯ → Lettertype voor getypte tekst kies je hoe getypte tekst eruitziet: Handschrift (Kalam), Gewoon, Klassiek, Typemachine, of een eigen lettertypebestand (.otf, .ttf, .woff) dat in de browser bewaard wordt.
 
