@@ -89,10 +89,11 @@ svg{width:22px;height:22px;display:block}
 #mmtb{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:5px 10px;background:light-dark(#f4eef1,#2a2330);border-bottom:1px solid var(--ln);flex:none;font-size:14px}
 #mmtb button{height:38px;padding:0 10px;border-radius:10px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}#mmtb button:hover{background:var(--act)}#mmtb button.on{background:var(--act);color:var(--ac);font-weight:600}#mmtb svg{width:20px;height:20px}
 #mmtb .mtl{font-weight:700;color:var(--ac);padding:0 8px 0 4px}#mmtb .mseg{display:inline-flex;background:light-dark(#fff,#1c1b1f);border-radius:11px;padding:2px}#mmtb .mseg button{height:34px}
+.mpt{height:38px;padding:0 10px;border-radius:10px;display:inline-flex;align-items:center;gap:6px;font-size:14px;margin-left:4px}.mpt:hover{background:var(--act)}.mpt svg{width:20px;height:20px}
 .mpen{display:inline-block;border-radius:50%;box-shadow:0 0 0 2px var(--bar),0 0 0 3px var(--ln)}
 .mpd{display:inline-flex;gap:2px}.mpd b{width:12px;height:12px;border-radius:50%}.mpd b:first-child{width:15px;height:15px}
 .mbc{display:inline-flex;gap:4px;padding:0 4px}.mbc button{width:26px!important;height:26px!important;padding:0!important;border-radius:50%!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}.mbc button.on{box-shadow:0 0 0 2px var(--bar),0 0 0 4px var(--ac)}
-.mhint{color:var(--mut);padding:0 6px}@media (max-width:1400px){#mmtb .mtl,#mmtb .mhint[style]{display:none}}#mmtb .sep{width:1px;height:24px;background:var(--ln);margin:0 4px}
+.mhint{color:var(--mut);padding:0 6px}@media (max-width:1400px){#mmtb .mtl,#mmtb .mhint[style],#mmtb .pn{display:none}#mmtb button{padding:0 7px;gap:5px}#mmtb{gap:2px}}#mmtb .sep{width:1px;height:24px;background:var(--ln);margin:0 4px}
 
 .prow{display:flex;gap:4px;align-items:center}.prow .po.pal{flex:1}.prow .pe{width:44px;flex:none;justify-content:center;padding:0}.prow .pe svg{width:20px!important;height:20px!important}
 .box.pe h5{margin:16px 0 8px;font-size:14px}.box.pe h5 span{font-weight:400;color:var(--mut)}.pec{display:flex;flex-wrap:wrap;gap:8px}
@@ -1218,15 +1219,14 @@ $('#mmbar').addEventListener('click',e=>{const a=e.target.closest('[data-n]')?.d
 function mmTb(){const tb=$('#mmtb');if(set.tool!=='mm'){tb.hidden=true;return}const m=mmSel,pal=mmPal();
  tb.innerHTML=`<span class="mtl">Mindmap</span>
  <span class="mseg"><button data-mt="in:pen" class="${writeMode()?'on':''}">${I.pen}Schrijven</button><button data-mt="in:type" class="${writeMode()?'':'on'}">${I.text}Typen</button></span>
- <button data-mt="pal" title="Kleurenpalet"><i class="mpd">${[pal[1],...pal[2].slice(0,4)].map(c=>`<b style="background:${c}"></b>`).join('')}</i>${pal[0]}</button>
+ <button data-mt="pal" title="Kleurenpalet"><i class="mpd">${[pal[1],...pal[2].slice(0,4)].map(c=>`<b style="background:${c}"></b>`).join('')}</i><span class="pn">${pal[0]}</span></button>
  <button data-mt="vorm" title="Vorm van de vakjes">${I.shape}Vorm</button>
  <button data-mt="lay" title="Indeling">${I.mm}Indeling</button>
  <button data-mt="con" title="Verbindingen">${sv('<path d="M3 18C10 18 12 6 21 6"/>')}Lijnen</button>
- <button data-mt="pen" title="Pen om in de vakjes te schrijven: soort, dikte en kleur"><i class="mpen" style="background:${set.pen.c};width:${Math.max(6,Math.min(16,set.pen.w*2.2))}px;height:${Math.max(6,Math.min(16,set.pen.w*2.2))}px"></i>Pen</button>
  <button data-mt="guide" class="${set.mm.guide!==false?'on':''}" title="Hulplijnen in de vakjes om recht te schrijven">${sv('<path d="M4 8h16M4 13h16M4 18h16" stroke-dasharray="2 2.5"/>')}Hulplijnen</button>
  <button data-mt="quiz" title="Alle uitleg op deze pagina verbergen of tonen om jezelf te overhoren">${sv('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .6-1.5 1.2-1.5 2.3M12 17h.01"/>')}Overhoren</button>
  <span class="sep"></span>
- ${m?`<button data-mt="num" class="${(()=>{const g=mmGraph(m.p.d),pr=g.par.get(m.n.id)||m.n;return pr.num?'on':''})()}" title="Dit niveau nummeren: 1, 2, 3 ...">${sv('<circle cx="8" cy="12" r="5"/><path d="M7 10.5l1.2-1v5M14 12h7"/>')}Nummeren</button><button data-mt="tc" class="${m.n.tc?'on':''}" title="Tekst (geschreven en getypt) van dit vakje in de kleur van het kader">${sv('<path d="M5 19l5-14h4l5 14M7.5 13h9"/>')}Tekst in kaderkleur</button>${m.n.nb?`<button data-mt="no-" title="Eerder in de volgorde">◀ Nr.</button><button data-mt="no+" title="Later in de volgorde">Nr. ▶</button>`:''}${m.n.ex?`<button data-mt="subt" title="Uitleg typen">${I.text}Uitleg typen</button><button data-mt="subh" class="${m.n.hide?'on':''}" title="Uitleg in- of uitklappen">${m.n.hide?'Uitleg tonen':'Uitleg verbergen'}</button><button data-mt="subx" title="Uitleg weghalen">− Uitleg</button>`:`<button data-mt="sub" title="Lagere tekst onder de titel toevoegen">${I.plus}Uitleg</button>`}${m.n.uw?`<button data-mt="rsz" title="Vakje terug naar de standaardgrootte">${sv('<path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/>')}Standaardgrootte</button>`:''}<span class="mhint" style="padding-right:2px">Kleur tak</span><span class="mbc">${[pal[1],...pal[2]].map(c=>`<button data-bc="${c}" style="background:${c}" class="${m.n.c===c?'on':''}" title="Kleur voor deze tak"></button>`).join('')}</span>`:`<span class="mhint">Tik op een vakje om zijn kleur te kiezen. Sleep vakjes met je vinger.</span>`}`;
+ ${m?`<button data-mt="num" class="${(()=>{const g=mmGraph(m.p.d),pr=g.par.get(m.n.id)||m.n;return pr.num?'on':''})()}" title="Dit niveau nummeren: 1, 2, 3 ...">${sv('<circle cx="8" cy="12" r="5"/><path d="M7 10.5l1.2-1v5M14 12h7"/>')}Nummeren</button><button data-mt="tc" class="${m.n.tc?'on':''}" title="Tekst (geschreven en getypt) van dit vakje in de kleur van het kader">${sv('<path d="M5 19l5-14h4l5 14M7.5 13h9"/>')}Kaderkleur</button>${m.n.nb?`<button data-mt="no-" title="Eerder in de volgorde">◀ Nr.</button><button data-mt="no+" title="Later in de volgorde">Nr. ▶</button>`:''}${m.n.ex?`<button data-mt="subt" title="Uitleg typen">${I.text}Uitleg typen</button><button data-mt="subh" class="${m.n.hide?'on':''}" title="Uitleg in- of uitklappen">${m.n.hide?'Uitleg tonen':'Uitleg verbergen'}</button><button data-mt="subx" title="Uitleg weghalen">− Uitleg</button>`:`<button data-mt="sub" title="Lagere tekst onder de titel toevoegen">${I.plus}Uitleg</button>`}${m.n.uw?`<button data-mt="rsz" title="Vakje terug naar de standaardgrootte">${sv('<path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/>')}Standaardgrootte</button>`:''}<button data-mt="bcol" title="Kleur van deze tak"><i class="mpen" style="background:${m.n.c};width:14px;height:14px"></i>Takkleur</button>`:`<span class="mhint">Tik op een vakje om zijn kleur te kiezen. Sleep vakjes met je vinger.</span>`}`;
  tb.hidden=false}
 /* pen instellen zonder de mindmap-modus te verlaten */
 function mmPenPop(btn){const R=RNG.pen,cols=[...new Set([...set.pal.pen,...CPAGES.donker.slice(0,2).flatMap(p=>p[1])])].slice(0,24);
@@ -1236,14 +1236,14 @@ function mmPenPop(btn){const R=RNG.pen,cols=[...new Set([...set.pal.pen,...CPAGE
  <div class="ppc">${cols.map(c=>`<button data-c="${c}" style="background:${c}" title="${c}"></button>`).join('')}<button class="cpm" data-more title="Meer kleuren"></button></div></div>`,el=>{
   const sync=()=>{const o={k:'pen',c:set.pen.c,w:set.pen.w,a:set.pen.a??1,t:set.pen.t||'vul',ls:set.pen.ls||'solid'};
    el.querySelectorAll('[data-pt]').forEach(b=>{b.classList.toggle('on',b.dataset.pt===o.t);const x=b.querySelector('canvas').getContext('2d');x.setTransform(2,0,0,2,0,0);x.clearRect(0,0,60,36);previewStroke(x,{...o,t:b.dataset.pt},60,36)});
-   el.querySelector('[data-r=w]').value=o.w;el.querySelector('[data-o=w]').textContent=(+o.w).toFixed(1);el.querySelectorAll('.ppc [data-c]').forEach(b=>b.classList.toggle('on',b.dataset.c===o.c));mmTb()};
+   el.querySelector('[data-r=w]').value=o.w;el.querySelector('[data-o=w]').textContent=(+o.w).toFixed(1);el.querySelectorAll('.ppc [data-c]').forEach(b=>b.classList.toggle('on',b.dataset.c===o.c))};
   const setW=w=>{set.pen.w=+Math.max(R[0],Math.min(R[1],w)).toFixed(1);if(set.pen.pi>=0)set.pw.pen[set.pen.pi]=set.pen.w};
   el.querySelector('.ppn').addEventListener('input',e=>{if(e.target.dataset.r==='w'){setW(+e.target.value);sync()}});
   el.querySelector('.ppn').addEventListener('change',()=>saveSet());
   el.querySelector('.ppn').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
    if(t.dataset.pt)set.pen.t=t.dataset.pt;else if(t.dataset.st)setW(set.pen.w+(+t.dataset.st)*.2);else if(t.dataset.c){set.pen.c=t.dataset.c;addRecent('pen',t.dataset.c)}
-   else if('more' in t.dataset){closePop();return bigPicker(set.pen.c,c=>{set.pen.c=c;addRecent('pen',c);saveSet();mmTb()})}
-   saveSet();sync()});
+   else if('more' in t.dataset){closePop();return bigPicker(set.pen.c,c=>{set.pen.c=c;addRecent('pen',c);saveSet();tools()})}
+   saveSet();sync();tools()});
   sync()},()=>{})}
 /* hulplijnen: aan/uit, afstand tussen de lijnen en verschuiving */
 function guidePop(btn){const re=()=>P.forEach(p=>{if(p.d.n?.length)redraw(p)});
@@ -1264,6 +1264,7 @@ function guidePop(btn){const re=()=>P.forEach(p=>{if(p.d.n?.length)redraw(p)});
 function recolorBranch(p,n,c){const g=mmGraph(p.d),{T}=treeOf(g,n);n.c=c;n.bc=c;const edge=x=>{for(const e of p.d.e||[])if(e.b===x.id&&!e.x)e.c=x.c};edge(n);
  const walk=(x,dp)=>{for(const k of T.get(x.id)||[]){k.bc=c;k.c=shade(c,Math.min(.55,.24*dp));edge(k);walk(k,dp+1)}};walk(n,1)}
 $('#mmtb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const m=mmSel,a=b.dataset.mt;
+ if(a==='bcol'&&m){const pal=mmPal();return openPop(b,`<h4>Kleur van deze tak</h4><div class="mbc" style="flex-wrap:wrap;padding:6px">${[pal[1],...pal[2]].map(c=>`<button class="po" data-bc="${c}" style="background:${c};width:34px;height:34px;padding:0;border-radius:50%"></button>`).join('')}</div>`,null,x=>{closePop();const bb=snap(m.p.d);recolorBranch(m.p,m.n,x.dataset.bc);push(m.p.d.id,bb);redraw(m.p);save();mmTb()})}
  if(b.dataset.bc){if(!m)return;const bb=snap(m.p.d);recolorBranch(m.p,m.n,b.dataset.bc);push(m.p.d.id,bb);redraw(m.p);save();mmTb();return}
  if(a?.startsWith('in:')){set.mm.in=a.slice(3);saveSet();mmTb();toast(writeMode()?'Nieuwe vakjes blijven leeg: schrijf erin met de pen':'Nieuwe vakjes openen meteen om te typen');return}
  if(a==='guide'){return guidePop(b)}
@@ -1445,23 +1446,26 @@ const PALS={
  licht:[['Klassiek',PAL.hl],['Pastel',['#fde68a','#bbf7d0','#fbcfe8','#bae6fd','#ddd6fe']],['Fel',['#ffea00','#76ff03','#ff4081','#18ffff','#ff9100']],['Zacht',['#f5e6a8','#cde8c4','#f3c9d4','#c9def5','#f1d3b3']]]};
 const palsOf=k=>PALS[k==='hl'?'licht':'donker'];
 
+/* in de mindmap-modus sturen de kleuren en de dikte in de gewone werkbalk de pen waarmee je in de vakjes schrijft */
+const TK=()=>set.tool==='mm'?'pen':set.tool;
 function tools(){
  document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===set.tool));
  document.body.classList.toggle('tt',set.tool==='text');
  document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('more',!!OPT[b.dataset.tool]));
 
  if(set.tool!=='sel'&&set.tool!=='shape'&&sel)clearSel();if(set.tool!=='mm'&&mmSel)selNode(null);mmTb();
- const k=set.tool,pal=set.pal[k];
+ const k=TK(),pal=set.pal[k];
  $('#sws').innerHTML=pal?pal.map((c,i)=>`<button class="sw${set[k].c===c?' on':''}" data-i="${i}" style="background:${c}" title="Kleur – tik nog eens om deze kleur te wijzigen"></button>`).join('')+`<button class="sw cc" id="ce" title="Kleuren en paletten"></button>`
   :`<span style="font-size:14px;color:var(--mut);padding:0 6px">${k==='sel'?'Omcirkel met de pen, sleep om te verplaatsen':'Penknop ingedrukt = gum'}</span>`;
  if(!RNG[k]){$('#szs').innerHTML='';return}
  const[a,b,s]=RNG[k];
  $('#szs').innerHTML=`<span class="pws">${set.pw[k].map((w,i)=>`<button class="wp" data-w="${i}" title="${k==='text'?'Vaste tekstgrootte':'Vaste dikte'} ${i+1} – stel ze in met de schuifbalk"><i${k==='text'?' class="ta"':''}>${k==='text'?'A':''}</i></button>`).join('')}</span><input type="range" id="rng" min="${a}" max="${b}" step="${s}" value="${set[k].w}" aria-label="${k==='text'?'Tekstgrootte':'Dikte'}"><span id="rv"></span>`;
+ if(set.tool==='mm')$('#szs').insertAdjacentHTML('beforeend',`<button class="mpt" id="mpt" title="Soort pen om in de vakjes te schrijven">${I.pen}<span>${(PT.find(x=>x[0]===(set.pen.t||'vul'))||PT[0])[1]}</span></button>`);
  if(k==='text')$('#szs').insertAdjacentHTML('beforeend',`<span class="fmt"><button data-fmt="bold" title="Vet (Ctrl+B)"><b>B</b></button><button data-fmt="italic" title="Cursief (Ctrl+I)"><i>I</i></button><button data-fmt="underline" title="Onderstreept (Ctrl+U)"><u>U</u></button></span>`);
  dot();fmtState();
 }
 const wpx=(k,w)=>Math.max(3,Math.min(26,k==='pen'?w*1.6:k==='text'?w*.55:k==='mm'?w*2.4:w*.75));
-function dot(){const k=set.tool;if(!RNG[k])return;document.querySelectorAll('#szs .wp').forEach((b,i)=>{const d=b.firstChild,px=wpx(k,set.pw[k][i]);b.classList.toggle('on',set[k].pi===i);if(k==='text'){d.style.fontSize=Math.max(11,Math.min(30,set.pw[k][i]*.7))+'px';return}d.style.width=d.style.height=px+'px';d.style.background=k==='er'?'transparent':set[k].c;d.style.boxShadow=k==='er'?'inset 0 0 0 1.5px currentColor':'';d.style.opacity=k==='hl'?.6:1;b.classList.toggle('on',set[k].pi===i)});const w=set[k].w;$('#rv').textContent=k==='pen'||k==='mm'?w.toFixed(1):Math.round(w)+(k==='text'?' pt':'')}
+function dot(){const k=TK();if(!RNG[k])return;document.querySelectorAll('#szs .wp').forEach((b,i)=>{const d=b.firstChild,px=wpx(k,set.pw[k][i]);b.classList.toggle('on',set[k].pi===i);if(k==='text'){d.style.fontSize=Math.max(11,Math.min(30,set.pw[k][i]*.7))+'px';return}d.style.width=d.style.height=px+'px';d.style.background=k==='er'?'transparent':set[k].c;d.style.boxShadow=k==='er'?'inset 0 0 0 1.5px currentColor':'';d.style.opacity=k==='hl'?.6:1;b.classList.toggle('on',set[k].pi===i)});const w=set[k].w;$('#rv').textContent=k==='pen'||k==='mm'?w.toFixed(1):Math.round(w)+(k==='text'?' pt':'')}
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const t=b.dataset.tool;if(set.tool===t&&OPT[t]){closePop();return toolPop(b)}closePop();if(t==='mm'&&set.tool!=='mm')toast('Mindmap: tik op de pagina voor de titel, gebruik + voor takken en schrijf in de vakjes. Tik nog eens op het icoon voor palet en indeling.');if(t==='shape'&&set.tool!=='shape')toast('Sleep met de pen om een vorm te tekenen. Tik nog eens op het icoon om een andere vorm te kiezen.');set.tool=t;if(t!=='text')document.activeElement?.blur?.();saveSet();tools()});
 const NAMES={mm:'Vorm',pen:'Soort pen',hl:'Punt van de markeerstift',er:'Gummen'};
 function toolPop(btn){const k=set.tool;if(k==='shape')return shapePop(btn);if(k==='pen'||k==='hl')return penPanel(btn);if(k==='mm')return mmPop(btn);const[key,opts]=OPT[k];
@@ -1512,7 +1516,7 @@ function penPanel(btn){const k=set.tool;set.fav=set.fav||[];const R=RNG[k],grid=
    else if('fa' in t.dataset){const o=cur();if(set.fav.some(f=>JSON.stringify(f)===JSON.stringify(o)))return toast('Deze pen staat al bij je favorieten');set.fav.push(o);toast('Toegevoegd aan favorieten')}
    saveSet();sync()});
   sync()},()=>{})}
-function palPop(btn){const k=set.tool,cur=set.pal[k].join();
+function palPop(btn){const k=TK(),cur=set.pal[k].join();
  openPop(btn,`<h4>Kleurpaletten</h4>`+palsOf(k).map(([n,c])=>`<button class="po pal${c.join()===cur?' on':''}" data-p="${n}"><span>${n}</span><i>${c.map(x=>`<b style="background:${x}"></b>`).join('')}</i></button>`).join('')+`<button class="po" data-own="1"><span>Eigen kleur kiezen…</span></button>`,null,
   b=>{if(b.dataset.own){closePop();let i=set.pal[k].indexOf(set[k].c);if(i<0)i=4;return editSlot(i)}
    const pl=palsOf(k).find(x=>x[0]===b.dataset.p);set.pal[k]=[...pl[1]];set[k].c=pl[1][0];saveSet();closePop();tools();retint()})}
@@ -1522,8 +1526,8 @@ document.addEventListener('pointerdown',e=>{if(!$('#pop').hidden&&!e.target.clos
 const lnToggle=()=>{if(set.tool!=='pen'&&set.tool!=='hl')set.tool='pen';const k=set.tool;set[k].line=!set[k].line;saveSet();tools();toast((set[k].line?'Rechte lijnen aan':'Rechte lijnen uit')+(k==='hl'?' voor de markeerstift':' voor de pen'))};
 if(typeof set.line==='boolean'){set.pen.line=set.hl.line=set.line;delete set.line;saveSet()}
 const cp=$('#cp');
-function editSlot(i){const k=set.tool;cp.dataset.i=i;cp.dataset.k=k;cp.value=set.pal[k][i];try{cp.showPicker?cp.showPicker():cp.click()}catch(e){cp.click()}}
-$('#sws').addEventListener('click',e=>{const k=set.tool;if(e.target.closest('#ce')){if(!$('#pop').hidden)return closePop();return colorPanel(e.target.closest('#ce'))}
+function editSlot(i){const k=TK();cp.dataset.i=i;cp.dataset.k=k;cp.value=set.pal[k][i];try{cp.showPicker?cp.showPicker():cp.click()}catch(e){cp.click()}}
+$('#sws').addEventListener('click',e=>{const k=TK();if(e.target.closest('#ce')){if(!$('#pop').hidden)return closePop();return colorPanel(e.target.closest('#ce'))}
  const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i,c=set.pal[k][i];
  if(set[k].c===c){if(!$('#pop').hidden)return closePop();return colorPanel(b,i)}
  set[k].c=c;saveSet();tools();retint()});
@@ -1540,12 +1544,12 @@ function fmtTarget(){let a=document.activeElement;const ok=a&&(a.classList.conta
  if(savedSel&&savedSel.h.isConnected&&Date.now()-savedSel.t<20000&&(!ok||(a===savedSel.h&&(!s.rangeCount||s.getRangeAt(0).collapsed)))){savedSel.h.focus();try{s.removeAllRanges();s.addRange(savedSel.r)}catch(e){}a=savedSel.h}
  return a&&(a.classList.contains('ed')||a.classList.contains('mme'))?a:null}
 $('#szs').addEventListener('pointerdown',()=>{hold=document.activeElement?.classList.contains('ed')?lastEd:null});
-$('#szs').addEventListener('input',e=>{if(e.target.id!=='rng')return;const k=set.tool;set[k].w=+e.target.value;if(set[k].pi>=0)set.pw[k][set[k].pi]=set[k].w;dot();retint(hold)});
-$('#szs').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const k=set.tool,i=+b.dataset.w;set[k].pi=i;set[k].w=set.pw[k][i];$('#rng').value=set[k].w;dot();saveSet();retint(hold);if(hold&&hold.ed.isConnected)hold.ed.focus();hold=null});
+$('#szs').addEventListener('input',e=>{if(e.target.id!=='rng')return;const k=TK();set[k].w=+e.target.value;if(set[k].pi>=0)set.pw[k][set[k].pi]=set[k].w;dot();retint(hold)});
+$('#szs').addEventListener('click',e=>{if(e.target.closest('#mpt'))return mmPenPop(e.target.closest('#mpt'));const b=e.target.closest('[data-w]');if(!b)return;const k=TK(),i=+b.dataset.w;set[k].pi=i;set[k].w=set.pw[k][i];$('#rng').value=set[k].w;dot();saveSet();retint(hold);if(hold&&hold.ed.isConnected)hold.ed.focus();hold=null});
 $('#szs').addEventListener('change',e=>{if(e.target.id!=='rng')return;saveSet();if(hold&&hold.ed.isConnected)hold.ed.focus();hold=null});
 function retint(h){/* past kleur/grootte toe op het actieve tekstvak of de gekozen mindmapvorm */
  if(set.tool==='shape'&&sel?.f?.length){const p=sel.p,b=snap(p.d);for(const f of sel.f){f.c=set.shape.c;f.lw=set.shape.w}if(snap(p.d)!==b)push(p.d.id,b);redraw(p);save();return}
- if(set.tool==='mm'&&mmSel){const{p,n}=mmSel,b=snap(p.d);n.c=set.mm.c;n.lw=set.mm.w;(p.d.e||[]).forEach(e=>{if(e.b===n.id)e.c=n.c});if(snap(p.d)!==b)push(p.d.id,b);redraw(p);save();return}
+ if(set.tool==='mm'){mmTb();return}
  if(set.tool!=='text')return;let x=h;if(!x){const ed=document.activeElement;if(!ed||!ed.classList.contains('ed')||!lastEd||lastEd.ed!==ed)return;x=lastEd}
  if(!x.ed.isConnected)return;x.t.c=set.text.c;x.t.f=Math.round(set.text.w);x.ed.style.color=x.t.c;x.ed.style.fontSize=x.t.f+'px';touch(x.p.d.id);save();
 }
@@ -1649,9 +1653,9 @@ function r2v(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,
 function v2h(h,s,v){const f=n=>{const k=(n+h/60)%6;return v-v*s*Math.max(0,Math.min(k,4-k,1))};return r2h(f(5)*255,f(3)*255,f(1)*255)}
 function l2h(h,s,l){s/=100;l/=100;const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return l-a*Math.max(-1,Math.min(k-3,9-k,1))};return r2h(f(0)*255,f(8)*255,f(4)*255)}
 let cSlot=0;
-function pickColor(c){const k=set.tool;if(!set.pal[k])return;set.pal[k][cSlot]=c;set[k].c=c;addRecent(k,c);tools();retint();
+function pickColor(c){const k=TK();if(!set.pal[k])return;set.pal[k][cSlot]=c;set[k].c=c;addRecent(k,c);tools();retint();
  document.querySelectorAll('#pop .cpc').forEach(b=>b.classList.toggle('on',b.dataset.c===c))}
-function colorPanel(btn,slot,onPick,curC){const k=onPick?'pen':set.tool;if(!onPick&&!set.pal[k])return;if(!onPick)cSlot=slot??Math.max(0,set.pal[k].indexOf(set[k].c));
+function colorPanel(btn,slot,onPick,curC){const k=onPick?'pen':TK();if(!onPick&&!set.pal[k])return;if(!onPick)cSlot=slot??Math.max(0,set.pal[k].indexOf(set[k].c));
  const pages=[['Recent',recentOf(k)],...CPAGES[kindOf(k)]],cur=onPick?curC:set[k].c,pick=onPick?c=>{addRecent(k,c);onPick(c);document.querySelectorAll('#pop .cpc').forEach(b=>b.classList.toggle('on',b.dataset.c===c))}:pickColor;
  openPop(btn,`<div class="cpw"><div class="cpg">${pages.map(([n,cs],i)=>`<div class="cpp"><h4>${n}</h4><div class="cpr">${cs.length?cs.map(c=>`<button class="cpc${c===cur?' on':''}" data-c="${c}" style="background:${c}" title="${c}"></button>`).join(''):'<span class="cpe">Kleuren die je kiest, komen hier.</span>'}</div>${i&&!onPick?`<button class="cpu" data-use="${i}">Deze kleuren in de balk zetten</button>`:''}</div>`).join('')}</div>
  <div class="cpd"><span>${pages.map((_,i)=>`<button data-pg="${i}" title="${pages[i][0]}"></button>`).join('')}</span><button class="cpm" data-more title="Meer kleuren: monsters en spectrum"></button></div></div>`,el=>{
@@ -1672,7 +1676,7 @@ function bigPicker(start,done){const o=$('#cpk');let cur=start,[H,S,V]=r2v(...h2
  <div class="cpv" data-v="m"><div class="mg">${grid.map(c=>`<button data-c="${c}" style="background:${c}"></button>`).join('')}</div></div>
  <div class="cpv" data-v="s" hidden><div class="svw"><canvas id="svc" width="600" height="360"></canvas><i id="svm"></i></div><input type="range" id="hue" min="0" max="359" value="${Math.round(H)}" aria-label="Tint"></div>
  <div class="cpi"><div class="pv"><i style="background:${start}"></i><i id="pvn"></i></div><label>Hex<input id="hx" maxlength="7" spellcheck="false"></label><span>Rood<b id="cr"></b></span><span>Groen<b id="cg"></b></span><span>Blauw<b id="cb"></b></span></div>
- <h5>Recent gebruikte kleuren</h5><div class="rcn">${recentOf(set.tool).slice(0,8).map(c=>`<button data-c="${c}" style="background:${c}"></button>`).join('')}<button class="eye" data-eye title="Kleur van de pagina nemen">${I.eye}</button></div>
+ <h5>Recent gebruikte kleuren</h5><div class="rcn">${recentOf(TK()).slice(0,8).map(c=>`<button data-c="${c}" style="background:${c}"></button>`).join('')}<button class="eye" data-eye title="Kleur van de pagina nemen">${I.eye}</button></div>
  <div class="row"><button class="btn ghost" data-x>Annuleren</button><button class="btn" data-ok>Gereed</button></div></div>`;
  o.hidden=false;const sv=o.querySelector('#svc'),sx=sv.getContext('2d'),hue=o.querySelector('#hue');
  const drawSV=()=>{sx.fillStyle=v2h(H,1,1);sx.fillRect(0,0,600,360);let g=sx.createLinearGradient(0,0,600,0);g.addColorStop(0,'#fff');g.addColorStop(1,'rgba(255,255,255,0)');sx.fillStyle=g;sx.fillRect(0,0,600,360);g=sx.createLinearGradient(0,0,0,360);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'#000');sx.fillStyle=g;sx.fillRect(0,0,600,360)};
