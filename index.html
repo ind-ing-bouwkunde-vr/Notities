@@ -469,7 +469,11 @@ function drawTexts(c,d,W){
 }
 const imgC=new Map();let lt=0;
 function getImg(mid,src){let im=imgC.get(mid);if(!im){im=new Image();im.onload=()=>{if(book)P.forEach(p=>(p.d.im||[]).some(x=>x.m===mid)&&redraw(p));else if(!$('#lib').hidden){clearTimeout(lt);lt=setTimeout(lib,150)}};if(/^data:image\//.test(src))im.src=src;imgC.set(mid,im)}return im}
-function paint(c,d,W,H,txt,M){drawBg(c,d.bg,W,H);M=M||book?.media||{};for(const m of d.im||[]){const src=M[m.m];if(!src)continue;const im=getImg(m.m,src);if(im.complete&&im.naturalWidth)c.drawImage(im,m.x,m.y,m.w,m.h)}paintMM(c,d);for(const f of d.f||[])drawShape(c,f);for(const s of d.s)drawStroke(c,s);if(txt)drawTexts(c,d,W)}
+/* vormen die je op een mindmapvak zet, horen bij dat vak en bewegen mee */
+function attachShapes(d,list){const ns=d.n||[];for(const f of list||[]){const[X,Y,W,H]=shBox(f),cx=X+W/2,cy=Y+H/2;let hit=null;for(let i=ns.length-1;i>=0;i--){const n=ns[i];if(cx>=n.x&&cx<=n.x+n.w&&cy>=n.y&&cy<=n.y+n.h){hit=n;break}}
+ if(hit){f.at=hit.id;f.ox=r1(f.x-hit.x);f.oy=r1(f.y-hit.y)}else{delete f.at;delete f.ox;delete f.oy}}}
+function syncShapes(d){if(!d.f?.length||!d.n?.length)return;let N=null;for(const f of d.f){if(!f.at)continue;N=N||new Map(d.n.map(n=>[n.id,n]));const n=N.get(f.at);if(!n){delete f.at;delete f.ox;delete f.oy;continue}f.x=n.x+f.ox;f.y=n.y+f.oy}}
+function paint(c,d,W,H,txt,M){syncShapes(d);drawBg(c,d.bg,W,H);M=M||book?.media||{};for(const m of d.im||[]){const src=M[m.m];if(!src)continue;const im=getImg(m.m,src);if(im.complete&&im.naturalWidth)c.drawImage(im,m.x,m.y,m.w,m.h)}paintMM(c,d);for(const f of d.f||[])drawShape(c,f);for(const s of d.s)drawStroke(c,s);if(txt)drawTexts(c,d,W)}
 
 /* ---------- bibliotheek ---------- */
 let books=[],book=null;
@@ -1503,7 +1507,7 @@ const up=e=>{
  if(a.k==='ntap'){if(e.type==='pointerup')mmTap(a.p,a.x,a.y,null);return}
  if(a.k==='shp'){endLive(a.p);if(e.type!=='pointerup')return;const t=set.shape.t,open=t==='line'||t==='arrow',[W,H]=dims(a.p.d);let s=a.sh;
   if(!s||Math.hypot(a.x-a.sx,a.y-a.sy)<10/z){const dw=open?160:t==='cloud'?260:160,dh=open?0:t==='cloud'?160:110;s=newShape(t,Math.max(4,Math.min(W-dw-4,a.sx-(open?0:dw/2))),Math.max(4,Math.min(H-dh-4,a.sy-dh/2)),dw,dh)}
-  (a.p.d.f=a.p.d.f||[]).push(s);push(a.p.d.id,a.b);redraw(a.p);save();sel={p:a.p,s:[],t:[],im:[],n:[],f:[s]};showSel();return}
+  (a.p.d.f=a.p.d.f||[]).push(s);attachShapes(a.p.d,[s]);push(a.p.d.id,a.b);redraw(a.p);save();sel={p:a.p,s:[],t:[],im:[],n:[],f:[s]};showSel();return}
  if(a.k==='mmd'){endLive(a.p);if(e.type==='pointerup')mmDrawEnd(a);return}
  if(a.k==='nmv'){if(a.moved){a.n.x=r1(a.n.x);a.n.y=r1(a.n.y);push(a.p.d.id,a.b);redraw(a.p);save();if(mmSel&&mmSel.n!==a.n)selNode(a.p,a.n)}else if(e.type==='pointerup')mmTap(a.p,a.sx,a.sy,null);return}
  if(a.k==='link'){endLive(a.p);if(e.type!=='pointerup')return;const p=a.p,n=a.n;if(Math.hypot(a.x-a.sx,a.y-a.sy)<8/z)return addChild(p,n,a.plus.dataset.d);
@@ -1512,7 +1516,7 @@ const up=e=>{
  if(a.k==='tap'){if(e.type==='pointerup'&&Math.hypot(e.clientX-a.x,e.clientY-a.y)<10){const p=pageOf(a.pg),[x,y]=loc(e,a.pg);newText(p,x,y)}return}
  if(a.k==='draw'){if(a.st.p.length){if(a.st.sh&&a.st.p.length===3)delete a.st.sh;simplify(a.st);a.p.d.s.push(a.st);if(a.p.ctx)drawStroke(a.p.ctx,a.st);if(a.p.hx)drawStroke(a.p.hx,a.st);push(a.p.d.id,a.b);save()}endLive(a.p)}
  if(a.k==='er'){if(a.ch){redraw(a.p);push(a.p.d.id,a.b);save()}if(e.pointerType==='touch'||set.tool!=='er'||e.type==='pointercancel')hideEcur()}
- if((a.k==='mv'&&a.moved)||(a.k==='rs'&&a.f)){for(const s of sel.s){BB.delete(s);s.p=s.p.map((v,i)=>i%3===2?v:r1(v));s.w=Math.round(s.w*100)/100}for(const t of sel.t){t.x=r1(t.x);t.y=r1(t.y)}for(const m of [...sel.im,...sel.n,...sel.f]){m.x=r1(m.x);m.y=r1(m.y);m.w=r1(m.w);m.h=r1(m.h)}push(a.p.d.id,a.b);texts(a.p);redraw(a.p);save();showSel()}
+ if((a.k==='mv'&&a.moved)||(a.k==='rs'&&a.f)){if(sel.f?.length&&a.k==='mv')attachShapes(sel.p.d,sel.f);for(const s of sel.s){BB.delete(s);s.p=s.p.map((v,i)=>i%3===2?v:r1(v));s.w=Math.round(s.w*100)/100}for(const t of sel.t){t.x=r1(t.x);t.y=r1(t.y)}for(const m of [...sel.im,...sel.n,...sel.f]){m.x=r1(m.x);m.y=r1(m.y);m.w=r1(m.w);m.h=r1(m.h)}push(a.p.d.id,a.b);texts(a.p);redraw(a.p);save();showSel()}
  if(a.k==='lasso'){endLive(a.p);const poly=a.pts;{let mx=0;for(const[x,y]of poly)mx=Math.max(mx,Math.hypot(x-poly[0][0],y-poly[0][1]));if(mx<8/z){if(CLIP&&e.type==='pointerup')pasteMenu(a.p,poly[0][0],poly[0][1],e.clientX,e.clientY);return}}if(poly.length<3)return;const d=a.p.d;
   /* alles wat de lasso raakt telt mee, ook als het maar half binnen ligt */
   let lx0=1e9,ly0=1e9,lx1=-1e9,ly1=-1e9;for(const[x,y]of poly){lx0=Math.min(lx0,x);ly0=Math.min(ly0,y);lx1=Math.max(lx1,x);ly1=Math.max(ly1,y)}
