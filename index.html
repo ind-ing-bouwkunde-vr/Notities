@@ -1024,18 +1024,18 @@ const MMP=[['Klassiek','#8a2d5a',['#d12c2c','#1f4fd1','#1f8a4c','#e8731a','#7d3c
  ['Zonsondergang','#5d1a3a',['#e53935','#fb8c00','#f9a825','#d81b60','#8e24aa','#f4511e','#9e9d24','#6d4c41']],
  ['Bos','#2e3b1f',['#558b2f','#2e7d32','#827717','#00695c','#6d4c41','#9e9d24','#33691e','#795548']],
  ['Grijs met accent','#1d1d1f',['#8a2d5a','#3a3a3c','#1f4fd1','#636366','#c77a12','#48484a','#1f8a4c','#8e8e93']]];
-const allPals=()=>[...MMP,...(set.mmp||[])];
-const mmPal=()=>allPals().find(x=>x[0]===set.mm.pal)||MMP[0];
+const allPals=()=>[...MMP.map(x=>set.mmpo?.[x[0]]||x),...(set.mmp||[])];/* vaste paletten kan je aanpassen: je versie staat in set.mmpo */
+const mmPal=()=>allPals().find(x=>x[0]===set.mm.pal)||allPals()[0];
 {const ren={'Zacht (Tableau)':'Zacht','Krachtig (Dark2)':'Krachtig','Pastel (Set2)':'Pastel','Rustig (4 kleuren)':'Rustig'};if(ren[set.mm?.pal]){set.mm.pal=ren[set.mm.pal];saveSet()}}
 /* ---------- eigen kleurenpaletten voor mindmaps ---------- */
-function palEditor(i){set.mmp=set.mmp||[];const isNew=i==null,P0=isNew?['Mijn palet','#34495e',['#e76f51','#2a9d8f','#e9c46a','#5b8db8']]:JSON.parse(JSON.stringify(set.mmp[i]));let [name,root,br]=P0;const o=$('#dlg');
+function palEditor(i){set.mmp=set.mmp||[];const bi=typeof i==='string'?+i.slice(2):-1,fixed=bi>=0;/* 'b:3' = vast palet nr. 3 */const isNew=i==null,P0=fixed?(set.mmpo?.[MMP[bi][0]]||MMP[bi]):isNew?['Mijn palet','#34495e',['#e76f51','#2a9d8f','#e9c46a','#5b8db8']]:set.mmp[i];let [name,root,br]=JSON.parse(JSON.stringify(P0));const o=$('#dlg');const changed=fixed&&!!set.mmpo?.[MMP[bi][0]];
  const draw=()=>{o.innerHTML=`<div class="box pe"><h2>${isNew?'Eigen palet maken':'Palet aanpassen'}</h2>
-  <label class="fl">Naam<input id="pen" type="text" maxlength="30" value="${esc(name)}"></label>
+  ${fixed?`<p style="margin:0 0 10px;color:var(--mut)">Vast palet "${esc(name)}". Je aanpassingen gelden overal waar je dit palet gebruikt; je kan altijd terug naar het origineel.</p>`:`<label class="fl">Naam<input id="pen" type="text" maxlength="30" value="${esc(name)}"></label>`}
   <h5>Titel</h5><div class="pec"><button class="pes big" data-pc="r" style="background:${root}" title="Kleur van de titel"></button></div>
   <h5>Takken <span>(tik op een kleur om ze te wijzigen)</span></h5><div class="pec">${br.map((c,j)=>`<button class="pes" data-pc="${j}" style="background:${c}"></button>`).join('')}${br.length<10?`<button class="pes add" data-pa title="Kleur toevoegen">${I.plus}</button>`:''}${br.length>2?`<button class="pes add" data-pd title="Laatste kleur weghalen">−</button>`:''}</div>
   <div class="pev">${[root,...br].map((c,j)=>`<b style="background:${c};${j?'':'width:30px;height:30px'}"></b>`).join('')}</div>
-  <div class="row">${isNew?'':'<button class="btn ghost danger" data-del>Verwijderen</button><span class="sp"></span>'}<button class="btn ghost" data-x>Annuleren</button><button class="btn" data-ok>Bewaren</button></div></div>`;o.hidden=false;
-  o.querySelector('#pen').oninput=e=>{name=e.target.value}};
+  <div class="row">${fixed?(changed?'<button class="btn ghost" data-rst>Origineel terugzetten</button><span class="sp"></span>':''):isNew?'':'<button class="btn ghost danger" data-del>Verwijderen</button><span class="sp"></span>'}<button class="btn ghost" data-x>Annuleren</button><button class="btn" data-ok>Bewaren</button></div></div>`;o.hidden=false;
+  const pn=o.querySelector('#pen');if(pn)pn.oninput=e=>{name=e.target.value}};
  draw();
  o.onclick=e=>{const t=e.target.closest('button');if(!t)return;
   if('x' in t.dataset){o.hidden=true;o.innerHTML='';o.onclick=null;return}
@@ -1043,6 +1043,9 @@ function palEditor(i){set.mmp=set.mmp||[];const isNew=i==null,P0=isNew?['Mijn pa
   if('pd' in t.dataset){br.pop();return draw()}
   if(t.dataset.pc){const k=t.dataset.pc,c0=k==='r'?root:br[+k];return bigPicker(c0,c=>{if(k==='r')root=c;else br[+k]=c;draw()})}
   if('del' in t.dataset){set.mmp.splice(i,1);if(set.mm.pal===P0[0])set.mm.pal='Klassiek';saveSet();o.hidden=true;o.innerHTML='';o.onclick=null;mmTb();toast('Palet verwijderd');return}
+  const apply=msg=>{saveSet();o.hidden=true;o.innerHTML='';o.onclick=null;const m=mmSel;if(m){const bb=snap(m.p.d);recolor(m.p,m.n);push(m.p.d.id,bb);redraw(m.p);save();showMM()}mmTb();toast(msg+(m?' en toegepast':''))};
+  if('rst' in t.dataset){delete set.mmpo[MMP[bi][0]];set.mm.pal=MMP[bi][0];return apply(`Palet "${MMP[bi][0]}" teruggezet`)}
+  if('ok' in t.dataset&&fixed){set.mmpo=set.mmpo||{};set.mmpo[MMP[bi][0]]=[MMP[bi][0],root,br.slice()];set.mm.pal=MMP[bi][0];set.mm.auto=true;return apply(`Palet "${MMP[bi][0]}" aangepast`)}
   if('ok' in t.dataset){name=(name||'').trim()||'Mijn palet';const taken=n=>MMP.some(x=>x[0]===n)||set.mmp.some((x,j)=>j!==i&&x[0]===n);let nm=name,c=2;while(taken(nm))nm=name+' '+c++;
    const pal=[nm,root,br.slice()];if(isNew)set.mmp.push(pal);else set.mmp[i]=pal;set.mm.pal=nm;set.mm.auto=true;saveSet();o.hidden=true;o.innerHTML='';o.onclick=null;
    const m=mmSel;if(m){const bb=snap(m.p.d);recolor(m.p,m.n);push(m.p.d.id,bb);redraw(m.p);save();showMM()}mmTb();toast(`Palet "${nm}" bewaard${m?' en toegepast':''}`)}}}
@@ -1127,7 +1130,7 @@ function addAuto(p,n,sib){const g=mmGraph(p.d);let par=n;if(sib){par=g.par.get(n
 function mmPop(btn,only){const has=k=>!only||only===k;const L=[['rond','Rond (alle kanten)','<rect x="9" y="10" width="6" height="4" rx="1"/><path d="M12 10V6M12 14v4M9 12H5M15 12h4"/><rect x="9.5" y="2.5" width="5" height="3" rx="1"/><rect x="9.5" y="18.5" width="5" height="3" rx="1"/><rect x="1" y="10.5" width="4" height="3" rx="1"/><rect x="19" y="10.5" width="4" height="3" rx="1"/>'],['balans','Links en rechts','<rect x="9" y="10" width="6" height="4" rx="1"/><path d="M9 12H6M15 12h3M6 7v10M18 7v10M6 7h-2M6 17h-2M18 7h2M18 17h2"/>'],['rechts','Naar rechts (boom)','<rect x="2" y="10" width="6" height="4" rx="1"/><path d="M8 12h3M11 6v12M11 6h3M11 12h3M11 18h3"/><rect x="14" y="4.5" width="7" height="3" rx="1"/><rect x="14" y="10.5" width="7" height="3" rx="1"/><rect x="14" y="16.5" width="7" height="3" rx="1"/>'],['omlaag','Naar onder (schema)','<rect x="9" y="2" width="6" height="4" rx="1"/><path d="M12 6v3M5 9h14M5 9v3M12 9v3M19 9v3"/><rect x="2.5" y="12" width="5" height="4" rx="1"/><rect x="9.5" y="12" width="5" height="4" rx="1"/><rect x="16.5" y="12" width="5" height="4" rx="1"/>']];
  const lay=set.mm.lay||'rond',auto=set.mm.auto!==false;
  openPop(btn,(has('in')?`<h4>In de vakjes</h4><div class="lr" style="grid-template-columns:1fr 1fr"><button class="po lsb${writeMode()?' on':''}" data-in="pen" style="gap:8px">${I.pen}<span>Schrijven</span></button><button class="po lsb${writeMode()?'':' on'}" data-in="type" style="gap:8px">${I.text}<span>Typen</span></button></div>`:'')+
-(has('pal')?`<h4>Kleurenpalet</h4>${allPals().map(([n,rc,br],j)=>{const own=j>=MMP.length;return`<div class="prow"><button class="po pal${set.mm.pal===n||(!set.mm.pal&&n==='Klassiek')?' on':''}" data-mp="${esc(n)}"><span>${esc(n)}</span><i><b style="background:${rc};width:26px;height:26px"></b>${br.slice(0,5).map(c=>`<b style="background:${c}"></b>`).join('')}</i></button>${own?`<button class="po pe" data-mpe="${j-MMP.length}" title="Palet aanpassen">${I.edit}</button>`:''}</div>`}).join('')}<button class="po" data-mpn="1">${I.plus}<span>Eigen palet maken</span></button>`:'')+
+(has('pal')?`<h4>Kleurenpalet</h4>${allPals().map(([n,rc,br],j)=>{const own=j>=MMP.length;return`<div class="prow"><button class="po pal${set.mm.pal===n||(!set.mm.pal&&n==='Klassiek')?' on':''}" data-mp="${esc(n)}"><span>${esc(n)}</span><i><b style="background:${rc};width:26px;height:26px"></b>${br.slice(0,5).map(c=>`<b style="background:${c}"></b>`).join('')}</i></button>${own?`<button class="po pe" data-mpe="${j-MMP.length}" title="Palet aanpassen">${I.edit}</button>`:`<button class="po pe" data-mpb="${j}" title="Dit vaste palet aanpassen">${I.edit}</button>`}</div>`}).join('')}<button class="po" data-mpn="1">${I.plus}<span>Eigen palet maken</span></button>`:'')+
 (has('lay')?`<h4>Indeling</h4>${L.map(([v,l,ic])=>`<button class="po${lay===v?' on':''}" data-lay="${v}">${sv(ic)}<span>${l}</span></button>`).join('')}`:'')+
 (has('con')?`<h4>Verbindingen</h4><div class="lr">${[['solid','Doorlopend','<path d="M3 12h18"/>'],['dash','Streepjes','<path d="M3 12h4M10 12h4M17 12h4"/>'],['dot','Stippels','<path d="M4 12h.01M8 12h.01M12 12h.01M16 12h.01M20 12h.01" stroke-width="2.6"/>']].map(([v,l,ic])=>`<button class="po lsb${(set.mm.ls||'solid')===v?' on':''}" data-ls="${v}" title="${l}">${sv(ic)}</button>`).join('')}
  ${[['curve','Gebogen','<path d="M3 18C10 18 12 6 21 6"/>'],['line','Recht','<path d="M3 18L21 6"/>'],['elbow','Haaks','<path d="M3 18h8V6h10"/>']].map(([v,l,ic])=>`<button class="po lsb${(set.mm.lc||'curve')===v?' on':''}" data-lc="${v}" title="${l}">${sv(ic)}</button>`).join('')}
@@ -1139,6 +1142,7 @@ function mmPop(btn,only){const has=k=>!only||only===k;const L=[['rond','Rond (al
   if(b.dataset.in){set.mm.in=b.dataset.in;saveSet();closePop();mmTb();toast(b.dataset.in==='pen'?'Nieuwe vakjes blijven leeg: schrijf erin met de pen':'Nieuwe vakjes openen meteen om te typen');return}
   if(b.dataset.mpn){closePop();return palEditor(null)}
   if(b.dataset.mpe){closePop();return palEditor(+b.dataset.mpe)}
+  if(b.dataset.mpb){closePop();return palEditor('b:'+b.dataset.mpb)}
   if(b.dataset.mp){set.mm.pal=b.dataset.mp;set.mm.auto=true;saveSet();closePop();mmTb();if(m){const bb=snap(m.p.d);recolor(m.p,m.n);push(m.p.d.id,bb);redraw(m.p);save();showMM();toast('Palet '+b.dataset.mp+' toegepast')}else toast('Palet '+b.dataset.mp+' voor nieuwe mindmaps');return}
   if(b.dataset.lay){set.mm.lay=b.dataset.lay;saveSet();closePop();toast(b.textContent.trim());if(m){const bb=snap(m.p.d);layoutMap(m.p,m.n,set.mm.lay);push(m.p.d.id,bb);redraw(m.p);save();showMM()}return}
   if(b.dataset.ls||b.dataset.lc||b.dataset.ar){if(b.dataset.ls)set.mm.ls=b.dataset.ls;if(b.dataset.lc)set.mm.lc=b.dataset.lc;if(b.dataset.ar)set.mm.ar=!set.mm.ar;saveSet();closePop();
