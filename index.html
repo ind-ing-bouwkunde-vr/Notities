@@ -104,12 +104,7 @@ svg{width:22px;height:22px;display:block}
 .pev{display:flex;align-items:center;gap:5px;margin:18px 0 4px;padding:10px 12px;border-radius:12px;background:light-dark(#f3f1ee,#2b2930)}.pev b{width:20px;height:20px;border-radius:50%}
 .box.pe .row{display:flex;gap:8px;margin-top:18px;align-items:center}.box.pe .row .sp{flex:1}.btn.danger{color:#c8323b}.box.pe .fl{display:flex;flex-direction:column;gap:6px;font-size:14px;margin-top:8px}.box.pe input[type=text]{height:42px;border-radius:10px;border:1px solid var(--ln);padding:0 12px;font-size:16px;background:var(--bg);color:var(--ink)}
 
-#hf{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto;display:flex;flex-direction:column}
-.hfh{position:sticky;top:0;z-index:2;background:var(--bar);border-bottom:1px solid var(--ln);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-start;padding:12px 16px}.hfh h2{margin:0 0 4px;font-size:20px}.hfh p{margin:0;max-width:640px;font-size:14px;color:var(--mut)}.hfh>div:nth-child(2){flex:1 1 300px}
-.hfb{width:42px;height:42px;border-radius:10px;display:grid;place-items:center}.hfb svg{width:22px;height:22px}.hfa{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.hfa #hfn{font-size:14px;color:var(--mut);margin-right:6px}.hfa .ppg{padding:0 8px;gap:10px}
-.hfs{padding:8px 16px 60px}.hfs h3{font-size:15px;margin:18px 0 8px;color:var(--mut)}.hfg{display:flex;flex-wrap:wrap;gap:10px}
-.hfc{position:relative;width:110px;background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.14)}.hfc canvas{width:110px;height:140px;display:block;touch-action:pan-y;cursor:crosshair}.hfc b{position:absolute;left:8px;top:4px;font-size:13px;color:#9aa6b8;font-weight:600;pointer-events:none}.hfc button{position:absolute;right:4px;top:2px;width:26px;height:26px;border-radius:50%;color:#9aa6b8;font-size:18px}.hfc button:hover{background:#f0f0f3}
-.hfp{min-height:120px;background:#fff;border-radius:12px;padding:14px 16px;font-size:30px;line-height:1.4;box-shadow:0 1px 4px rgba(0,0,0,.14);outline:none;color:#1d1d1f}
+.fpk{display:flex;flex-direction:column;gap:8px;margin:12px 0 16px}.fpo{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 14px;border-radius:12px;border:2px solid var(--ln);background:#fff;color:#1d1d1f;cursor:pointer}.fpo.on{border-color:var(--ac)}.fpo b{font:600 12px Figtree,system-ui,sans-serif;color:var(--mut)}.fpo span{font-size:22px;line-height:1.3}.fpo small{font:12px Figtree,system-ui,sans-serif;color:var(--mut)}
 </style>
 <main id="lib">
   <header class="lh2" id="lhd"></header>
@@ -220,7 +215,7 @@ svg{width:22px;height:22px;display:block}
     <button data-m="pdf"><span class="mi"></span>Notitieboek als PDF</button>
     <button data-m="ren"><span class="mi"></span>Notitieboek hernoemen</button>
     <button data-m="bga"><span class="mi"></span>Achtergrond overal gelijk</button>
-    <button data-m="hf"><span class="mi"></span>Mijn handschrift-lettertype</button>
+    <button data-m="tf"><span class="mi"></span>Lettertype voor getypte tekst</button>
     <button data-m="pt"><span class="mi"></span>Pen testen</button>
     <button data-m="pdfi"><span class="mi"></span>PDF importeren (na deze pagina)</button><input type="file" id="pdff" accept="application/pdf,.pdf" hidden>
   </div>
@@ -311,7 +306,7 @@ const I={
 const DIM={p:[794,1123],l:[1123,794]};
 /* paginaformaat: A4 staand/liggend, of een eigen formaat (d.sz) voor grote mindmaps of extra ruimte naast een PDF */
 const dims=d=>d.sz||DIM[d.o];
-let TF='Kalam, Figtree, sans-serif';/* lettertype voor getypte tekst (eventueel je eigen handschrift) */
+let TF='Kalam, Figtree, sans-serif';/* lettertype voor getypte tekst (te kiezen in het menu) */
 const PSZ=[['a4','A4'],['a4r','A4 + ruimte rechts'],['a4o','A4 + ruimte onder'],['a3','A3'],['a2','Groot vel (A2)'],['a1','Heel groot vel (A1)']];
 const pszOf=d=>d.szk||'a4';
 function setSize(d,k){const[w,h]=DIM[d.o],L=d.o==='l';const F={a4:null,a4r:[Math.round(w*1.6),h],a4o:[w,Math.round(h*1.6)],a3:L?[1587,1123]:[1123,1587],a2:L?[2245,1587]:[1587,2245],a1:L?[3179,2245]:[2245,3179]}[k];if(F){d.sz=F;d.szk=k}else{delete d.sz;delete d.szk}}
@@ -536,7 +531,7 @@ $('#lib').addEventListener('click',async e=>{const t=e.target.closest('button,[d
  if(t.id==='vw'){const o=['big','small','list'];set.lib.view=o[(o.indexOf(set.lib.view)+1)%3];saveSet();toast(VIEWN[set.lib.view]);return body()}
  if(t.id==='srtd'){set.lib.asc=!set.lib.asc;saveSet();return body()}
  if(t.id==='srtb')return openPop(t,`<h4>Sorteren op</h4>${Object.entries(SORTN).map(([v,l])=>`<button class="po${set.lib.sort===v?' on':''}" data-v="${v}"><span>${l}</span></button>`).join('')}`,null,b=>{set.lib.sort=b.dataset.v;saveSet();closePop();body()});
- if(t.id==='lm')return openPop(t,`<button class="po" data-v="nf">${I.fold}<span>Nieuwe map</span></button><button class="po" data-v="bk">${I.dl}<span>Back-up maken</span></button><button class="po" data-v="imp">${I.up}<span>Back-up terugzetten</span></button><button class="po" data-v="hf">${I.pen}<span>Mijn handschrift-lettertype</span></button><button class="po" data-v="tr">${I.trash}<span>Prullenbak${trash.length?` (${trash.length})`:''}</span></button>`,null,b=>{closePop();const v=b.dataset.v;if(v==='nf')folderDlg();if(v==='bk')$('#bk').click();if(v==='imp')$('#imp').click();if(v==='hf')hfOpen();if(v==='tr'){trashView=true;editLib=false;libSel.clear();libQ='';lib()}});
+ if(t.id==='lm')return openPop(t,`<button class="po" data-v="nf">${I.fold}<span>Nieuwe map</span></button><button class="po" data-v="bk">${I.dl}<span>Back-up maken</span></button><button class="po" data-v="imp">${I.up}<span>Back-up terugzetten</span></button><button class="po" data-v="tf">${I.pen}<span>Lettertype voor getypte tekst</span></button><button class="po" data-v="tr">${I.trash}<span>Prullenbak${trash.length?` (${trash.length})`:''}</span></button>`,null,b=>{closePop();const v=b.dataset.v;if(v==='nf')folderDlg();if(v==='bk')$('#bk').click();if(v==='imp')$('#imp').click();if(v==='tf')fontPick();if(v==='tr'){trashView=true;editLib=false;libSel.clear();libQ='';lib()}});
  if(t.id==='nf')return folderDlg();
  if(t.dataset.fv){const b=books.find(x=>x.id===t.dataset.fv);if(b){b.fav=!b.fav;if(!b.fav)delete b.fav;putBook(b);toast(b.fav?'Toegevoegd aan favorieten':'Uit favorieten');body()}return}
  if(t.dataset.tid)return trashAct(t);
@@ -1598,7 +1593,7 @@ $('#mo').onclick=e=>{e.stopPropagation();$('#menu').hidden=!$('#menu').hidden};
 document.addEventListener('click',e=>{if(!e.target.closest('#menu'))$('#menu').hidden=true});
 $('#menu').addEventListener('click',async e=>{const m=e.target.closest('[data-m]')?.dataset.m;$('#menu').hidden=true;
  if(m==='pdf')pdf();
- if(m==='hf')hfOpen();
+ if(m==='tf')fontPick();
  if(m==='pdfi')$('#pdff').click();
  if(m==='pt')penTest();
  if(m==='ren')rename(book,()=>{$('#ttl').textContent=book.name});
@@ -1625,69 +1620,35 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ---------- PDF ---------- */
-/* ---------- eigen handschrift-lettertype ----------
-   Je schrijft elk teken één keer met de pen in een vakje. De app zet die lijnen om in een echt lettertype (OpenType)
-   met opentype.js en gebruikt het voor getypte tekst. Je kan het ook downloaden (.otf) voor Word of je laptop. */
-const HF_CH=[...'abcdefghijklmnopqrstuvwxyz','ABCDEFGHIJKLMNOPQRSTUVWXYZ',...'0123456789',...'.,;:!?\'"()-+=/%&@€',...'éèëêàâïîöôüûç'].flatMap(x=>x.length>1?[...x]:[x]);
-const HFC={w:110,h:140,base:100,xh:64,cap:34,desc:126};/* vakje in px: basislijn, x-hoogte, hoofdletterhoogte, onderkant */
-let HFG={};try{HFG=JSON.parse(localStorage.getItem('nt-hand')||'{}')}catch(e){}
-const hfSave=()=>{try{localStorage.setItem('nt-hand',JSON.stringify(HFG))}catch(e){toast('Opslaan van je handschrift lukte niet')}};
-function setTF(){TF=set.hfOn&&window.__hfLoaded?'MijnHandschrift, Kalam, Figtree, sans-serif':'Kalam, Figtree, sans-serif';document.documentElement.style.setProperty('--tf',TF)}
-/* omtrek van één lijn (zelfde vorm als de vulpen) als veelhoek */
-function strokeOutline(p,w){const n=p.length/3;if(!n)return[];const X=[],Y=[],R=[];let sx=p[0],sy=p[1],sp=p[2]||.5,sr=0;
- for(let i=0;i<n;i++){const x=p[i*3],y=p[i*3+1],pr=p[i*3+2]||.5;if(i){sx+=(x-sx)*.55;sy+=(y-sy)*.55}if(i===n-1){sx=x;sy=y}sp+=(pr-sp)*.35;const r=w*(.4+1.0*sp)/2;sr=i?sr+(r-sr)*.4:r;X.push(sx);Y.push(sy);R.push(Math.max(.4,sr))}
- const circ=(x,y,r)=>{const o=[];for(let k=0;k<16;k++){const a=k/16*Math.PI*2;o.push([x+Math.cos(a)*r,y+Math.sin(a)*r])}return o};
- if(n===1||(n===2&&Math.hypot(X[1]-X[0],Y[1]-Y[0])<.5))return[circ(X[0],Y[0],R[0])];
- const cx=[],cy=[],cr=[];for(let i=0;i<n-1;i++){const i0=Math.max(0,i-1),i3=Math.min(n-1,i+2),len=Math.hypot(X[i+1]-X[i],Y[i+1]-Y[i]),k=Math.max(1,Math.min(6,Math.ceil(len/2)));
-  for(let j=0;j<k;j++){const t=j/k,t2=t*t,t3=t2*t,f=(a,b,c2,d2)=>.5*((2*b)+(-a+c2)*t+(2*a-5*b+4*c2-d2)*t2+(-a+3*b-3*c2+d2)*t3);cx.push(f(X[i0],X[i],X[i+1],X[i3]));cy.push(f(Y[i0],Y[i],Y[i+1],Y[i3]));cr.push(R[i]+(R[i+1]-R[i])*t)}}
- cx.push(X[n-1]);cy.push(Y[n-1]);cr.push(R[n-1]);const m=cx.length,Lf=[],Rt=[];
- for(let i=0;i<m;i++){const a=Math.max(0,i-1),b=Math.min(m-1,i+1);let tx=cx[b]-cx[a],ty=cy[b]-cy[a];const l=Math.hypot(tx,ty)||1;tx/=l;ty/=l;Lf.push([cx[i]-ty*cr[i],cy[i]+tx*cr[i]]);Rt.push([cx[i]+ty*cr[i],cy[i]-tx*cr[i]])}
- const poly=[...Lf];{const a=Math.atan2(cy[m-1]-cy[m-2],cx[m-1]-cx[m-2]);for(let k=1;k<8;k++){const t=a+Math.PI/2-k/8*Math.PI;poly.push([cx[m-1]+Math.cos(t)*cr[m-1],cy[m-1]+Math.sin(t)*cr[m-1]])}}
- for(let i=m-1;i>=0;i--)poly.push(Rt[i]);{const a=Math.atan2(cy[1]-cy[0],cx[1]-cx[0]);for(let k=1;k<8;k++){const t=a-Math.PI/2-k/8*Math.PI;poly.push([cx[0]+Math.cos(t)*cr[0],cy[0]+Math.sin(t)*cr[0]])}}
- /* bolletjes op scherpe bochten zodat er niets ontbreekt */
- const out=[poly];for(let i=1;i<m-1;i++){const ax=cx[i]-cx[i-1],ay=cy[i]-cy[i-1],bx=cx[i+1]-cx[i],by=cy[i+1]-cy[i],c2=(ax*bx+ay*by)/((Math.hypot(ax,ay)*Math.hypot(bx,by))||1);if(c2<.3)out.push(circ(cx[i],cy[i],cr[i]))}return out}
-async function hfBuild(download){const keys=Object.keys(HFG).filter(k=>HFG[k]?.length);if(!keys.length){toast('Schrijf eerst een paar tekens');return null}
- if(!window.opentype)try{await loadJs('https://cdnjs.cloudflare.com/ajax/libs/opentype.js/1.3.4/opentype.min.js')}catch(e){toast('Het lettertype maken lukte niet: geen internet?');return null}
- const S=700/(HFC.base-HFC.cap),U=(x,y,x0)=>[(x-x0)*S+40,(HFC.base-y)*S];
- const glyphs=[new opentype.Glyph({name:'.notdef',unicode:0,advanceWidth:500,path:new opentype.Path()}),new opentype.Glyph({name:'space',unicode:32,advanceWidth:Math.round(.42*(HFC.base-HFC.xh)*S+120),path:new opentype.Path()})];
- for(const ch of keys){const st=HFG[ch];let x0=1e9,x1=-1e9;for(const s of st)for(let i=0;i<s.p.length;i+=3){x0=Math.min(x0,s.p[i]);x1=Math.max(x1,s.p[i])}const pad=(st[0].w||3.2)/2+1;x0-=pad;x1+=pad;
-  const path=new opentype.Path();for(const s of st)for(const poly of strokeOutline(s.p,s.w||3.2)){poly.forEach(([x,y],i)=>{const[u,v]=U(x,y,x0);i?path.lineTo(Math.round(u),Math.round(v)):path.moveTo(Math.round(u),Math.round(v))});path.close()}
-  glyphs.push(new opentype.Glyph({name:'u'+ch.codePointAt(0).toString(16),unicode:ch.codePointAt(0),advanceWidth:Math.round((x1-x0)*S+80),path}))}
- const font=new opentype.Font({familyName:'MijnHandschrift',styleName:'Regular',unitsPerEm:1000,ascender:Math.round((HFC.base-HFC.cap+12)*S),descender:-Math.round((HFC.desc-HFC.base)*S),glyphs});
- const buf=font.toArrayBuffer();
- if(download)return dl(new Blob([buf],{type:'font/otf'}),'MijnHandschrift.otf');
- try{const b64=btoa(String.fromCharCode(...new Uint8Array(buf)).replace(/[\s\S]/g,c=>c));localStorage.setItem('nt-hfont',b64)}catch(e){try{let s2='';const u8=new Uint8Array(buf);for(let i=0;i<u8.length;i+=8192)s2+=String.fromCharCode(...u8.subarray(i,i+8192));localStorage.setItem('nt-hfont',btoa(s2))}catch(e2){}}
- await hfLoad(buf);return buf}
-async function hfLoad(buf){try{if(!buf){const b64=localStorage.getItem('nt-hfont');if(!b64)return;const bin=atob(b64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);buf=u8.buffer}
- for(const f of [...document.fonts])if(f.family==='MijnHandschrift'||f.family==='"MijnHandschrift"')document.fonts.delete(f);
- const ff=new FontFace('MijnHandschrift',buf);await ff.load();document.fonts.add(ff);window.__hfLoaded=true;setTF();hfRefresh()}catch(e){console.warn(e)}}
-function hfRefresh(){if(!book)return;for(const n of P.flatMap(p=>p.d.n||[]))sizeNode(n);P.forEach(p=>{texts(p);p.dirty=true;if(p.vis)redraw(p)})}
-/* het scherm om je tekens te schrijven */
-function hfOpen(){let o=$('#hf');if(!o){o=document.createElement('div');o.id='hf';document.body.append(o)}const groups=[['Kleine letters','abcdefghijklmnopqrstuvwxyz'],['Hoofdletters','ABCDEFGHIJKLMNOPQRSTUVWXYZ'],['Cijfers','0123456789'],['Leestekens','.,;:!?\'"()-+=/%&@€'],['Letters met accent','éèëêàâïîöôüûç']];
- const done=()=>HF_CH.filter(c=>HFG[c]?.length).length;
- o.innerHTML=`<div class="hfh"><button class="hfb" data-hf="x">${I.back}</button><div><h2>Mijn handschrift</h2><p>Schrijf elk teken één keer met de pen in zijn vakje, op de onderste lijn (basislijn). De stippellijn is de hoogte van kleine letters, de bovenste lijn die van hoofdletters. Tekens die je overslaat, worden in het gewone lettertype getoond.</p></div>
-  <div class="hfa"><span id="hfn"></span><label class="ppg"><span>Gebruiken voor getypte tekst</span><input type="checkbox" data-hf="on" ${set.hfOn?'checked':''}></label><button class="btn" data-hf="make">Lettertype maken</button><button class="btn ghost" data-hf="dl">Downloaden (.otf)</button><button class="btn ghost" data-hf="ld">Lettertype laden…</button></div></div>
-  <div class="hfs">${groups.map(([t,cs])=>`<h3>${t}</h3><div class="hfg">${[...cs].map(c=>`<div class="hfc" data-c="${esc(c)}"><b>${esc(c)}</b><canvas width="${HFC.w*2}" height="${HFC.h*2}"></canvas><button data-hf="clr" title="Wissen">×</button></div>`).join('')}</div>`).join('')}
-  <h3>Proef</h3><div class="hfp" id="hfp" contenteditable="true">De kat zit op de mat. Funderingen op staal, 3,5 m diep! Wat kost dat? €120</div></div>`;
- o.hidden=false;$('#hfn').textContent=`${done()} van ${HF_CH.length} tekens`;$('#hfp').style.fontFamily=window.__hfLoaded?'MijnHandschrift, Kalam':'Kalam';
- const draw=cell=>{const c=cell.querySelector('canvas'),x=c.getContext('2d'),ch=cell.dataset.c;x.setTransform(2,0,0,2,0,0);x.clearRect(0,0,HFC.w,HFC.h);x.strokeStyle='#d5dbe6';x.lineWidth=1;
-  for(const[y,d]of[[HFC.cap,0],[HFC.xh,1],[HFC.base,0],[HFC.desc,1]]){x.setLineDash(d?[3,4]:[]);x.beginPath();x.moveTo(4,y);x.lineTo(HFC.w-4,y);x.stroke()}x.setLineDash([]);x.strokeStyle='#9aa6b8';x.lineWidth=1.4;x.beginPath();x.moveTo(4,HFC.base);x.lineTo(HFC.w-4,HFC.base);x.stroke();
-  for(const s of HFG[ch]||[]){x.fillStyle='#1d1d1f';for(const poly of strokeOutline(s.p,s.w||3.2)){x.beginPath();poly.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();x.fill()}}};
- o.querySelectorAll('.hfc').forEach(cell=>{draw(cell);const c=cell.querySelector('canvas');let cur=null;
-  c.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;e.preventDefault();c.setPointerCapture(e.pointerId);const r=c.getBoundingClientRect(),k=HFC.w/r.width;cur={w:4.6,p:[r1((e.clientX-r.left)*k),r1((e.clientY-r.top)*k),e.pressure||.5]};(HFG[cell.dataset.c]=HFG[cell.dataset.c]||[]).push(cur);draw(cell)});
-  c.addEventListener('pointermove',e=>{if(!cur)return;const r=c.getBoundingClientRect(),k=HFC.w/r.width;for(const ev of e.getCoalescedEvents?e.getCoalescedEvents():[e])cur.p.push(r1((ev.clientX-r.left)*k),r1((ev.clientY-r.top)*k),ev.pressure||.5);draw(cell)});
-  const end=()=>{if(!cur)return;cur=null;hfSave();$('#hfn').textContent=`${done()} van ${HF_CH.length} tekens`};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end)});
- o.onclick=async e=>{const b=e.target.closest('[data-hf]');if(!b)return;const a=b.dataset.hf;
-  if(a==='x'){o.hidden=true;return}
-  if(a==='clr'){const cell=b.closest('.hfc');delete HFG[cell.dataset.c];hfSave();draw(cell);$('#hfn').textContent=`${done()} van ${HF_CH.length} tekens`;return}
-  if(a==='make'){b.disabled=true;b.textContent='Bezig…';const r=await hfBuild(false);b.disabled=false;b.textContent='Lettertype maken';if(r){$('#hfp').style.fontFamily='MijnHandschrift, Kalam';if(!set.hfOn){set.hfOn=true;saveSet();o.querySelector('[data-hf=on]').checked=true}setTF();hfRefresh();toast('Je lettertype is klaar en wordt gebruikt voor getypte tekst')}return}
-  if(a==='dl'){await hfBuild(true);return}
-  if(a==='ld'){const inp=document.createElement('input');inp.type='file';inp.accept='.otf,.ttf,.woff,.woff2,font/*';inp.onchange=async()=>{const f=inp.files[0];if(!f)return;const buf=await f.arrayBuffer();
-    try{const ff=new FontFace('__hftest',buf);await ff.load()}catch(e){toast('Dit bestand is geen geldig lettertype');return}
-    try{const u8=new Uint8Array(buf);let s2='';for(let i=0;i<u8.length;i+=8192)s2+=String.fromCharCode(...u8.subarray(i,i+8192));localStorage.setItem('nt-hfont',btoa(s2))}catch(e){toast('Lettertype is te groot om te bewaren; het werkt tot je de app sluit')}
-    await hfLoad(buf);set.hfOn=true;saveSet();o.querySelector('[data-hf=on]').checked=true;$('#hfp').style.fontFamily='MijnHandschrift, Kalam';setTF();hfRefresh();toast('Lettertype geladen en gebruikt voor getypte tekst')};inp.click();return}
-  if(a==='on'){set.hfOn=b.checked;saveSet();if(set.hfOn&&!window.__hfLoaded){const r=await hfBuild(false);if(!r){set.hfOn=false;b.checked=false;saveSet()}}setTF();hfRefresh();return}}}
-setTF();if(set.hfOn)hfLoad();
+/* ---------- lettertype voor getypte tekst ----------
+   Getypte tekst (tekstvakken en mindmapvakken) kan in verschillende lettertypes. Je handschrift met de pen blijft altijd zoals je het schrijft.
+   Eigen lettertype: een .otf/.ttf/.woff-bestand dat je zelf kiest; het wordt in deze browser bewaard. */
+const FONTS=[['kalam','Handschrift','Kalam, Figtree, sans-serif'],['sans','Gewoon','Figtree, system-ui, sans-serif'],['serif','Klassiek','Georgia, "Noto Serif", "Times New Roman", serif'],['mono','Typemachine','"Courier New", "Noto Sans Mono", monospace']];
+try{localStorage.removeItem('nt-hand');localStorage.removeItem('nt-hfont')}catch(e){}if('hfOn'in set){delete set.hfOn;saveSet()}
+function setTF(){const f=FONTS.find(x=>x[0]===set.tf);TF=set.tf==='own'&&window.__ownFont?'EigenLettertype, Kalam, Figtree, sans-serif':f?f[2]:FONTS[0][2];document.documentElement.style.setProperty('--tf',TF)}
+function tfRefresh(){if(!book)return;for(const n of P.flatMap(p=>p.d.n||[]))sizeNode(n);P.forEach(p=>{texts(p);p.dirty=true;if(p.vis)redraw(p)})}
+async function ownLoad(buf){try{if(!buf){const b64=localStorage.getItem('nt-ownfont');if(!b64)return false;const bin=atob(b64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);buf=u8.buffer}
+ for(const f of [...document.fonts])if(f.family.replace(/"/g,'')==='EigenLettertype')document.fonts.delete(f);
+ const ff=new FontFace('EigenLettertype',buf);await ff.load();document.fonts.add(ff);window.__ownFont=true;setTF();tfRefresh();return true}catch(e){console.warn(e);return false}}
+function ownPick(done){const inp=document.createElement('input');inp.type='file';inp.accept='.otf,.ttf,.woff,.woff2,font/*';inp.onchange=async()=>{const f=inp.files[0];if(!f)return;const buf=await f.arrayBuffer();
+  try{await new FontFace('__test',buf).load()}catch(e){toast('Dit bestand is geen geldig lettertype');return}
+  try{const u8=new Uint8Array(buf);let s2='';for(let i=0;i<u8.length;i+=8192)s2+=String.fromCharCode(...u8.subarray(i,i+8192));localStorage.setItem('nt-ownfont',btoa(s2));localStorage.setItem('nt-ownname',f.name.replace(/\.[^.]+$/,''))}catch(e){toast('Te groot om te bewaren: werkt tot je de app sluit')}
+  await ownLoad(buf);set.tf='own';saveSet();setTF();tfRefresh();done&&done()};inp.click()}
+function fontPick(){const o=$('#dlg');const sample='De funderingsplaat wordt gestort.';
+ const draw=()=>{const own=localStorage.getItem('nt-ownname');
+  o.innerHTML=`<form class="box"><h2>Lettertype voor getypte tekst</h2><p>Geldt voor alles wat je typt in tekstvakken en mindmapvakken. Wat je met de pen schrijft, verandert niet.</p><div class="fpk">
+  ${FONTS.map(([id,n,css])=>`<button type="button" class="fpo${(set.tf||'kalam')===id?' on':''}" data-f="${id}" style="font-family:${esc(css)}"><b>${n}</b><span>${sample}</span></button>`).join('')}
+  ${own&&window.__ownFont?`<button type="button" class="fpo${set.tf==='own'?' on':''}" data-f="own" style="font-family:EigenLettertype,Kalam"><b>Eigen lettertype: ${esc(own)}</b><span>${sample}</span></button>`:''}
+  <button type="button" class="fpo" data-f="load"><b>${own?'Ander eigen lettertype kiezen…':'Eigen lettertype kiezen…'}</b><small>Een lettertypebestand (.otf, .ttf of .woff) van je tablet of computer</small></button>
+  ${own?'<button type="button" class="fpo" data-f="del"><b>Eigen lettertype verwijderen</b></button>':''}
+  </div><div class="row"><button type="button" class="btn" data-x>Klaar</button></div></form>`;
+  o.querySelector('[data-x]').onclick=()=>{o.hidden=true;o.innerHTML=''};
+  o.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const f=b.dataset.f;
+   if(f==='load')return ownPick(draw);
+   if(f==='del'){localStorage.removeItem('nt-ownfont');localStorage.removeItem('nt-ownname');window.__ownFont=false;if(set.tf==='own')set.tf='kalam';saveSet();setTF();tfRefresh();return draw()}
+   set.tf=f;saveSet();setTF();tfRefresh();draw()})};
+ draw();o.hidden=false;o.onclick=e=>{if(e.target===o){o.hidden=true;o.innerHTML=''}}}
+setTF();if(set.tf==='own')ownLoad();
 
 const loadJs=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.append(s)});
 async function pdf(b=book,pages=b.pages,name=b.name){
