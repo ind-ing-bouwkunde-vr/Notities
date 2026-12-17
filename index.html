@@ -636,9 +636,11 @@ const snap=d=>JSON.stringify({o:d.o,bg:d.bg,...(d.sz?{sz:d.sz,szk:d.szk}:{}),s:d
 const SN=new Map(),snapB=d=>SN.get(d.id)||snap(d);
 function push(pid,b){if(pid==='*')touchDiff(b);else touch(pid);const a=pid==='*'?JSON.stringify(book.pages):snap(book.pages.find(d=>d.id===pid));if(pid==='*')SN.clear();else SN.set(pid,a);undo.push({pid,b,a});if(undo.length>200)undo.shift();redo=[];ub()}
 function apply(e,k){SN.clear();
- if(sel)clearSel();if(mmSel)selNode(null);
- if(e.pid==='*'){const before=JSON.stringify(book.pages);book.pages=JSON.parse(e[k]);touchDiff(before);build();save();return}
- const d=book.pages.find(x=>x.id===e.pid);if(!d)return;const o2=JSON.parse(e[k]);for(const key of ['sz','szk'])if(!(key in o2))delete d[key];Object.assign(d,o2);touch(d.id);const p=P.find(q=>q.d===d);if(p)refreshPage(p);save();
+ if(sel)clearSel();const keep=mmSel?{pid:mmSel.p.d.id,id:mmSel.n.id}:null;if(mmSel)selNode(null);
+ /* het vak waarin je werkte, blijft geselecteerd (als het na ongedaan maken nog bestaat) */
+ const reSel=()=>{if(!keep)return;const pp=P.find(q=>q.d.id===keep.pid),nn=pp?.d.n?.find(x=>x.id===keep.id);if(nn)selNode(pp,nn)};
+ if(e.pid==='*'){const before=JSON.stringify(book.pages);book.pages=JSON.parse(e[k]);touchDiff(before);build();save();reSel();return}
+ const d=book.pages.find(x=>x.id===e.pid);if(!d)return;const o2=JSON.parse(e[k]);for(const key of ['sz','szk'])if(!(key in o2))delete d[key];Object.assign(d,o2);touch(d.id);const p=P.find(q=>q.d===d);if(p)refreshPage(p);save();reSel();
 }
 function doUndo(){document.activeElement?.blur?.();const e=undo.pop();if(!e)return;apply(e,'b');redo.push(e);ub()}
 function doRedo(){const e=redo.pop();if(!e)return;apply(e,'a');undo.push(e);ub()}
@@ -709,9 +711,14 @@ function eraseAt(a,x,y){const r=set.er.w,px=a.lx??x,py=a.ly??y;a.lx=x;a.ly=y;sho
  const bx0=Math.min(x,px)-r,by0=Math.min(y,py)-r,bx1=Math.max(x,px)+r,by1=Math.max(y,py)+r,d=a.p.d;let ch=false;
  const dbx=[];let other=false;const near=b=>!(b[2]<bx0||b[0]>bx1||b[3]<by0||b[1]>by1),hitAny=(s,dx=0,dy=0)=>pts.some(([qx,qy])=>hit(s,qx-dx,qy-dy,r));
  if(d.f?.length){const f0=d.f.length;d.f=d.f.filter(f=>{const[X,Y,W,H]=shBox(f);if(!near([X-f.lw,Y-f.lw,X+W+f.lw,Y+H+f.lw]))return true;return!pts.some(([qx,qy])=>shHit(f,qx,qy,r))});if(d.f.length!==f0){ch=true;other=true}}
- for(const n of d.n||[]){if(!(n.k?.length||n.sk?.length)||!near([n.x-40,n.y-40,n.x+n.w+40,n.y+n.h+40]))continue;inkFix(n);if(n.k?.length){const cx=n.x+nbPad(n),cy=n.y,k0=n.k.length;n.k=n.k.filter(s=>!hitAny(s,cx,cy));if(n.k.length!==k0){ch=true;other=true}}
+ /* handschrift in een vak: hele lijnen of enkel onder de gum, zoals de gum ingesteld is */
+ const cutInk=(arr,dx,dy)=>{let c3=false;const out=[];for(const s of arr){if(!hitAny(s,dx,dy)){out.push(s);continue}c3=true;if(set.er.m!=='st')continue;
+   const q=dens(s.p),R2=r+s.w*.3;let run=[];const fl=()=>{if(run.length>=6)out.push({...s,p:run.map(r1)});run=[]};
+   for(let i=0;i<q.length;i+=3){if(pts.some(([qx,qy])=>Math.hypot(q[i]+dx-qx,q[i+1]+dy-qy)<R2))fl();else run.push(q[i],q[i+1],q[i+2])}fl()}
+  return c3?out:null};
+ for(const n of d.n||[]){if(!(n.k?.length||n.sk?.length)||!near([n.x-40,n.y-40,n.x+n.w+40,n.y+n.h+40]))continue;inkFix(n);if(n.k?.length){const r2=cutInk(n.k,n.x+nbPad(n),n.y);if(r2){n.k=r2;ch=true;other=true}}
   /* ook het handschrift in de uitleg */
-  if(n.sk?.length&&subOn(n)){const cx=n.x+nbPad(n),cy=n.y+nTh(n),k0=n.sk.length;n.sk=n.sk.filter(s=>!hitAny(s,cx,cy));if(n.sk.length!==k0){ch=true;other=true}}}
+  if(n.sk?.length&&subOn(n)){const r2=cutInk(n.sk,n.x+nbPad(n),n.y+nTh(n));if(r2){n.sk=r2;ch=true;other=true}}}
  if(set.er.m==='st'){const out=[];let c2=false;
   for(const s of d.s){if(!near(sbb(s))||!hitAny(s)){out.push(s);continue}c2=true;const p=dens(s.p),R2=r+s.w*.3;let run=[];
    const flush2=()=>{if(run.length>=6)out.push({...s,p:run.map(r1)});run=[]};
