@@ -57,6 +57,7 @@ Met **Back-up terugzetten** zet je ze terug, ook op een ander toestel.
 Selecteer handschrift met de lasso, of een mindmapvak met handschrift, en tik op **Naar tekst**. De app gebruikt eerst de handschriftherkenning van de browser zelf (op het toestel); is die er niet, dan vraagt ze één keer toestemming om de online herkenning van Google te gebruiken (uit te zetten via ⋯ → Lettertype voor getypte tekst). In een mindmapvak wordt de titel en de uitleg apart omgezet. Ongedaan maken kan.
 
 ## Lettertype
-Via ⋯ → Lettertype voor getypte tekst kies je hoe getypte tekst eruitziet: Handschrift (Kalam), Gewoon, Klassiek, Typemachine, of een eigen lettertypebestand (.otf, .ttf, .woff) dat in de browser bewaard wordt.
+Via ⋯ → Lettertype voor getypte tekst kies je hoe getypte tekst eruitziet: Handschrift (Kalam), Gewoon (Figtree), Open Sans, Lato, Roboto, Klassiek, Typemachine, of een eigen lettertypebestand (.otf, .ttf, .woff) dat in de browser bewaard wordt.
+Open Sans, Lato en Roboto (SIL Open Font License 1.1, via Fontsource) zijn ingebouwd zodat ze ook offline werken.
 
 Getypte tekst gebruikt het handschriftlettertype Kalam (Indian Type Foundry, SIL Open Font License 1.1), ingebouwd in de app zodat het ook offline werkt.
