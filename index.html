@@ -1489,13 +1489,13 @@ function tools(){
  if(!RNG[k]){$('#szs').innerHTML='';return}
  const[a,b,s]=RNG[k];
  $('#szs').innerHTML=`<span class="pws">${set.pw[k].map((w,i)=>`<button class="wp" data-w="${i}" title="${k==='text'?'Vaste tekstgrootte':'Vaste dikte'} ${i+1} – stel ze in met de schuifbalk"><i${k==='text'?' class="ta"':''}>${k==='text'?'A':''}</i></button>`).join('')}</span><input type="range" id="rng" min="${a}" max="${b}" step="${s}" value="${set[k].w}" aria-label="${k==='text'?'Tekstgrootte':'Dikte'}"><span id="rv"></span>`;
- if(set.tool==='mm')$('#szs').insertAdjacentHTML('beforeend',`<button class="mpt" id="mpt" title="Soort pen om in de vakjes te schrijven">${I.pen}<span>${(PT.find(x=>x[0]===(set.pen.t||'vul'))||PT[0])[1]}</span></button>`);
+
  if(k==='text')$('#szs').insertAdjacentHTML('beforeend',`<span class="fmt"><button data-fmt="bold" title="Vet (Ctrl+B)"><b>B</b></button><button data-fmt="italic" title="Cursief (Ctrl+I)"><i>I</i></button><button data-fmt="underline" title="Onderstreept (Ctrl+U)"><u>U</u></button></span>`);
  dot();fmtState();
 }
 const wpx=(k,w)=>Math.max(3,Math.min(26,k==='pen'?w*1.6:k==='text'?w*.55:k==='mm'?w*2.4:w*.75));
 function dot(){const k=TK();if(!RNG[k])return;document.querySelectorAll('#szs .wp').forEach((b,i)=>{const d=b.firstChild,px=wpx(k,set.pw[k][i]);b.classList.toggle('on',set[k].pi===i);if(k==='text'){d.style.fontSize=Math.max(11,Math.min(30,set.pw[k][i]*.7))+'px';return}d.style.width=d.style.height=px+'px';d.style.background=k==='er'?'transparent':set[k].c;d.style.boxShadow=k==='er'?'inset 0 0 0 1.5px currentColor':'';d.style.opacity=k==='hl'?.6:1;b.classList.toggle('on',set[k].pi===i)});const w=set[k].w;$('#rv').textContent=k==='pen'||k==='mm'?w.toFixed(1):Math.round(w)+(k==='text'?' pt':'')}
-document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const t=b.dataset.tool;if(set.tool===t&&OPT[t]){closePop();return toolPop(b)}closePop();if(t==='mm'&&set.tool!=='mm')toast('Mindmap: tik op de pagina voor de titel, gebruik + voor takken en schrijf in de vakjes. Tik nog eens op het icoon voor palet en indeling.');if(t==='shape'&&set.tool!=='shape')toast('Sleep met de pen om een vorm te tekenen. Tik nog eens op het icoon om een andere vorm te kiezen.');set.tool=t;if(t!=='text')document.activeElement?.blur?.();saveSet();tools()});
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const t=b.dataset.tool;if(t==='pen'&&set.tool==='mm'){const open=!$('#pop').hidden&&$('#pop .ppn');closePop();if(!open)return penPanel(b)}if(set.tool===t&&OPT[t]){closePop();return toolPop(b)}closePop();if(t==='mm'&&set.tool!=='mm')toast('Mindmap: tik op de pagina voor de titel, gebruik + voor takken en schrijf in de vakjes. Tik nog eens op het icoon voor palet en indeling.');if(t==='shape'&&set.tool!=='shape')toast('Sleep met de pen om een vorm te tekenen. Tik nog eens op het icoon om een andere vorm te kiezen.');set.tool=t;if(t!=='text')document.activeElement?.blur?.();saveSet();tools()});
 const NAMES={mm:'Vorm',pen:'Soort pen',hl:'Punt van de markeerstift',er:'Gummen'};
 function toolPop(btn){const k=set.tool;if(k==='shape')return shapePop(btn);if(k==='pen'||k==='hl')return penPanel(btn);if(k==='mm')return mmPop(btn);const[key,opts]=OPT[k];
  const LS=[['solid','Doorlopend','<path d="M3 12h18"/>'],['dash','Streepjes','<path d="M3 12h4M10 12h4M17 12h4"/>'],['dot','Stippels','<path d="M4 12h.01M8 12h.01M12 12h.01M16 12h.01M20 12h.01" stroke-width="2.6"/>'],['wave','Golvend','<path d="M2 12c3-2.5 6-2.5 10 0s7 2.5 10 0"/>']];
@@ -1509,7 +1509,7 @@ const LSS=[['solid','Doorlopend','<path d="M3 12h18"/>'],['dash','Streepjes','<p
 const alphaOf=k=>set[k].a??(k==='hl'?.38:1);
 function previewStroke(x,o,W,H){const s={k:o.k,c:o.c,w:o.k==='hl'?Math.min(o.w,H*.6):Math.max(1.6,Math.min(o.w,H*.22)),p:[],a:o.a};if(o.k==='pen'){s.pt=o.t||'vul';if(o.ls&&o.ls!=='solid')s.ls=o.ls}if(o.tip==='q')s.tip='q';
  for(let i=0;i<=30;i++){const t=i/30;s.p.push(W*.1+t*W*.8,H/2+H*.22*Math.sin(t*Math.PI*2),o.k==='pen'?.25+.7*Math.sin(t*Math.PI):.5)}drawStroke(x,s)}
-function penPanel(btn){const k=set.tool;set.fav=set.fav||[];const R=RNG[k],grid=CPAGES[kindOf(k)].slice(0,4).flatMap(p=>p[1]).slice(0,40);
+function penPanel(btn){const k=TK();set.fav=set.fav||[];const R=RNG[k],grid=CPAGES[kindOf(k)].slice(0,4).flatMap(p=>p[1]).slice(0,40);
  const cur=()=>({k,c:set[k].c,w:set[k].w,a:alphaOf(k),t:k==='pen'?set.pen.t||'vul':undefined,ls:k==='pen'?set.pen.ls||'solid':undefined,tip:k==='hl'?set.hl.tip||'r':undefined});
  openPop(btn,`<div class="ppn">
  <div class="ppt">${(k==='pen'?PT:HT).map(([v,l])=>`<button data-pt="${v}" title="${l}"><canvas width="120" height="72"></canvas><span>${l}</span></button>`).join('')}</div>
@@ -1576,7 +1576,7 @@ function fmtTarget(){let a=document.activeElement;const ok=a&&(a.classList.conta
  return a&&(a.classList.contains('ed')||a.classList.contains('mme'))?a:null}
 $('#szs').addEventListener('pointerdown',()=>{hold=document.activeElement?.classList.contains('ed')?lastEd:null});
 $('#szs').addEventListener('input',e=>{if(e.target.id!=='rng')return;const k=TK();set[k].w=+e.target.value;if(set[k].pi>=0)set.pw[k][set[k].pi]=set[k].w;dot();retint(hold)});
-$('#szs').addEventListener('click',e=>{if(e.target.closest('#mpt'))return mmPenPop(e.target.closest('#mpt'));const b=e.target.closest('[data-w]');if(!b)return;const k=TK(),i=+b.dataset.w;set[k].pi=i;set[k].w=set.pw[k][i];$('#rng').value=set[k].w;dot();saveSet();retint(hold);if(hold&&hold.ed.isConnected)hold.ed.focus();hold=null});
+$('#szs').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const k=TK(),i=+b.dataset.w;set[k].pi=i;set[k].w=set.pw[k][i];$('#rng').value=set[k].w;dot();saveSet();retint(hold);if(hold&&hold.ed.isConnected)hold.ed.focus();hold=null});
 $('#szs').addEventListener('change',e=>{if(e.target.id!=='rng')return;saveSet();if(hold&&hold.ed.isConnected)hold.ed.focus();hold=null});
 function retint(h){/* past kleur/grootte toe op het actieve tekstvak of de gekozen mindmapvorm */
  if(set.tool==='shape'&&sel?.f?.length){const p=sel.p,b=snap(p.d);for(const f of sel.f){f.c=set.shape.c;f.lw=set.shape.w}if(snap(p.d)!==b)push(p.d.id,b);redraw(p);save();return}
