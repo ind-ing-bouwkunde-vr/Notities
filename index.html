@@ -1666,7 +1666,7 @@ function hfRefresh(){if(!book)return;for(const n of P.flatMap(p=>p.d.n||[]))size
 function hfOpen(){let o=$('#hf');if(!o){o=document.createElement('div');o.id='hf';document.body.append(o)}const groups=[['Kleine letters','abcdefghijklmnopqrstuvwxyz'],['Hoofdletters','ABCDEFGHIJKLMNOPQRSTUVWXYZ'],['Cijfers','0123456789'],['Leestekens','.,;:!?\'"()-+=/%&@€'],['Letters met accent','éèëêàâïîöôüûç']];
  const done=()=>HF_CH.filter(c=>HFG[c]?.length).length;
  o.innerHTML=`<div class="hfh"><button class="hfb" data-hf="x">${I.back}</button><div><h2>Mijn handschrift</h2><p>Schrijf elk teken één keer met de pen in zijn vakje, op de onderste lijn (basislijn). De stippellijn is de hoogte van kleine letters, de bovenste lijn die van hoofdletters. Tekens die je overslaat, worden in het gewone lettertype getoond.</p></div>
-  <div class="hfa"><span id="hfn"></span><label class="ppg"><span>Gebruiken voor getypte tekst</span><input type="checkbox" data-hf="on" ${set.hfOn?'checked':''}></label><button class="btn" data-hf="make">Lettertype maken</button><button class="btn ghost" data-hf="dl">Downloaden (.otf)</button></div></div>
+  <div class="hfa"><span id="hfn"></span><label class="ppg"><span>Gebruiken voor getypte tekst</span><input type="checkbox" data-hf="on" ${set.hfOn?'checked':''}></label><button class="btn" data-hf="make">Lettertype maken</button><button class="btn ghost" data-hf="dl">Downloaden (.otf)</button><button class="btn ghost" data-hf="ld">Lettertype laden…</button></div></div>
   <div class="hfs">${groups.map(([t,cs])=>`<h3>${t}</h3><div class="hfg">${[...cs].map(c=>`<div class="hfc" data-c="${esc(c)}"><b>${esc(c)}</b><canvas width="${HFC.w*2}" height="${HFC.h*2}"></canvas><button data-hf="clr" title="Wissen">×</button></div>`).join('')}</div>`).join('')}
   <h3>Proef</h3><div class="hfp" id="hfp" contenteditable="true">De kat zit op de mat. Funderingen op staal, 3,5 m diep! Wat kost dat? €120</div></div>`;
  o.hidden=false;$('#hfn').textContent=`${done()} van ${HF_CH.length} tekens`;$('#hfp').style.fontFamily=window.__hfLoaded?'MijnHandschrift, Kalam':'Kalam';
@@ -1682,6 +1682,10 @@ function hfOpen(){let o=$('#hf');if(!o){o=document.createElement('div');o.id='hf
   if(a==='clr'){const cell=b.closest('.hfc');delete HFG[cell.dataset.c];hfSave();draw(cell);$('#hfn').textContent=`${done()} van ${HF_CH.length} tekens`;return}
   if(a==='make'){b.disabled=true;b.textContent='Bezig…';const r=await hfBuild(false);b.disabled=false;b.textContent='Lettertype maken';if(r){$('#hfp').style.fontFamily='MijnHandschrift, Kalam';if(!set.hfOn){set.hfOn=true;saveSet();o.querySelector('[data-hf=on]').checked=true}setTF();hfRefresh();toast('Je lettertype is klaar en wordt gebruikt voor getypte tekst')}return}
   if(a==='dl'){await hfBuild(true);return}
+  if(a==='ld'){const inp=document.createElement('input');inp.type='file';inp.accept='.otf,.ttf,.woff,.woff2,font/*';inp.onchange=async()=>{const f=inp.files[0];if(!f)return;const buf=await f.arrayBuffer();
+    try{const ff=new FontFace('__hftest',buf);await ff.load()}catch(e){toast('Dit bestand is geen geldig lettertype');return}
+    try{const u8=new Uint8Array(buf);let s2='';for(let i=0;i<u8.length;i+=8192)s2+=String.fromCharCode(...u8.subarray(i,i+8192));localStorage.setItem('nt-hfont',btoa(s2))}catch(e){toast('Lettertype is te groot om te bewaren; het werkt tot je de app sluit')}
+    await hfLoad(buf);set.hfOn=true;saveSet();o.querySelector('[data-hf=on]').checked=true;$('#hfp').style.fontFamily='MijnHandschrift, Kalam';setTF();hfRefresh();toast('Lettertype geladen en gebruikt voor getypte tekst')};inp.click();return}
   if(a==='on'){set.hfOn=b.checked;saveSet();if(set.hfOn&&!window.__hfLoaded){const r=await hfBuild(false);if(!r){set.hfOn=false;b.checked=false;saveSet()}}setTF();hfRefresh();return}}}
 setTF();if(set.hfOn)hfLoad();
 
