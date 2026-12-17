@@ -891,7 +891,7 @@ function edgePts(A,B,o){const a=[A.x+A.w/2,A.y+A.h/2],b=[B.x+B.w/2,B.y+B.h/2];le
   const dl=Math.abs(p[0]-n.x),dr=Math.abs(p[0]-n.x-n.w),dt=Math.abs(p[1]-n.y),db=Math.abs(p[1]-n.y-n.h),m=Math.min(dl,dr,dt,db);return m===dl?[-1,0]:m===dr?[1,0]:m===dt?[0,-1]:[0,1]};
  const n0=nrm(A,p0),n1=nrm(B,p1),d=Math.max(20,Math.hypot(p1[0]-p0[0],p1[1]-p0[1])*.4);
  return[p0,[p0[0]+n0[0]*d,p0[1]+n0[1]*d],[p1[0]+n1[0]*d,p1[1]+n1[1]*d],p1]}
-function drawEdge(c,e,A,B){if(e.pp?.length)return drawPathEdge(c,e,A,B);let[p0,c1,c2,p1]=edgePts(A,B,e.o);const w=e.w||2;c.save();c.strokeStyle=c.fillStyle=e.c;c.lineWidth=w;c.lineCap='round';c.lineJoin='round';
+function drawEdge(c,e,A,B){if(e.pp?.length)return drawPathEdge(c,e,A,B);if(e.lc==='tak'&&B.x>spineX(A)+8&&B.y+B.h/2>A.y+A.h+6)return drawTakEdge(c,e,A,B);let[p0,c1,c2,p1]=edgePts(A,B,e.o);const w=e.w||2;c.save();c.strokeStyle=c.fillStyle=e.c;c.lineWidth=w;c.lineCap='round';c.lineJoin='round';
  /* richting aan het einde van de lijn, om de pijlpunt netjes in het verlengde te zetten */
  let dir=null,AL=0,tip=null;
  if(e.ar){AL=7+w*2.4;let tx,ty;
@@ -1080,6 +1080,12 @@ function nextNo(p,par,c){const g=mmGraph(p.d);let m=0;for(const k of g.K.get(par
 function moveNo(p,n,dir){const g=mmGraph(p.d),par=g.par.get(n.id);if(!par||!par.num)return;const b=snap(p.d),M=numbering(p.d),ks=[...(g.K.get(par.id)||[])].sort((a,c)=>M.get(a.id)-M.get(c.id));ks.forEach((k,i)=>k.no=i+1);const i=ks.indexOf(n),j=i+dir;if(j<0||j>=ks.length)return;ks[i].no=j+1;ks[j].no=i+1;push(p.d.id,b);redraw(p);save();mmTb();toast(`Nu nummer ${j+1}`)}
 function hiddenOf(d){if(!(d.n||[]).some(n=>n.fold))return new Set();const g=mmGraph(d),h=new Set(),walk=n=>{for(const k of g.K.get(n.id)||[]){if(h.has(k.id))continue;h.add(k.id);walk(k)}};for(const n of d.n)if(n.fold)walk(n);return h}
 function treeOf(g,root){const T=new Map(),seen=new Set([root.id]),q=[root];while(q.length){const c=q.shift(),ks=[];for(const k of g.K.get(c.id)||[]){if(seen.has(k.id))continue;seen.add(k.id);ks.push(k);q.push(k)}T.set(c.id,ks)}return{T,seen}}
+function drawTakEdge(c,e,A,B){const w=e.w||2,xs=spineX(A),y0=A.y+A.h,by=B.y+B.h/2,r=Math.min(12,(by-y0)/2,(B.x-xs)/2);let x1=B.x;
+ c.save();c.strokeStyle=c.fillStyle=e.c;c.lineWidth=w;c.lineCap='round';c.lineJoin='round';if(e.ls==='dash')c.setLineDash([w*3.5,w*2.5]);else if(e.ls==='dot')c.setLineDash([.1,w*2.4]);
+ const AL=e.ar?7+w*2.4:0;if(AL)x1-=AL*.85;
+ c.beginPath();c.moveTo(xs,y0);c.lineTo(xs,by-r);c.quadraticCurveTo(xs,by,xs+r,by);c.lineTo(x1,by);c.stroke();
+ if(AL){c.setLineDash([]);const tx=B.x,bx=tx-AL,hw=AL*.5;c.beginPath();c.moveTo(tx,by);c.lineTo(bx,by-hw);c.quadraticCurveTo(tx-AL*.72,by,bx,by+hw);c.closePath();c.lineWidth=Math.max(1,w*.5);c.fill();c.stroke()}
+ c.restore()}
 function layoutMap(p,n0,mode,last){const d=p.d,g=mmGraph(d),root=rootOf(g,n0),{T,seen}=treeOf(g,root),GX=60,GY=14,DX=20,DY=50,memo=new Map(),dirOf=new Map();
  const kids=n=>n.fold?[]:(T.get(n.id)||[]),HZ=dr=>dr==='r'||dr==='l';
  const span=(n,h)=>{const key=n.id+(h?'h':'v');if(memo.has(key))return memo.get(key);const ks=kids(n),own=h?n.h:n.w,s=ks.length?Math.max(own,ks.reduce((t,k)=>t+span(k,h),0)+(h?GY:DX)*(ks.length-1)):own;memo.set(key,s);return s};
@@ -1109,10 +1115,20 @@ function layoutMap(p,n0,mode,last){const d=p.d,g=mmGraph(d),root=rootOf(g,n0),{T
    if(!moved)break}}
  else if(mode==='balans'){const R=[],Lf=[];let sr=0,sl=0;for(const k of ord([...rk],true)){let side=k===last?(sl<sr?'l':'r'):sideOf(root,k);if(side!=='l'&&side!=='r')side=sl<sr?'l':'r';if(side==='r'){R.push(k);sr+=span(k,true)}else{Lf.push(k);sl+=span(k,true)}}
   for(const[ks,dir]of[[R,'r'],[Lf,'l']]){const tot=ks.reduce((t,k)=>t+span(k,true),0)+GY*Math.max(0,ks.length-1);let c=cy-tot/2;for(const k of ks){place(k,dir==='r'?root.x+root.w+GX+20:root.x-GX-20,c,dir);c+=span(k,true)+GY}}}
+ else if(mode==='lijst'){listLayout(p,root);return}
  else if(mode==='omlaag'){const sp=span(root,false);place(root,root.y,cx-sp/2,'d')}
  else{const sp=span(root,true);place(root,root.x,cy-sp/2,'r')}
  for(const e of d.e||[])if(!e.x&&seen.has(e.a)&&(T.get(e.a)||[]).some(k=>k.id===e.b)){const dr=dirOf.get(e.b);if(dr)e.o=HZ(dr)?'h':'v'}
+ /* takken die als lijst staan, blijven een lijst */
+ for(const id of seen){const n=d.n.find(x=>x.id===id),pr=g.par.get(id);if(n?.lst&&!(pr&&pr.lst))listLayout(p,n)}
  }
+/* tak als lijst: deeltakken onder elkaar, ingesprongen, met één lijn die onder het vak vertrekt */
+const spineX=A=>A.x+Math.min(A.w*.25,60);
+function listLayout(p,n){const g=mmGraph(p.d),{T}=treeOf(g,n),GAP=14;
+ const L=(x,yTop)=>{x.lst=1;let y=yTop+x.h+GAP;const ks=x.fold?[]:(T.get(x.id)||[]);
+  for(const k of ks){k.x=r1(spineX(x)+34);k.y=r1(y);y=L(k,k.y)+GAP;const e=(p.d.e||[]).find(e=>!e.x&&e.a===x.id&&e.b===k.id);if(e){e.lc='tak';delete e.o;delete e.pp}}
+  return ks.length?y-GAP:yTop+x.h};
+ L(n,n.y)}
 function nextBr(g,root){const used=(g.K.get(root.id)||[]).map(k=>k.c);const BR=mmPal()[2];return BR.find(c=>!used.includes(c))||BR[used.length%BR.length]}
 function recolor(p,n0){const g=mmGraph(p.d),root=rootOf(g,n0),{T}=treeOf(g,root),[,rc,BR]=mmPal();root.c=rc;delete root.bc;
  const edge=n=>{for(const e of p.d.e||[])if(e.b===n.id&&!e.x)e.c=n.c};
@@ -1125,9 +1141,11 @@ function addAuto(p,n,sib){const g=mmGraph(p.d);let par=n;if(sib){par=g.par.get(n
  {const ks=(mmGraph(p.d).K.get(par.id)||[]).filter(k=>k!==c);let dir;
   if(mode==='omlaag'){dir='d';const last=ks[ks.length-1];c.y=par.y+par.h+50;c.x=last?last.x+last.w+20:par.x+par.w/2-c.w/2;if(last)dir='r'}
   else{dir=s==='l'?'l':'r';c.x=s==='l'?par.x-70-c.w:par.x+par.w+70;const last=sib?n:ks[ks.length-1];c.y=last?last.y+last.h+16:par.y+par.h/2-c.h/2}
-  placeFree(p,c,mode==='omlaag'?'d':dir);clampNode(c,p.d)}
+  if(par.lst||(mode==='lijst'&&par===root)){const g2=mmGraph(p.d),{T:T2}=treeOf(g2,par);let yb=par.y+par.h;const bot=x=>{yb=Math.max(yb,x.y+x.h);for(const k of T2.get(x.id)||[])if(k!==c)bot(k)};for(const k of T2.get(par.id)||[])if(k!==c)bot(k);
+   c.x=r1(spineX(par)+34);c.y=r1(yb+14);c.lst=1;par.lst=1;const e2=p.d.e[p.d.e.length-1];if(e2&&e2.b===c.id)e2.lc='tak'}
+  else placeFree(p,c,mode==='omlaag'?'d':dir);clampNode(c,p.d)}
  push(p.d.id,b);redraw(p);save();selNode(p,c);afterNew(p,c)}
-function mmPop(btn,only){const has=k=>!only||only===k;const L=[['rond','Rond (alle kanten)','<rect x="9" y="10" width="6" height="4" rx="1"/><path d="M12 10V6M12 14v4M9 12H5M15 12h4"/><rect x="9.5" y="2.5" width="5" height="3" rx="1"/><rect x="9.5" y="18.5" width="5" height="3" rx="1"/><rect x="1" y="10.5" width="4" height="3" rx="1"/><rect x="19" y="10.5" width="4" height="3" rx="1"/>'],['balans','Links en rechts','<rect x="9" y="10" width="6" height="4" rx="1"/><path d="M9 12H6M15 12h3M6 7v10M18 7v10M6 7h-2M6 17h-2M18 7h2M18 17h2"/>'],['rechts','Naar rechts (boom)','<rect x="2" y="10" width="6" height="4" rx="1"/><path d="M8 12h3M11 6v12M11 6h3M11 12h3M11 18h3"/><rect x="14" y="4.5" width="7" height="3" rx="1"/><rect x="14" y="10.5" width="7" height="3" rx="1"/><rect x="14" y="16.5" width="7" height="3" rx="1"/>'],['omlaag','Naar onder (schema)','<rect x="9" y="2" width="6" height="4" rx="1"/><path d="M12 6v3M5 9h14M5 9v3M12 9v3M19 9v3"/><rect x="2.5" y="12" width="5" height="4" rx="1"/><rect x="9.5" y="12" width="5" height="4" rx="1"/><rect x="16.5" y="12" width="5" height="4" rx="1"/>']];
+function mmPop(btn,only){const has=k=>!only||only===k;const L=[['rond','Rond (alle kanten)','<rect x="9" y="10" width="6" height="4" rx="1"/><path d="M12 10V6M12 14v4M9 12H5M15 12h4"/><rect x="9.5" y="2.5" width="5" height="3" rx="1"/><rect x="9.5" y="18.5" width="5" height="3" rx="1"/><rect x="1" y="10.5" width="4" height="3" rx="1"/><rect x="19" y="10.5" width="4" height="3" rx="1"/>'],['balans','Links en rechts','<rect x="9" y="10" width="6" height="4" rx="1"/><path d="M9 12H6M15 12h3M6 7v10M18 7v10M6 7h-2M6 17h-2M18 7h2M18 17h2"/>'],['rechts','Naar rechts (boom)','<rect x="2" y="10" width="6" height="4" rx="1"/><path d="M8 12h3M11 6v12M11 6h3M11 12h3M11 18h3"/><rect x="14" y="4.5" width="7" height="3" rx="1"/><rect x="14" y="10.5" width="7" height="3" rx="1"/><rect x="14" y="16.5" width="7" height="3" rx="1"/>'],['omlaag','Naar onder (schema)','<rect x="9" y="2" width="6" height="4" rx="1"/><path d="M12 6v3M5 9h14M5 9v3M12 9v3M19 9v3"/><rect x="2.5" y="12" width="5" height="4" rx="1"/><rect x="9.5" y="12" width="5" height="4" rx="1"/><rect x="16.5" y="12" width="5" height="4" rx="1"/>'],['lijst','Onder elkaar (lijst)','<rect x="3" y="2" width="12" height="4" rx="1"/><path d="M6 6v13.5c0 .8.4 1.5 1.5 1.5H10M6 10.5c0 .8.4 1.5 1.5 1.5H10"/><rect x="10" y="9.5" width="11" height="5" rx="1"/><rect x="10" y="18.5" width="11" height="5" rx="1"/>']];
  const lay=set.mm.lay||'rond',auto=set.mm.auto!==false;
  openPop(btn,(has('in')?`<h4>In de vakjes</h4><div class="lr" style="grid-template-columns:1fr 1fr"><button class="po lsb${writeMode()?' on':''}" data-in="pen" style="gap:8px">${I.pen}<span>Schrijven</span></button><button class="po lsb${writeMode()?'':' on'}" data-in="type" style="gap:8px">${I.text}<span>Typen</span></button></div>`:'')+
 (has('pal')?`<h4>Kleurenpalet</h4>${allPals().map(([n,rc,br],j)=>{const own=j>=MMP.length;return`<div class="prow"><button class="po pal${set.mm.pal===n||(!set.mm.pal&&n==='Klassiek')?' on':''}" data-mp="${esc(n)}"><span>${esc(n)}</span><i><b style="background:${rc};width:26px;height:26px"></b>${br.slice(0,5).map(c=>`<b style="background:${c}"></b>`).join('')}</i></button>${own?`<button class="po pe" data-mpe="${j-MMP.length}" title="Palet aanpassen">${I.edit}</button>`:`<button class="po pe" data-mpb="${j}" title="Dit vaste palet aanpassen">${I.edit}</button>`}</div>`}).join('')}<button class="po" data-mpn="1">${I.plus}<span>Eigen palet maken</span></button>`:'')+
@@ -1144,7 +1162,8 @@ function mmPop(btn,only){const has=k=>!only||only===k;const L=[['rond','Rond (al
   if(b.dataset.mpe){closePop();return palEditor(+b.dataset.mpe)}
   if(b.dataset.mpb){closePop();return palEditor('b:'+b.dataset.mpb)}
   if(b.dataset.mp){set.mm.pal=b.dataset.mp;set.mm.auto=true;saveSet();closePop();mmTb();if(m){const bb=snap(m.p.d);recolor(m.p,m.n);push(m.p.d.id,bb);redraw(m.p);save();showMM();toast('Palet '+b.dataset.mp+' toegepast')}else toast('Palet '+b.dataset.mp+' voor nieuwe mindmaps');return}
-  if(b.dataset.lay){set.mm.lay=b.dataset.lay;saveSet();closePop();toast(b.textContent.trim());if(m){const bb=snap(m.p.d);layoutMap(m.p,m.n,set.mm.lay);push(m.p.d.id,bb);redraw(m.p);save();showMM()}return}
+  if(b.dataset.lay==='lijst'&&m){closePop();const bb=snap(m.p.d);listLayout(m.p,m.n);push(m.p.d.id,bb);redraw(m.p);save();showMM();toast('Deze tak staat nu onder elkaar');return}
+  if(b.dataset.lay){set.mm.lay=b.dataset.lay;saveSet();closePop();toast(b.textContent.trim());if(m){const bb=snap(m.p.d),g=mmGraph(m.p.d),ids=treeOf(g,rootOf(g,m.n)).seen;for(const x of m.p.d.n)if(ids.has(x.id))delete x.lst;for(const e of m.p.d.e||[])if(e.lc==='tak'&&ids.has(e.a))e.lc=set.mm.lc||'curve';layoutMap(m.p,m.n,set.mm.lay);push(m.p.d.id,bb);redraw(m.p);save();showMM()}return}
   if(b.dataset.ls||b.dataset.lc||b.dataset.ar){if(b.dataset.ls)set.mm.ls=b.dataset.ls;if(b.dataset.lc)set.mm.lc=b.dataset.lc;if(b.dataset.ar)set.mm.ar=!set.mm.ar;saveSet();closePop();
    toast(b.title+(b.dataset.ar?(set.mm.ar?' aan':' uit'):'')+(m?' voor deze mindmap':''));
    if(m){const bb=snap(m.p.d),g=mmGraph(m.p.d),ids=treeOf(g,rootOf(g,m.n)).seen;for(const e of m.p.d.e||[])if(!e.x&&ids.has(e.b)){e.ls=set.mm.ls;e.lc=set.mm.lc;e.ar=set.mm.ar?1:0}push(m.p.d.id,bb);redraw(m.p);save()}return}
