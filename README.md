@@ -54,4 +54,6 @@ Met **Back-up terugzetten** zet je ze terug, ook op een ander toestel.
 | `icons/` | App-iconen |
 
 ## Lettertype
+Via ⋯ → Mijn handschrift-lettertype schrijf je elk teken één keer met de pen; de app maakt daar een echt lettertype van (met opentype.js) dat je voor getypte tekst kan gebruiken en als .otf kan downloaden.
+
 Getypte tekst gebruikt het handschriftlettertype Kalam (Indian Type Foundry, SIL Open Font License 1.1), ingebouwd in de app zodat het ook offline werkt.
