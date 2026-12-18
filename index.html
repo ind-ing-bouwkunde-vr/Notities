@@ -1323,7 +1323,7 @@ function symPreview(cv,S){const x=cv.getContext('2d'),[,,w,h]=S.data.box,k=Math.
 
 function shapePop(btn){const k=set.shape,fl=k.fl||'none',ls=k.ls||'solid';
  openPop(btn,`<h4>Vorm</h4><div class="shg">${SHAPES.map(([v,l])=>`<button class="po sgb${k.t===v?' on':''}" data-v="${v}" title="${l}"><canvas width="96" height="72"></canvas><span>${l}</span></button>`).join('')}</div>
- ${k.t==='dot'?`<h4>Bolletjes: grootte</h4><div class="lr">${[[4,'Ø klein'],[7,'Ø middel'],[10,'Ø groot'],[14,'Ø extra']].map(([v,l])=>`<button class="po lsb${(k.dd||7)===v?' on':''}" data-dd="${v}" title="${l}"><svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="${v/2.6}" fill="currentColor"/></svg></button>`).join('')}</div>
+ ${k.t==='dot'?`<h4>Bolletjes: grootte</h4><div class="lr">${[[2.2,'Ø zo klein als bij een aanduiding'],[4,'Ø klein'],[7,'Ø middel'],[10,'Ø groot']].map(([v,l])=>`<button class="po lsb${(k.dd||4)===v?' on':''}" data-dd="${v}" title="${l}"><svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="${Math.max(1.2,v/1.6)}" fill="currentColor"/></svg></button>`).join('')}</div>
  <h4>Tussenafstand bij slepen</h4><div class="lr">${[[11,'2 cm'],[22,'4 cm'],[34,'6 cm'],[45,'8 cm']].map(([v,l],i)=>`<button class="po lsb${(k.dg||22)===v?' on':''}" data-dg="${v}">${['klein','middel','groot','extra'][i]}</button>`).join('')}</div>`:''}
  ${k.t==='poly'?`<h4>Knikken in de gebroken lijn</h4><div class="lr" style="grid-template-columns:1fr 1fr"><button class="po lsb${k.rc===0?' on':''}" data-rc="0">Scherp</button><button class="po lsb${k.rc!==0?' on':''}" data-rc="10">Afgerond</button></div>`:''}
  <h4>Vulling</h4><div class="lr">${[['none','Geen'],['tint','Licht'],['solid','Vol']].map(([v,l])=>`<button class="po lsb${fl===v?' on':''}" data-fl="${v}">${l}</button>`).join('')}</div>
@@ -1341,7 +1341,7 @@ function shapePop(btn){const k=set.shape,fl=k.fl||'none',ls=k.ls||'solid';
   if(b.dataset.symx){const L=symList(),S=L.find(q=>q.id===b.dataset.symx);closePop();dlg({title:'Symbool verwijderen?',text:`"${S?.name||''}" verdwijnt uit Mijn symbolen. Wat je al getekend hebt, blijft staan.`,ok:'Verwijderen',danger:true}).then(ok=>{if(ok){symSave(L.filter(q=>q!==S));toast('Symbool verwijderd')}});return}
   if(b.dataset.snap){set.snap=set.snap===false;saveSet();closePop();return toast('Vastklikken '+(set.snap!==false?'aan':'uit'))}
   if(b.dataset.v){k.t=b.dataset.v;toast(b.title);if(b.dataset.v==='poly')toast('Gebroken lijn: sleep een stuk, begin het volgende stuk aan het einde. Tik op het laatste punt om te stoppen.');if(b.dataset.v==='lead')toast('Aanduiding: sleep van het punt naar waar de tekst moet komen, en typ.');if(b.dataset.v==='dot')toast('Tik voor één bolletje, of sleep voor een rij met gelijke tussenafstand.')}
-  if(b.dataset.fl){k.fl=b.dataset.fl;if(k.fl!=='none')delete k.pat}if(b.dataset.ls)k.ls=b.dataset.ls;if(b.dataset.pat){if(b.dataset.pat==='none')delete k.pat;else k.pat=b.dataset.pat}if(b.dataset.rc)k.rc=+b.dataset.rc;if(b.dataset.dd)k.dd=+b.dataset.dd;if(b.dataset.dg)k.dg=+b.dataset.dg;saveSet();closePop();
+  if(b.dataset.fl){k.fl=b.dataset.fl;if(k.fl!=='none')delete k.pat}if(b.dataset.ls)k.ls=b.dataset.ls;if(b.dataset.pat){if(b.dataset.pat==='none')delete k.pat;else k.pat=b.dataset.pat}if(b.dataset.rc)k.rc=+b.dataset.rc;if(b.dataset.dd)k.dd=parseFloat(b.dataset.dd);if(b.dataset.dg)k.dg=+b.dataset.dg;saveSet();closePop();
   if(m&&b.dataset.dd){for(const s of m.f)if(s.t==='dot'){const cx=s.x+s.w/2,cy=s.y+s.h/2;s.w=s.h=k.dd;s.x=r1(cx-k.dd/2);s.y=r1(cy-k.dd/2)}push(m.p.d.id,bb);redraw(m.p);save();showSel();return}
   if(m&&(b.dataset.fl||b.dataset.ls||b.dataset.pat||b.dataset.rc)){for(const s of m.f){if(b.dataset.fl){if(k.fl==='none')delete s.fl;else{s.fl=k.fl;delete s.pat}}if(b.dataset.ls){if(k.ls==='solid')delete s.ls;else s.ls=k.ls}if(b.dataset.pat&&!ISOPEN(s.t)){if(k.pat)s.pat=k.pat;else delete s.pat}if(b.dataset.rc&&s.t==='poly')s.rc=k.rc}push(m.p.d.id,bb);redraw(m.p);save()}})}
 
@@ -1356,7 +1356,7 @@ function selBox(){if(!sel)return null;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(cons
 
 /* bolletjes (dwarse wapening): posities langs de gesleepte lijn, op de gekozen tussenafstand, begin en einde inbegrepen */
 function dotPts(a){const L=Math.hypot(a.x-a.sx,a.y-a.sy);if(L<6/z)return[[a.sx,a.sy]];const g=set.shape.dg||22,n=Math.max(1,Math.round(L/g));const o=[];for(let i=0;i<=n;i++)o.push([a.sx+(a.x-a.sx)*i/n,a.sy+(a.y-a.sy)*i/n]);return o}
-function dotPreview(a){const[W,H]=dims(a.p.d),c=a.p.lx,d=set.shape.dd||7;c.clearRect(0,0,W,H);c.fillStyle=set.shape.c;for(const[x,y]of dotPts(a)){c.beginPath();c.arc(x,y,d/2,0,7);c.fill()}}
+function dotPreview(a){const[W,H]=dims(a.p.d),c=a.p.lx,d=set.shape.dd||4;c.clearRect(0,0,W,H);c.fillStyle=set.shape.c;for(const[x,y]of dotPts(a)){c.beginPath();c.arc(x,y,d/2,0,7);c.fill()}}
 const PX2MM=25.4/96;
 function selMore(btn){if(!sel)return;const p=sel.p,all=[...sel.s,...sel.t,...sel.im,...sel.f],n=all.length,gs=new Set(all.map(o=>o.g)),grouped=n>1&&gs.size===1&&all[0].g,one=sel.f.length===1&&n===1?sel.f[0]:null;
  openPop(btn,`<h4>Selectie</h4>
@@ -1638,7 +1638,7 @@ const up=e=>{
   return}
  if(!act||e.pointerId!==act.id)return;const a=act;act=null;clearTimeout(a.ht);
  if(a.k==='ntap'){if(e.type==='pointerup')mmTap(a.p,a.x,a.y,null);return}
- if(a.k==='dots'){endLive(a.p);if(e.type!=='pointerup')return;const P=dotPts(a),d=set.shape.dd||7,g=P.length>1?uid():null;
+ if(a.k==='dots'){endLive(a.p);if(e.type!=='pointerup')return;const P=dotPts(a),d=set.shape.dd||4,g=P.length>1?uid():null;
   const D=P.map(([x,y])=>({id:uid(),t:'dot',x:r1(x-d/2),y:r1(y-d/2),w:d,h:d,c:set.shape.c,lw:0,...(g?{g}:{})}));(a.p.d.f=a.p.d.f||[]).push(...D);attachShapes(a.p.d,D);push(a.p.d.id,a.b);redraw(a.p);save();if(P.length>1)toast(P.length+' bolletjes');return}
  if(a.k==='poly'){endLive(a.p);if(e.type!=='pointerup')return;const short=Math.hypot(a.x-a.sx,a.y-a.sy)<8/z;
   if(short){if(a.cont){polyPend=null;toast('Gebroken lijn klaar')}return}
