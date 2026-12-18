@@ -53,6 +53,13 @@ Met **Back-up terugzetten** zet je ze terug, ook op een ander toestel.
 | `sw.js` | Laat de app ook zonder internet openen |
 | `icons/` | App-iconen |
 
+## Technisch tekenen
+- **Aanduiding** (vormen): sleep van een punt naar waar de tekst moet komen en typ; de lijn met bolletje volgt het tekstvak.
+- **Arceringen**: grond, beton, zand, mortel, hout, isolatie, metselwerk, staal als vulling van een vorm.
+- **Gebroken lijn**: sleep stuk per stuk, telkens vanaf het laatste punt; tik op het laatste punt om te stoppen. Knikken scherp of afgerond.
+- **Vastklikken** aan randen en middens van andere vormen (en op ruitjes-/puntjespagina's aan het raster); aan/uit in het vormenmenu.
+- **⋯ in de selectiebalk**: naar voren/achter, maten intikken in mm, groeperen, als symbool bewaren. Symbolen staan in het vormenmenu (Mijn symbolen) in alle notitieboeken.
+
 ## Handschrift naar tekst
 Selecteer handschrift met de lasso, of een mindmapvak met handschrift, en tik op **Naar tekst**. De app gebruikt eerst de handschriftherkenning van de browser zelf (op het toestel); is die er niet, dan vraagt ze één keer toestemming om de online herkenning van Google te gebruiken (uit te zetten via ⋯ → Lettertype voor getypte tekst). In een mindmapvak wordt de titel en de uitleg apart omgezet. Ongedaan maken kan.
 
