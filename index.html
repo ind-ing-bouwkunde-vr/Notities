@@ -1574,7 +1574,9 @@ sc.addEventListener('pointermove',e=>{if(act&&act.k==='fdrag'&&e.pointerId===act
   else if(touches.size===1){if(dy<0&&atEnd()){t.pull=(t.pull||0)-dy;if(t.pull>90&&!t.pulled){t.pulled=1;overscroll()}}sc.scrollLeft-=dx;sc.scrollTop-=dy;const now=performance.now(),dt=Math.max(8,now-(lastMove||now-16));vel={x:vel.x*.5+dx/dt*16*.5,y:vel.y*.5+dy/dt*16*.5};lastMove=now}
   return}
  /* zijknop van de S Pen: deze tablet meldt dan geen 'down', maar pen-bewegingen met buttons=1 en druk 0 → gummen */
- if(e.pointerType==='pen'){const pbtn=(e.buttons&1)&&!e.pressure;
+ if(e.pointerType==='pen'){let pbtn=(e.buttons&1)&&!e.pressure;
+  /* niet per ongeluk gummen: het patroon moet een paar keer na elkaar komen, en niet vlak na het neerzetten of optillen van de pen */
+  if(pbtn&&!act){pbRun=(pbRun||0)+1;if(pbRun<3||performance.now()-penEdge<350)pbtn=false}else if(!pbtn)pbRun=0;
   if(!pbtn)lastPen={x:e.clientX,y:e.clientY,t:performance.now()};
   if(pbtn&&!act){
    /* knop net ingedrukt terwijl de pen stilhangt: het verschil met de laatste gewone positie is de verschuiving */
@@ -1663,8 +1665,9 @@ const up=e=>{
 sc.addEventListener('pointerup',up);sc.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'&&!act)hideEcur()});sc.addEventListener('pointercancel',up);
 function inertia(){let vx=vel.x,vy=vel.y;const step=()=>{vx*=.95;vy*=.95;if(Math.abs(vx)+Math.abs(vy)<.4)return;sc.scrollLeft-=vx;sc.scrollTop-=vy;inert=requestAnimationFrame(step)};inert=requestAnimationFrame(step)}
 sc.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();zoomAt(z*(e.deltaY<0?1.1:1/1.1),e.clientX,e.clientY)},{passive:false});
-let penBtnUntil=0;
-sc.addEventListener('contextmenu',e=>{e.preventDefault();if(e.pointerType==='touch')return;if(act){if(act.k==='draw'){clearTimeout(act.ht);endLive(act.p);act={k:'er',p:act.p,id:act.id,b:act.b,ch:false}}}else if(e.buttons&2)penBtnUntil=performance.now()+800});
+let penBtnUntil=0,pbRun=0,penEdge=0;
+for(const ev of ['pointerdown','pointerup','pointercancel'])sc.addEventListener(ev,e=>{if(e.pointerType==='pen')penEdge=performance.now()},true);
+sc.addEventListener('contextmenu',e=>{e.preventDefault();if(e.pointerType==='touch')return;const realBtn=(e.buttons&2)||(e.buttons&32)||e.button===2||e.button===5;if(!realBtn)return;if(act){if(act.k==='draw'){clearTimeout(act.ht);endLive(act.p);act={k:'er',p:act.p,id:act.id,b:act.b,ch:false}}}else if(e.buttons&2)penBtnUntil=performance.now()+800});
 let pullUntil=0,wheelBurst=false,wheelT=0;
 const atEnd=()=>sc.scrollTop>=sc.scrollHeight-sc.clientHeight-3;
 function overscroll(){if(!book)return;if(Date.now()<pullUntil){pullUntil=0;const last=book.pages[book.pages.length-1];insPage(book.pages.length-1,last?last.o:'p');toast('Nieuwe pagina toegevoegd')}else{pullUntil=Date.now()+3500;toast('Scroll nog eens naar beneden voor een nieuwe pagina')}}
