@@ -1323,7 +1323,7 @@ function symPreview(cv,S){const x=cv.getContext('2d'),[,,w,h]=S.data.box,k=Math.
 
 function shapePop(btn){const k=set.shape,fl=k.fl||'none',ls=k.ls||'solid';
  openPop(btn,`<h4>Vorm</h4><div class="shg">${SHAPES.map(([v,l])=>`<button class="po sgb${k.t===v?' on':''}" data-v="${v}" title="${l}"><canvas width="96" height="72"></canvas><span>${l}</span></button>`).join('')}</div>
- ${k.t==='dot'?`<h4>Bolletjes: grootte</h4><div class="lr">${[[2.2,'Ø zo klein als bij een aanduiding'],[4,'Ø klein'],[7,'Ø middel'],[10,'Ø groot']].map(([v,l])=>`<button class="po lsb${(k.dd||4)===v?' on':''}" data-dd="${v}" title="${l}"><svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="${Math.max(1.2,v/1.6)}" fill="currentColor"/></svg></button>`).join('')}</div>
+ ${k.t==='dot'?`<h4>Bolletjes: grootte</h4><div class="lr">${DOTS.map(([v,l])=>`<button class="po lsb${dotD()===v?' on':''}" data-dd="${v}" title="${l}"><svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="${1.2+v*.9}" fill="currentColor"/></svg></button>`).join('')}</div>
  <h4>Tussenafstand bij slepen</h4><div class="lr">${[[11,'2 cm'],[22,'4 cm'],[34,'6 cm'],[45,'8 cm']].map(([v,l],i)=>`<button class="po lsb${(k.dg||22)===v?' on':''}" data-dg="${v}">${['klein','middel','groot','extra'][i]}</button>`).join('')}</div>`:''}
  ${k.t==='poly'?`<h4>Knikken in de gebroken lijn</h4><div class="lr" style="grid-template-columns:1fr 1fr"><button class="po lsb${k.rc===0?' on':''}" data-rc="0">Scherp</button><button class="po lsb${k.rc!==0?' on':''}" data-rc="10">Afgerond</button></div>`:''}
  <h4>Vulling</h4><div class="lr">${[['none','Geen'],['tint','Licht'],['solid','Vol']].map(([v,l])=>`<button class="po lsb${fl===v?' on':''}" data-fl="${v}">${l}</button>`).join('')}</div>
@@ -1355,8 +1355,11 @@ function selBox(){if(!sel)return null;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(cons
 /* ⋯ in de selectiebalk: volgorde, exacte maten, groeperen, symbool */
 
 /* bolletjes (dwarse wapening): posities langs de gesleepte lijn, op de gekozen tussenafstand, begin en einde inbegrepen */
+/* diameters in pagina-eenheden: de kleinste is even groot als het bolletje van een aanduiding */
+const DOTS=[[1.8,'Ø zo klein als bij een aanduiding (± 0,5 mm)'],[2.6,'Ø ± 0,7 mm'],[3.6,'Ø ± 1 mm'],[5,'Ø ± 1,3 mm']];
+const dotD=()=>DOTS.some(([v])=>v===set.shape.dd)?set.shape.dd:DOTS[0][0];
 function dotPts(a){const L=Math.hypot(a.x-a.sx,a.y-a.sy);if(L<6/z)return[[a.sx,a.sy]];const g=set.shape.dg||22,n=Math.max(1,Math.round(L/g));const o=[];for(let i=0;i<=n;i++)o.push([a.sx+(a.x-a.sx)*i/n,a.sy+(a.y-a.sy)*i/n]);return o}
-function dotPreview(a){const[W,H]=dims(a.p.d),c=a.p.lx,d=set.shape.dd||4;c.clearRect(0,0,W,H);c.fillStyle=set.shape.c;for(const[x,y]of dotPts(a)){c.beginPath();c.arc(x,y,d/2,0,7);c.fill()}}
+function dotPreview(a){const[W,H]=dims(a.p.d),c=a.p.lx,d=dotD();c.clearRect(0,0,W,H);c.fillStyle=set.shape.c;for(const[x,y]of dotPts(a)){c.beginPath();c.arc(x,y,d/2,0,7);c.fill()}}
 const PX2MM=25.4/96;
 function selMore(btn){if(!sel)return;const p=sel.p,all=[...sel.s,...sel.t,...sel.im,...sel.f],n=all.length,gs=new Set(all.map(o=>o.g)),grouped=n>1&&gs.size===1&&all[0].g,one=sel.f.length===1&&n===1?sel.f[0]:null;
  openPop(btn,`<h4>Selectie</h4>
@@ -1638,7 +1641,7 @@ const up=e=>{
   return}
  if(!act||e.pointerId!==act.id)return;const a=act;act=null;clearTimeout(a.ht);
  if(a.k==='ntap'){if(e.type==='pointerup')mmTap(a.p,a.x,a.y,null);return}
- if(a.k==='dots'){endLive(a.p);if(e.type!=='pointerup')return;const P=dotPts(a),d=set.shape.dd||4,g=P.length>1?uid():null;
+ if(a.k==='dots'){endLive(a.p);if(e.type!=='pointerup')return;const P=dotPts(a),d=dotD(),g=P.length>1?uid():null;
   const D=P.map(([x,y])=>({id:uid(),t:'dot',x:r1(x-d/2),y:r1(y-d/2),w:d,h:d,c:set.shape.c,lw:0,...(g?{g}:{})}));(a.p.d.f=a.p.d.f||[]).push(...D);attachShapes(a.p.d,D);push(a.p.d.id,a.b);redraw(a.p);save();if(P.length>1)toast(P.length+' bolletjes');return}
  if(a.k==='poly'){endLive(a.p);if(e.type!=='pointerup')return;const short=Math.hypot(a.x-a.sx,a.y-a.sy)<8/z;
   if(short){if(a.cont){polyPend=null;toast('Gebroken lijn klaar')}return}
