@@ -1253,7 +1253,7 @@ function shPath(c,s){const[X,Y,W,H]=shBox(s);c.beginPath();
 function drawShape(c,s){c.save();shPath(c,s);const open=ISOPEN(s.t);
  if(s.pat&&!open){drawPattern(c,s);shPath(c,s)}else if(s.fl&&!open){c.fillStyle=s.fl==='solid'?s.c:tint(s.c);c.fill()}
  c.strokeStyle=c.fillStyle=s.c;c.lineWidth=s.lw;c.lineJoin='round';c.lineCap='round';if(s.ls==='dash')c.setLineDash([s.lw*3.5,s.lw*2.5]);else if(s.ls==='dot')c.setLineDash([.1,s.lw*2.4]);c.stroke();
- if(s.t==='lead'){c.setLineDash([]);c.beginPath();c.arc(s.x,s.y,Math.max(2.6,s.lw*1.5),0,7);c.fill()}
+ if(s.t==='lead'){c.setLineDash([]);c.beginPath();c.arc(s.x,s.y,Math.max(1,s.lw*.75),0,7);c.fill()}
  if(s.t==='arrow'){c.setLineDash([]);const a=Math.atan2(s.h,s.w),L=8+s.lw*3,ex=s.x+s.w,ey=s.y+s.h;c.beginPath();c.moveTo(ex,ey);c.lineTo(ex-L*Math.cos(a-.45),ey-L*Math.sin(a-.45));c.lineTo(ex-L*Math.cos(a+.45),ey-L*Math.sin(a+.45));c.closePath();c.fill()}
  c.restore()}
 function shPoly(s){const[X,Y,W,H]=shBox(s);if(s.t==='line'||s.t==='arrow'||s.t==='lead')return[[s.x,s.y],[s.x+s.w,s.y+s.h]];if(s.t==='poly')return polyAbs(s);if(s.t==='cloud')return cloudPoly(X,Y,W,H,s.bs);
