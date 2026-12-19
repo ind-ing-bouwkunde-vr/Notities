@@ -1240,6 +1240,7 @@ function cloudSegs(X,Y,W,H,bs){const b=bs||Math.max(16,Math.min(36,Math.min(W,H)
 function cloudPath(c,X,Y,W,H,bs){const S=cloudSegs(X,Y,W,H,bs);c.moveTo(...S[0][0]);for(const[,k,e]of S)c.quadraticCurveTo(...k,...e);c.closePath()}
 function cloudPoly(X,Y,W,H,bs){const o=[];for(const[a,k,e]of cloudSegs(X,Y,W,H,bs))for(let i=0;i<8;i++){const t=i/8,u=1-t;o.push([u*u*a[0]+2*u*t*k[0]+t*t*e[0],u*u*a[1]+2*u*t*k[1]+t*t*e[1]])}o.push(o[0]);return o}
 const SHAPES=[['rect','Rechthoek'],['rr','Afgeronde rechthoek'],['el','Ovaal'],['cloud','Wolk (kader)'],['tri','Driehoek'],['dia','Ruit'],['star','Ster'],['heart','Hart'],['line','Lijn'],['arrow','Pijl'],['poly','Gebroken lijn'],['pgon','Eigen vorm (veelhoek)'],['lead','Aanduiding'],['dot','Bolletjes (wapening)']];
+const bandW=s=>s.lw*3;
 const ISOPEN=t=>t==='line'||t==='arrow'||t==='poly'||t==='lead';
 const shBox=s=>[Math.min(s.x,s.x+s.w),Math.min(s.y,s.y+s.h),Math.abs(s.w),Math.abs(s.h)];
 function shPath(c,s){const[X,Y,W,H]=shBox(s);c.beginPath();
@@ -1254,14 +1255,16 @@ function shPath(c,s){const[X,Y,W,H]=shBox(s);c.beginPath();
  else{genShape(s.t,X,Y,W,H).forEach(([u,v],i)=>i?c.lineTo(u,v):c.moveTo(u,v));c.closePath()}}
 function drawShape(c,s){c.save();shPath(c,s);if(s.t==='dot'){c.fillStyle=s.c;c.fill();c.restore();return}const open=ISOPEN(s.t);
  if(s.pat&&!open){drawPattern(c,s);shPath(c,s)}else if(s.fl&&!open){c.fillStyle=s.fl==='solid'?s.c:tint(s.c);c.fill()}
- c.strokeStyle=c.fillStyle=s.c;c.lineWidth=s.lw;c.lineJoin='round';c.lineCap='round';if(s.ls==='dash')c.setLineDash([s.lw*3.5,s.lw*2.5]);else if(s.ls==='dot')c.setLineDash([.1,s.lw*2.4]);c.stroke();
+ c.strokeStyle=c.fillStyle=s.c;c.lineWidth=s.lw;c.lineJoin='round';c.lineCap='round';
+ if(s.ls==='band'){/* band: brede strook in de gekozen kleur met een donkere rand (bv. koker of huls rond wapening) */const B=bandW(s);c.lineCap='butt';c.lineJoin='miter';c.strokeStyle='#3b4652';c.lineWidth=B+Math.max(1.6,s.lw*.7);c.stroke();c.strokeStyle=s.c;c.lineWidth=B;c.stroke();c.restore();return}
+ if(s.ls==='dash')c.setLineDash([s.lw*3.5,s.lw*2.5]);else if(s.ls==='dot')c.setLineDash([.1,s.lw*2.4]);c.stroke();
  if(s.t==='lead'){c.setLineDash([]);c.beginPath();c.arc(s.x,s.y,Math.max(1,s.lw*.75),0,7);c.fill()}
  if(s.t==='arrow'){c.setLineDash([]);const a=Math.atan2(s.h,s.w),L=8+s.lw*3,ex=s.x+s.w,ey=s.y+s.h;c.beginPath();c.moveTo(ex,ey);c.lineTo(ex-L*Math.cos(a-.45),ey-L*Math.sin(a-.45));c.lineTo(ex-L*Math.cos(a+.45),ey-L*Math.sin(a+.45));c.closePath();c.fill()}
  c.restore()}
 function shPoly(s){const[X,Y,W,H]=shBox(s);if(s.t==='line'||s.t==='arrow'||s.t==='lead')return[[s.x,s.y],[s.x+s.w,s.y+s.h]];if(s.t==='poly')return polyAbs(s);if(s.t==='pgon'){const P=polyAbs(s);return P.length?[...P,P[0]]:P}if(s.t==='cloud')return cloudPoly(X,Y,W,H,s.bs);
  if(s.t==='el'||s.t==='rr'||s.t==='dot')return ell(X+W/2,Y+H/2,W/2,H/2);if(s.t==='tri')return[[X+W/2,Y],[X+W,Y+H],[X,Y+H],[X+W/2,Y]];if(s.t==='dia')return[[X+W/2,Y],[X+W,Y+H/2],[X+W/2,Y+H],[X,Y+H/2],[X+W/2,Y]];
  if(s.t==='rect')return[[X,Y],[X+W,Y],[X+W,Y+H],[X,Y+H],[X,Y]];return genShape(s.t,X,Y,W,H)}
-function shHit(s,x,y,r){const P=shPoly(s);for(let i=1;i<P.length;i++)if(sd(x,y,P[i-1][0],P[i-1][1],P[i][0],P[i][1])<r+s.lw/2)return true;return false}
+function shHit(s,x,y,r){const P=shPoly(s);for(let i=1;i<P.length;i++)if(sd(x,y,P[i-1][0],P[i-1][1],P[i][0],P[i][1])<r+(s.ls==='band'?bandW(s)/2+1:s.lw/2))return true;return false}
 function newShape(t,x,y,w,h){const k=set.shape;return{id:uid(),t,x:r1(x),y:r1(y),w:r1(w),h:r1(h),c:k.c,lw:k.w,...(k.fl&&k.fl!=='none'?{fl:k.fl}:{}),...(k.ls&&k.ls!=='solid'?{ls:k.ls}:{}),...(k.pat&&!ISOPEN(t)?{pat:k.pat}:{}),...(t==='poly'&&k.rc!==0?{rc:k.rc??10}:{})}}
 /* ---------- technisch tekenen: arceringen, aanduidingslijnen, gebroken lijnen, vastklikken, groepen en symbolen ---------- */
 /* arceringen: bouwkundige patronen als vulling van een vorm (getekend als lijnen/punten, dus scherp op elke zoom) */
@@ -1285,7 +1288,7 @@ function drawPattern(c,s){const[X,Y,W,H]=shBox(s),R=rnd(hash(s.id||'x')),pt=s.pa
 const polyAbs=s=>{const[X,Y,W,H]=shBox(s),o=[];for(let i=0;i<(s.q||[]).length;i+=2)o.push([X+s.q[i]*W,Y+s.q[i+1]*H]);return o};
 function setPolyAbs(s,P){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const[x,y]of P){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}const w=Math.max(1,x1-x0),h=Math.max(1,y1-y0);
  s.x=r1(x0);s.y=r1(y0);s.w=r1(w);s.h=r1(h);s.q=P.flatMap(([x,y])=>[Math.round((x-x0)/w*1e4)/1e4,Math.round((y-y0)/h*1e4)/1e4])}
-function polyPath(c,s){const P=polyAbs(s),r=s.rc||0;if(!P.length)return;c.moveTo(...P[0]);
+function polyPath(c,s){const P=polyAbs(s),r=s.rc?(s.ls==='band'?Math.max(s.rc,bandW(s)*(s.rc>=30?2.2:1.2)):s.rc):0;if(!P.length)return;c.moveTo(...P[0]);
  for(let i=1;i<P.length;i++){if(r&&i<P.length-1){const l1=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]),l2=Math.hypot(P[i+1][0]-P[i][0],P[i+1][1]-P[i][1]);c.arcTo(P[i][0],P[i][1],P[i+1][0],P[i+1][1],Math.min(r,l1/2,l2/2))}else c.lineTo(...P[i])}}
 /* aanduidingslijn: bolletje op het punt, lijn naar het tekstvak (volgt het tekstvak als dat verschuift) */
 function leadSync(p){if(!p.ly)return;for(const s of p.d.f||[]){if(s.t!=='lead'||!s.tid)continue;const t=p.d.t.find(x=>x.id===s.tid);if(!t)continue;
@@ -1327,10 +1330,10 @@ function shapePop(btn){const k=set.shape,fl=k.fl||'none',ls=k.ls||'solid';
  openPop(btn,`<h4>Vorm</h4><div class="shg">${SHAPES.map(([v,l])=>`<button class="po sgb${k.t===v?' on':''}" data-v="${v}" title="${l}"><canvas width="96" height="72"></canvas><span>${l}</span></button>`).join('')}</div>
  ${k.t==='dot'?`<h4>Bolletjes: grootte</h4><div class="lr">${DOTS.map(([v,l])=>`<button class="po lsb${dotD()===v?' on':''}" data-dd="${v}" title="${l}"><svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="${1.2+v*.9}" fill="currentColor"/></svg></button>`).join('')}</div>
  <h4>Tussenafstand bij slepen</h4><div class="lr">${[[11,'2 cm'],[22,'4 cm'],[34,'6 cm'],[45,'8 cm']].map(([v,l],i)=>`<button class="po lsb${(k.dg||22)===v?' on':''}" data-dg="${v}">${['klein','middel','groot','extra'][i]}</button>`).join('')}</div>`:''}
- ${k.t==='poly'?`<h4>Knikken in de gebroken lijn</h4><div class="lr" style="grid-template-columns:1fr 1fr"><button class="po lsb${k.rc===0?' on':''}" data-rc="0">Scherp</button><button class="po lsb${k.rc!==0?' on':''}" data-rc="10">Afgerond</button></div>`:''}
+ ${k.t==='poly'?`<h4>Knikken in de gebroken lijn</h4><div class="lr" style="grid-template-columns:1fr 1fr 1fr"><button class="po lsb${k.rc===0?' on':''}" data-rc="0">Scherp</button><button class="po lsb${k.rc!==0&&k.rc!==30?' on':''}" data-rc="10">Afgerond</button><button class="po lsb${k.rc===30?' on':''}" data-rc="30">Ruim afgerond</button></div>`:''}
  <h4>Vulling</h4><div class="lr">${[['none','Geen'],['tint','Licht'],['solid','Vol']].map(([v,l])=>`<button class="po lsb${fl===v?' on':''}" data-fl="${v}">${l}</button>`).join('')}</div>
  <h4>Arcering</h4><div class="patg"><button class="po pgb${!k.pat?' on':''}" data-pat="none"><span>Geen</span></button>${PATS.map(([v,l])=>`<button class="po pgb${k.pat===v?' on':''}" data-pat="${v}" title="${l}"><canvas width="88" height="44"></canvas><span>${l}</span></button>`).join('')}</div>
- <h4>Lijn</h4><div class="lr">${[['solid','Doorlopend','<path d="M3 12h18"/>'],['dash','Streepjes','<path d="M3 12h4M10 12h4M17 12h4"/>'],['dot','Stippels','<path d="M4 12h.01M8 12h.01M12 12h.01M16 12h.01M20 12h.01" stroke-width="2.6"/>']].map(([v,l,ic])=>`<button class="po lsb${ls===v?' on':''}" data-ls="${v}" title="${l}">${sv(ic)}</button>`).join('')}</div>
+ <h4>Lijn</h4><div class="lr">${[['solid','Doorlopend','<path d="M3 12h18"/>'],['dash','Streepjes','<path d="M3 12h4M10 12h4M17 12h4"/>'],['dot','Stippels','<path d="M4 12h.01M8 12h.01M12 12h.01M16 12h.01M20 12h.01" stroke-width="2.6"/>'],['band','Band met rand (koker)','<path d="M3 12h18" stroke-width="7"/><path d="M3 12h18" stroke-width="4" stroke="#f4a51c"/>']].map(([v,l,ic])=>`<button class="po lsb${ls===v?' on':''}" data-ls="${v}" title="${l}">${sv(ic)}</button>`).join('')}</div>
  <button class="po${set.snap!==false?' on':''}" data-snap="1">${sv('<path d="M4 4h4v4H4zM16 16h4v4h-4zM8 6h8M6 8v8M18 8v8M8 18h8"/>')}<span>Vastklikken aan raster en vormen: ${set.snap!==false?'aan':'uit'}</span></button>
  <h4>Mijn symbolen</h4>${symList().length?`<div class="symg">${symList().map(S=>`<div class="symi"><button class="po" data-sym="${S.id}" title="${esc(S.name)}"><canvas width="96" height="64"></canvas><span>${esc(S.name)}</span></button><button class="po symx" data-symx="${S.id}" title="Symbool verwijderen">×</button></div>`).join('')}</div>`:'<p class="mhint" style="margin:2px 4px 6px">Selecteer iets met de lasso en kies ⋯ → Als symbool bewaren.</p>'}`,
  el=>el.querySelectorAll('canvas').forEach(c=>{const b=c.parentElement,x=c.getContext('2d');
