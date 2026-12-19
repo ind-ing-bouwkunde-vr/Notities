@@ -56,6 +56,7 @@ Met **Back-up terugzetten** zet je ze terug, ook op een ander toestel.
 ## Technisch tekenen
 - **Aanduiding** (vormen): sleep van een punt naar waar de tekst moet komen en typ; de lijn met bolletje volgt het tekstvak.
 - **Arceringen**: grond, beton, zand, mortel, hout, isolatie, metselwerk, staal als vulling van een vorm.
+- **Eigen vorm (veelhoek)**: tik de hoekpunten aan (of sleep een zijde), tik op het eerste punt om te sluiten; vulling en arcering mogelijk.
 - **Gebroken lijn**: sleep stuk per stuk, telkens vanaf het laatste punt; tik op het laatste punt om te stoppen. Knikken scherp of afgerond.
 - **Vastklikken** aan randen en middens van andere vormen (en op ruitjes-/puntjespagina's aan het raster); aan/uit in het vormenmenu.
 - **⋯ in de selectiebalk**: naar voren/achter, maten intikken in mm, groeperen, als symbool bewaren. Symbolen staan in het vormenmenu (Mijn symbolen) in alle notitieboeken.
