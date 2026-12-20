@@ -98,6 +98,7 @@ svg{width:22px;height:22px;display:block}
 #mmtb{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:5px 10px;background:light-dark(#f4eef1,#2a2330);border-bottom:1px solid var(--ln);flex:none;font-size:14px}
 #mmtb button{height:38px;padding:0 10px;border-radius:10px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}#mmtb button:hover{background:var(--act)}#mmtb button.on{background:var(--act);color:var(--ac);font-weight:600}#mmtb svg{width:20px;height:20px}
 #mmtb .mtl{font-weight:700;color:var(--ac);padding:0 8px 0 4px}#mmtb .mseg{display:inline-flex;background:light-dark(#fff,#1c1b1f);border-radius:11px;padding:2px}#mmtb .mseg button{height:34px}
+.swg{display:grid;grid-template-columns:repeat(5,21px);grid-auto-rows:21px;gap:5px 6px;margin:0 6px 0 2px}.swg .sw{width:21px;height:21px;margin:0}.swg .sw.on{box-shadow:0 0 0 1.5px var(--bar),0 0 0 3px var(--ac)}
 .sw.kc{box-shadow:0 0 0 2px var(--bar),0 0 0 3.5px currentColor;position:relative}.sw.kc::after{content:'';position:absolute;inset:7px;border-radius:50%;border:2px solid rgba(255,255,255,.85)}
 .mpt{height:38px;padding:0 10px;border-radius:10px;display:inline-flex;align-items:center;gap:6px;font-size:14px;margin-left:4px}.mpt:hover{background:var(--act)}.mpt svg{width:20px;height:20px}
 .mpen{display:inline-block;border-radius:50%;box-shadow:0 0 0 2px var(--bar),0 0 0 3px var(--ln)}
@@ -327,7 +328,7 @@ let set={tool:'pen',line:false,pal:JSON.parse(JSON.stringify(PAL)),pen:{c:PAL.pe
 try{const s=JSON.parse(localStorage.getItem('nt-set')||'null');if(s)set=Object.assign(set,s)}catch(e){}
 for(const k of ['pen','hl','text','er']){set[k]=set[k]||{};if(typeof set[k].w!=='number')set[k].w=SZ[k][set[k].s??1];if(k!=='er'&&!set[k].c)set[k].c=PAL[k][0]}
 if(!set.shape)set.shape={c:'#1d1d1f',w:3,t:'cloud',fl:'none'};
-for(const k of ['pen','hl','text','mm','shape'])if(!Array.isArray(set.pal?.[k])||set.pal[k].length!==5){set.pal=set.pal||{};set.pal[k]=[...PAL[k]]}
+for(const k of ['pen','hl','text','mm','shape'])if(!Array.isArray(set.pal?.[k])||set.pal[k].length<5){set.pal=set.pal||{};set.pal[k]=[...PAL[k]]}
 set.pw=set.pw||{};for(const k in PW){if(!Array.isArray(set.pw[k])||set.pw[k].length!==3)set.pw[k]=[...PW[k]];if(typeof set[k].pi!=='number'){const i=set.pw[k].indexOf(set[k].w);set[k].pi=i<0?1:i;set.pw[k][set[k].pi]=set[k].w}}
 const saveSet=()=>{try{localStorage.setItem('nt-set',JSON.stringify(set))}catch(e){}};
 
@@ -1763,9 +1764,9 @@ function tools(){polyPend=pgPend=null;
  document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('more',!!OPT[b.dataset.tool]));
 
  if(set.tool!=='sel'&&set.tool!=='shape'&&sel)clearSel();if(set.tool!=='mm'&&mmSel)selNode(null);mmTb();
- const k=TK(),pal=set.pal[k];
+ const k=TK();if(set.pal[k])pal10(k);const pal=set.pal[k];
  const kc=set.tool==='mm'&&mmSel&&/^#[0-9a-f]{6}$/i.test(mmSel.n.c||'')?kcol(mmSel.n.c):null;
- $('#sws').innerHTML=(kc?`<button class="sw kc${set.pen.c===kc?' on':''}" data-kc="${kc}" style="background:${kc}" title="Kaderkleur: schrijf en typ in de kleur van dit vakje"></button>`:'')+(pal?pal.map((c,i)=>`<button class="sw${set[k].c===c?' on':''}" data-i="${i}" style="background:${c}" title="Kleur – tik nog eens om deze kleur te wijzigen"></button>`).join('')+`<button class="sw cc" id="ce" title="Kleuren en paletten"></button>`
+ $('#sws').innerHTML=(kc?`<button class="sw kc${set.pen.c===kc?' on':''}" data-kc="${kc}" style="background:${kc}" title="Kaderkleur: schrijf en typ in de kleur van dit vakje"></button>`:'')+(pal?`<span class="swg">`+pal.map((c,i)=>`<button class="sw${set[k].c===c?' on':''}" data-i="${i}" style="background:${c}" title="Kleur – tik nog eens om deze kleur te wijzigen"></button>`).join('')+`</span><button class="sw cc" id="ce" title="Kleuren en paletten"></button>`
   :`<span style="font-size:14px;color:var(--mut);padding:0 6px">${k==='sel'?'Omcirkel met de pen, sleep om te verplaatsen':'Penknop ingedrukt = gum'}</span>`);
  if(!RNG[k]){$('#szs').innerHTML='';return}
  const[a,b,s]=RNG[k];
@@ -2055,6 +2056,9 @@ const CPAGES={
   ['Pastel',['#fde68a','#bbf7d0','#fbcfe8','#bae6fd','#ddd6fe','#fed7aa','#fecaca','#a7f3d0','#e9d5ff','#fef3c7']],
   ['Fel',['#ffea00','#76ff03','#ff4081','#18ffff','#ff9100','#e040fb','#ff1744','#00e676','#2979ff','#ffc400']],
   ['Zacht',['#f5e6a8','#cde8c4','#f3c9d4','#c9def5','#f1d3b3','#dccfe8','#f2c4c4','#c4e8df','#e8e3c4','#d6d6d6']]]};
+/* de balk toont twee rijen van vijf kleuren: een oud palet van vijf wordt aangevuld met de rest van zijn pagina (of met Basis) */
+function pal10(k){const P=set.pal[k];if(P.length>=10)return;const pgs=CPAGES[kindOf(k)],pg=pgs.find(([,c])=>P.every((x,i)=>c[i]===x))||pgs.find(([,c])=>P.every(x=>c.includes(x)))||pgs[0];
+ for(const c of pg[1]){if(P.length>=10)break;if(!P.includes(c))P.push(c)}saveSet()}
 const kindOf=k=>k==='hl'?'licht':'donker';
 function recentOf(k){set.rec=set.rec||{};return set.rec[kindOf(k)]=set.rec[kindOf(k)]||[]}
 function addRecent(k,c){const r=recentOf(k),i=r.indexOf(c);if(i>=0)r.splice(i,1);r.unshift(c);r.length=Math.min(r.length,10);saveSet()}
@@ -2077,7 +2081,7 @@ function colorPanel(btn,slot,onPick,curC){const k=onPick?'pen':TK();if(!onPick&&
   el.querySelector('.cpw').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
    if(t.dataset.c)return pick(t.dataset.c);
    if(t.dataset.pg)return g.scrollTo({left:+t.dataset.pg*g.clientWidth,behavior:'smooth'});
-   if(t.dataset.use){set.pal[k]=pages[+t.dataset.use][1].slice(0,5);set[k].c=set.pal[k][0];saveSet();tools();retint();toast('Balk aangepast');return}
+   if(t.dataset.use){set.pal[k]=pages[+t.dataset.use][1].slice(0,10);set[k].c=set.pal[k][0];saveSet();tools();retint();toast('Balk aangepast');return}
    if('more' in t.dataset){closePop();bigPicker(cur||'#1d1d1f',c=>pick(c))}})},()=>{})}
 let pickMode=null;
 function bigPicker(start,done){const o=$('#cpk');let cur=start,[H,S,V]=r2v(...h2r(start)),tab='m';
