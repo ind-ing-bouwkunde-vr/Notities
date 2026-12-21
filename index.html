@@ -125,6 +125,18 @@ svg{width:22px;height:22px;display:block}
 
 <style>
 #ed{height:100%;display:flex;flex-direction:column}
+#tabs{display:flex;align-items:flex-end;gap:2px;padding:5px 8px 0;background:light-dark(#ece9ee,#0f0e12);flex:none;overflow-x:auto;scrollbar-width:none}
+.tab{display:flex;align-items:center;gap:2px;max-width:230px;min-width:0;height:34px;padding:0 3px 0 14px;border-radius:11px 11px 0 0;color:var(--mut);font-size:14px;cursor:pointer;white-space:nowrap;flex:none;user-select:none}
+.tab:hover{background:light-dark(rgba(0,0,0,.04),rgba(255,255,255,.05))}.tab.on{background:var(--bar);color:var(--ink);font-weight:600}
+.tn{overflow:hidden;text-overflow:ellipsis}.tx{width:28px;height:28px;border-radius:8px;font-size:19px;line-height:1;color:var(--mut);flex:none;display:grid;place-items:center}.tx:hover{background:var(--act)}
+.tadd{width:34px;height:34px;border-radius:10px;font-size:22px;color:var(--mut);flex:none}.tadd:hover{background:var(--act)}
+.tsp{flex:1}.tspl{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;margin-bottom:2px;border-radius:10px;font-size:14px;color:var(--mut);flex:none;white-space:nowrap}.tspl svg{width:18px;height:18px}.tspl.on{background:var(--act);color:var(--ac)}
+body.split #ed,body.split #lib{width:var(--lw,50%)}
+#pane{position:fixed;top:0;right:0;height:100%;width:calc(100% - var(--lw,50%));border:0;border-left:1px solid var(--ln);z-index:4;background:var(--bg)}
+#pdiv{position:fixed;top:0;bottom:0;left:calc(var(--lw,50%) - 9px);width:18px;z-index:6;cursor:col-resize;touch-action:none;display:grid;place-items:center}
+#pdiv::after{content:'';width:5px;height:46px;border-radius:3px;background:light-dark(#b9b4bd,#555)}#pdiv.drag::after{background:var(--ac)}
+body.split #mmbar,body.split #selbar,body.split #toast{left:calc(var(--lw,50%) / 2)}body.split #menu{right:calc(100% - var(--lw,50%) + 10px)}
+body.pane #tabs{display:none}
 #tb{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:6px 64px 6px 10px;background:var(--bar);border-bottom:1px solid var(--ln);flex:none}
 #tb::-webkit-scrollbar{display:none}
 .tbtn{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none;color:var(--ink)}
@@ -185,6 +197,7 @@ svg{width:22px;height:22px;display:block}
 #menu button{display:flex;width:100%;height:44px;align-items:center;gap:10px;padding:0 12px;border-radius:10px;text-align:left}#menu button:hover{background:var(--act)}
 </style>
 <section id="ed" hidden>
+  <div id="tabs"></div>
   <nav id="tb">
     <button class="tbtn" id="back" title="Naar notitieboeken"></button>
     <span id="ttl"></span>
@@ -342,7 +355,15 @@ const storedMedia=new Set();
 const allMedia=()=>new Promise(res=>{try{const q=db.transaction('media').objectStore('media').getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([])}catch(e){res([])}});
 const allBooks=()=>new Promise(res=>{if(!db)return res([...mem.values()]);try{const q=db.transaction('books').objectStore('books').getAll();q.onsuccess=async()=>{const M=new Map((await allMedia()).map(m=>[m.id,m.d]));M.forEach((_,k)=>storedMedia.add(k));
   for(const b of q.result){b.media=b.media||{};for(const d of b.pages||[])for(const m of d.im||[])if(!b.media[m.m]&&M.has(m.m))b.media[m.m]=M.get(m.m);mem.set(b.id,b)}res(q.result)};q.onerror=()=>res([])}catch(e){res([])}});
-const putLocal=b=>{mem.set(b.id,b);if(!db)return;try{const tx=db.transaction(['books','media'],'readwrite'),ms=tx.objectStore('media');for(const[k,v]of Object.entries(b.media||{}))if(!storedMedia.has(k)){ms.put({id:k,d:v});storedMedia.add(k)}const c={...b};delete c.media;tx.objectStore('books').put(c)}catch(e){}};
+/* andere vensters (bv. de notitie rechts naast deze) laten weten dat een notitieboek bewaard is */
+const bc='BroadcastChannel' in window?new BroadcastChannel('nt-books'):null;
+const getRec=(st,id)=>new Promise(res=>{if(!db)return res(null);try{const q=db.transaction(st).objectStore(st).get(id);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)}catch(e){res(null)}});
+async function reloadBook(id){if(book&&book.id===id)return;const r=await getRec('books',id);if(!r||(book&&book.id===id))return;const old=books.find(x=>x.id===id);r.media=Object.assign({},old?.media);
+ for(const k of new Set((r.pages||[]).flatMap(d=>(d.im||[]).map(m=>m.m))))if(!r.media[k]){const m=await getRec('media',k);if(m){r.media[k]=m.d;storedMedia.add(k)}}
+ mem.set(id,r);if(r.del){books=books.filter(x=>x.id!==id);return}const i=books.findIndex(x=>x.id===id);if(i>=0)books[i]=r;else books.push(r);if(!$('#lib').hidden)body();renderTabs()}
+let bcWait=null;
+if(bc)bc.onmessage=e=>{const id=e.data?.id;if(!id)return;if(bcWait&&bcWait.id===id){const w=bcWait;bcWait=null;setTimeout(w.res,30)}reloadBook(id)};
+const putLocal=b=>{mem.set(b.id,b);if(!db)return;try{const tx=db.transaction(['books','media'],'readwrite'),ms=tx.objectStore('media');for(const[k,v]of Object.entries(b.media||{}))if(!storedMedia.has(k)){ms.put({id:k,d:v});storedMedia.add(k)}const c={...b};delete c.media;tx.objectStore('books').put(c);tx.oncomplete=()=>{try{bc&&bc.postMessage({id:b.id})}catch(e){}}}catch(e){}};
 const putBook=b=>{putLocal(b)};
 let folders=[],curF=null;
 const getFolders=()=>new Promise(res=>{if(!db)return res(folders);try{const q=db.transaction('meta').objectStore('meta').get('folders');q.onsuccess=()=>{foldersUpd=q.result?.upd||0;foldersDirty=!!q.result?.dirty;res(q.result?.list||[])};q.onerror=()=>res([])}catch(e){res([])}});
@@ -507,7 +528,7 @@ const subF=fid=>folders.filter(f=>(folders.some(x=>x.id===f.p)?f.p:null)===fid);
 function fpath(fid){const out=[];let f=folders.find(x=>x.id===fid),g=0;while(f&&g++<30){out.unshift(f);f=folders.find(x=>x.id===f.p)}return out}
 function descIds(fid){const out=new Set([fid]);let ch=true;while(ch){ch=false;for(const f of folders)if(f.p&&out.has(f.p)&&!out.has(f.id)){out.add(f.id);ch=true}}return out}
 const SORTN={c:'Datum gemaakt',u:'Datum gewijzigd',n:'Naam'},VIEWN={big:'Grote miniaturen',small:'Kleine miniaturen',list:'Lijst'};
-function lib(){
+function lib(){if(book)saveVS();
  if(book&&book.media){const used=new Set(book.pages.flatMap(d=>(d.im||[]).map(m=>m.m)));for(const k in book.media)if(!used.has(k))delete book.media[k]}
  flush();book=null;sel=null;$('#selbar').hidden=true;mmSel=null;$('#mmbar').hidden=true;$('#ed').hidden=true;$('#lib').hidden=false;$('#menu').hidden=true;
  if(curF&&!folders.some(f=>f.id===curF))curF=null;
@@ -555,7 +576,7 @@ $('#lib').addEventListener('click',async e=>{const t=e.target.closest('button,[d
  if(t.id==='bkl'){set.bkSn=Date.now()+2*DAY;saveSet();return body()}
  if(t.dataset.lb)return libAct(t.dataset.lb);
  if(t.dataset.fid){if(editLib){const k='f:'+t.dataset.fid;libSel.has(k)?libSel.delete(k):libSel.add(k);return body()}curF=t.dataset.fid;libQ='';lib();$('#lib').scrollTop=0;return}
- if(t.dataset.id){if(editLib){const k='b:'+t.dataset.id;libSel.has(k)?libSel.delete(k):libSel.add(k);return body()}const b=books.find(x=>x.id===t.dataset.id);if(b)open(b)}});
+ if(t.dataset.id){if(editLib){const k='b:'+t.dataset.id;libSel.has(k)?libSel.delete(k):libSel.add(k);return body()}const b=books.find(x=>x.id===t.dataset.id);if(b)openTab(b)}});
 async function libAct(a){const ids=[...libSel],bs=ids.filter(s=>s[0]==='b').map(s=>books.find(b=>b.id===s.slice(2))).filter(Boolean),fs=ids.filter(s=>s[0]==='f').map(s=>folders.find(f=>f.id===s.slice(2))).filter(Boolean);
  if(a==='ok'){editLib=false;libSel.clear();return lib()}
  if(a==='all'){$('#grid').querySelectorAll('.fc[data-fid]').forEach(el=>libSel.add('f:'+el.dataset.fid));$('#grid').querySelectorAll('.nc').forEach(el=>libSel.add('b:'+el.dataset.id));return body()}
@@ -573,7 +594,7 @@ async function folderDlg(f){const r=await dlg({title:f?'Map aanpassen':'Nieuwe m
  if(!r||!r.name.trim())return;if(f){f.name=r.name.trim();f.c=r.c}else{const nf={id:uid(),name:r.name.trim(),c:r.c};if(curF)nf.p=curF;folders.push(nf)}putFolders();if(f){editLib=false;libSel.clear()}lib()}
 async function newBook(){
  const r=await dlg({title:'Nieuw notitieboek',ok:'Maken',fields:[{id:'name',type:'text',label:'Naam',value:'Notitieboek '+(books.length+1)},{id:'o',type:'seg',label:'Eerste pagina',value:'p',opts:[['p','Staand'],['l','Liggend']]},{id:'bg',type:'select',label:'Achtergrond',value:'lines',opts:BG}]});
- if(!r)return;const b={id:uid(),name:r.name.trim()||'Naamloos',upd:Date.now(),c:Date.now(),pages:[{id:uid(),o:r.o,bg:r.bg,s:[],t:[]}]};if(curF)b.f=curF;books.push(b);putBook(b);open(b);
+ if(!r)return;const b={id:uid(),name:r.name.trim()||'Naamloos',upd:Date.now(),c:Date.now(),pages:[{id:uid(),o:r.o,bg:r.bg,s:[],t:[]}]};if(curF)b.f=curF;books.push(b);putBook(b);openTab(b);
 }
 async function rename(b,after){const r=await dlg({title:'Hernoemen',ok:'Opslaan',fields:[{id:'name',type:'text',label:'Naam',value:b.name}]});if(r&&r.name.trim()){b.name=r.name.trim();b.upd=Date.now();putBook(b);after()}}
 let dlCap;try{dlCap=window.claude?.use?.('downloads')}catch(e){}
@@ -588,8 +609,40 @@ $('#imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
 const sc=$('#sc'),pagesEl=$('#pages');
 let P=[],z=1,undo=[],redo=[],cur=0,io=null,rt=0,st=0;
 const dpr=()=>window.devicePixelRatio||1;
-function open(b){book=b;b.op=Date.now();putBook(b);undo=[];redo=[];cur=0;$('#lib').hidden=true;$('#ed').hidden=false;$('#ttl').textContent=b.name;$('#pside').hidden=!set.side;$('#pov').classList.toggle('on',!!set.side);build();
+function open(b){book=b;b.op=Date.now();putBook(b);undo=[];redo=[];cur=0;$('#lib').hidden=true;$('#ed').hidden=false;$('#ttl').textContent=b.name;renderTabs();$('#pside').hidden=!set.side;$('#pov').classList.toggle('on',!!set.side);build();
  const mw=Math.max(...b.pages.map(d=>dims(d)[0]));z=Math.max(.35,Math.min(1.3,(sc.clientWidth-40)/mw));layout();sc.scrollTop=0;sc.scrollLeft=0;ub();onScroll()}
+/* ---------- tabbladen: meerdere notitieboeken open, en twee naast elkaar ---------- */
+const PRM=new URLSearchParams(location.search),PANE=PRM.get('pane')==='1';if(PANE)document.body.classList.add('pane');
+let tabs=[],VS={},paneId=null,paneEl=null,pdiv=null;
+const saveVS=()=>{if(book)VS[book.id]={z,t:sc.scrollTop,l:sc.scrollLeft}};
+function openTab(b){if(!b)return;if(paneId===b.id)return toast('Dit notitieboek staat al rechts open');
+ if(book&&book.id===b.id){$('#lib').hidden=true;$('#ed').hidden=false;return renderTabs()}
+ if(book){saveVS();flush()}if(!tabs.includes(b.id)){const i=book?tabs.indexOf(book.id):-1;tabs.splice(i>=0?i+1:tabs.length,0,b.id)}
+ open(b);const v=VS[b.id];if(v){z=v.z;layout();sc.scrollTop=v.t;sc.scrollLeft=v.l;onScroll()}renderTabs()}
+function closeTab(id){const i=tabs.indexOf(id);if(i<0)return;tabs.splice(i,1);delete VS[id];
+ if(book&&book.id===id){const n=books.find(x=>x.id===(tabs[i]||tabs[i-1]));if(n){flush();book=null;openTab(n)}else lib()}else renderTabs()}
+function renderTabs(){const el=$('#tabs');if(!el||PANE)return;tabs=tabs.filter(id=>books.some(b=>b.id===id));
+ el.innerHTML=tabs.map(id=>{const b=books.find(x=>x.id===id),on=book&&book.id===id;return`<span class="tab${on?' on':''}" data-tab="${esc(id)}" title="${esc(b.name)}"><span class="tn">${esc(b.name)}</span><button class="tx" data-tx="${esc(id)}" title="Tabblad sluiten">×</button></span>`}).join('')
+  +`<button class="tadd" title="Nog een notitie openen in een nieuw tabblad">+</button><span class="tsp"></span><button class="tspl${paneId?' on':''}" title="Twee notities naast elkaar">${sv('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>')}Naast elkaar</button>`;
+ el.querySelector('.tab.on')?.scrollIntoView({block:'nearest',inline:'nearest'})}
+$('#tabs').addEventListener('click',e=>{const x=e.target.closest('[data-tx]');if(x)return closeTab(x.dataset.tx);
+ const t=e.target.closest('[data-tab]');if(t)return openTab(books.find(b=>b.id===t.dataset.tab));
+ if(e.target.closest('.tadd'))return lib();const sp=e.target.closest('.tspl');if(sp)return splitPop(sp)});
+function splitPop(btn){const L=books.filter(b=>b.id!==book?.id&&!b.del).sort((a,b)=>tabs.includes(b.id)-tabs.includes(a.id)||(b.op||b.upd||0)-(a.op||a.upd||0)).slice(0,40);
+ openPop(btn,`<h4>${paneId?'Rechts tonen':'Naast deze notitie zetten'}</h4>${L.length?L.map(b=>`<button class="po" data-pn="${esc(b.id)}"${b.id===paneId?' style="font-weight:700"':''}><span>${esc(b.name)}${tabs.includes(b.id)?' <span style="color:var(--mut);font-weight:400">· tabblad</span>':''}</span></button>`).join(''):'<p class="mhint" style="margin:2px 6px 8px">Maak eerst nog een notitieboek.</p>'}
+ ${paneId?`<h4></h4><button class="po" data-pw="1"><span>Links en rechts wisselen</span></button><button class="po" data-pc="1"><span>Naast elkaar sluiten</span></button>`:''}`,null,
+ b=>{closePop();if(b.dataset.pn)return openPane(b.dataset.pn);if(b.dataset.pc)return closePane();if(b.dataset.pw)return swapPane()})}
+/* de notitie rechts eerst laten bewaren en wachten tot dat klaar is: een venster dat te vroeg verdwijnt, verliest zijn laatste lijnen */
+const paneFlush=()=>new Promise(res=>{if(!paneEl||!paneId)return res();let done=false;const fin=()=>{if(!done){done=true;if(bcWait&&bcWait.res===fin)bcWait=null;res()}};bcWait={id:paneId,res:fin};setTimeout(fin,2000);try{paneEl.contentWindow.ntFlush()}catch(e){fin()}});
+async function openPane(id){if(!id||(book&&book.id===id))return;flush();await paneFlush();const u=new URL(location.href);u.searchParams.set('pane','1');u.searchParams.set('nb',id);u.hash='';
+ if(!paneEl){paneEl=document.createElement('iframe');paneEl.id='pane';paneEl.title='Notitie rechts';document.body.append(paneEl);pdiv=document.createElement('div');pdiv.id='pdiv';pdiv.title='Sleep om de breedte te regelen';document.body.append(pdiv);
+  pdiv.addEventListener('pointerdown',e=>{e.preventDefault();pdiv.setPointerCapture(e.pointerId);pdiv.classList.add('drag');const mv=ev=>{const f=Math.max(25,Math.min(75,ev.clientX/innerWidth*100));document.body.style.setProperty('--lw',f+'%')},up=()=>{pdiv.classList.remove('drag');pdiv.removeEventListener('pointermove',mv);pdiv.removeEventListener('pointerup',up);pdiv.removeEventListener('pointercancel',up);if(book){layout();onScroll()}};
+   pdiv.addEventListener('pointermove',mv);pdiv.addEventListener('pointerup',up);pdiv.addEventListener('pointercancel',up)})}
+ paneId=id;paneEl.src=u.href;document.body.classList.add('split');if(book){layout();onScroll()}renderTabs()}
+async function closePane(){if(!paneEl)return;await paneFlush();if(!paneEl)return;const id=paneId;paneEl.remove();pdiv.remove();paneEl=pdiv=null;paneId=null;document.body.classList.remove('split');if(book){layout();onScroll()}renderTabs();setTimeout(()=>reloadBook(id),400)}
+async function swapPane(){if(!paneId||!book)return;const r=paneId,l=book.id;await paneFlush();saveVS();flush();await reloadBook(r);
+ paneId=null;const b=books.find(x=>x.id===r);if(!b)return;openTab(b);openPane(l)}
+window.addEventListener('message',e=>{if(e.data?.nt==='close'&&paneEl&&e.source===paneEl.contentWindow)closePane()});
 function tpl(d,i){return`<section class="pw" data-i="${i}"><div class="ph"><b>Pagina ${i+1}</b><button class="pb pset" data-a="set" title="Pagina-instellingen: staand/liggend, formaat, achtergrond">${sv('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>')}</button><span class="pctl"><span class="seg"><button data-a="o" data-v="p" class="${d.o==='p'?'on':''}">Staand</button><button data-a="o" data-v="l" class="${d.o==='l'?'on':''}">Liggend</button></span><select data-a="sz" aria-label="Paginaformaat">${PSZ.map(([v,l])=>`<option value="${v}"${v===pszOf(d)?' selected':''}>${l}</option>`).join('')}</select><select data-a="bg" aria-label="Achtergrond">${BG.map(([v,l])=>`<option value="${v}"${v===d.bg?' selected':''}>${l}</option>`).join('')}</select><button class="pb" data-a="pdf" title="Enkel deze pagina als PDF">${I.dl}</button><button class="pb" data-a="del" title="Pagina verwijderen">${I.trash}</button></span><span class="sp"></span><button class="pb" data-a="ins" title="Lege pagina hierna invoegen">${I.plus}Pagina</button></div><div class="pg"><canvas></canvas><div class="ly"></div></div></section>`}
 function build(){SN.clear();
  if(io)io.disconnect();sel=null;$('#selbar').hidden=true;mmSel=null;$('#mmbar').hidden=true;
@@ -1878,7 +1931,7 @@ $('#menu').addEventListener('click',async e=>{const m=e.target.closest('[data-m]
  if(m==='tf')fontPick();
  if(m==='pdfi')$('#pdff').click();
  if(m==='pt')penTest();
- if(m==='ren')rename(book,()=>{$('#ttl').textContent=book.name});
+ if(m==='ren')rename(book,()=>{$('#ttl').textContent=book.name;renderTabs()});
  if(m==='bga'){const r=await dlg({title:'Achtergrond voor alle pagina\'s',ok:'Toepassen',fields:[{id:'bg',type:'select',label:'Achtergrond',value:book.pages[cur].bg,opts:BG}]});if(!r)return;const s=JSON.stringify(book.pages);book.pages.forEach(d=>d.bg=r.bg);push('*',s);build();save()}
 });
 document.addEventListener('keydown',e=>{
@@ -2037,7 +2090,7 @@ $('#pdff').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f|
  try{book.media=book.media||{};const pages=await pdfPages(f,book.media);const s=JSON.stringify(book.pages),at=cur;book.pages.splice(at+1,0,...pages);push('*',s);build();save();toast(pages.length+" pagina's toegevoegd");const p=P[at+1];if(p)sc.scrollTo({top:p.w.offsetTop-12,behavior:'smooth'})}
  catch(err){toast('Deze PDF kon niet geopend worden')}};
 $('#pdfl').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
- try{const media={},pages=await pdfPages(f,media);const b={id:uid(),name:f.name.replace(/\.pdf$/i,'')||'PDF',upd:Date.now(),media,pages};if(curF)b.f=curF;books.push(b);putBook(b);open(b);toast(pages.length+" pagina's geïmporteerd")}
+ try{const media={},pages=await pdfPages(f,media);const b={id:uid(),name:f.name.replace(/\.pdf$/i,'')||'PDF',upd:Date.now(),media,pages};if(curF)b.f=curF;books.push(b);putBook(b);openTab(b);toast(pages.length+" pagina's geïmporteerd")}
  catch(err){toast('Deze PDF kon niet geopend worden')}};
 
 /* wijzigingen per pagina bijhouden (voor ongedaan maken) */
@@ -2140,9 +2193,9 @@ let tt=0;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;cl
 /* ---------- start ---------- */
 try{if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 document.fonts?.load('400 18px Kalam').then(()=>document.fonts.load('700 18px Kalam')).then(()=>{try{if(book){for(const n of P.flatMap(p=>p.d.n||[]))sizeNode(n);P.forEach(p=>{p.dirty=true;if(p.vis)redraw(p)})}}catch(e){}});
-(async()=>{await openDB();books=await allBooks();folders=await getFolders();trash=books.filter(b=>b.del);books=books.filter(b=>!b.del);for(const b of trash.filter(b=>Date.now()-b.del>30*DAY))delBook(b.id);trash=trash.filter(b=>Date.now()-b.del<=30*DAY);if(!books.length&&!trash.length){const b=sample();books=[b];putBook(b)}
+(async()=>{await openDB();books=await allBooks();folders=await getFolders();trash=books.filter(b=>b.del);books=books.filter(b=>!b.del);for(const b of trash.filter(b=>Date.now()-b.del>30*DAY))delBook(b.id);trash=trash.filter(b=>Date.now()-b.del<=30*DAY);if(!PANE&&!books.length&&!trash.length){const b=sample();books=[b];putBook(b)}
  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
- tools();ub();lib()})();
+ tools();ub();if(PANE){window.ntFlush=flush;$('#back').innerHTML=sv('<path d="M6 6l12 12M18 6L6 18"/>');$('#back').title='Rechterkant sluiten';$('#back').onclick=()=>{flush();parent.postMessage({nt:'close'},'*')};const b=books.find(x=>x.id===PRM.get('nb'));if(b)open(b);else lib()}else lib()})();
 }
 </script>
 </body>
