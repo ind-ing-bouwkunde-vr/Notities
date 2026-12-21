@@ -125,6 +125,10 @@ svg{width:22px;height:22px;display:block}
 
 <style>
 #ed{height:100%;display:flex;flex-direction:column}
+#tb #rd{position:absolute;right:58px;top:6px}
+#rdx{display:none;position:fixed;top:12px;right:14px;z-index:12;height:44px;padding:0 14px 0 12px;border-radius:22px;align-items:center;gap:8px;font-size:14px;background:color-mix(in srgb,var(--bar) 88%,transparent);color:var(--ink);border:1px solid var(--ln);box-shadow:0 4px 16px rgba(0,0,0,.14);opacity:.75}#rdx:hover{opacity:1}#rdx svg{width:20px;height:20px}
+body.read .ph{visibility:hidden}body.read #tabs,body.read #tb,body.read #pside,body.read #selbar,body.read #mmbar,body.read #menu{display:none!important}body.read #rdx{display:flex}
+body.split #rdx{right:calc(100% - var(--lw,50%) + 14px)}
 #tabs{display:flex;align-items:flex-end;gap:2px;padding:5px 8px 0;background:light-dark(#ece9ee,#0f0e12);flex:none;overflow-x:auto;scrollbar-width:none}
 .tab{display:flex;align-items:center;gap:2px;max-width:230px;min-width:0;height:34px;padding:0 3px 0 14px;border-radius:11px 11px 0 0;color:var(--mut);font-size:14px;cursor:pointer;white-space:nowrap;flex:none;user-select:none}
 .tab:hover{background:light-dark(rgba(0,0,0,.04),rgba(255,255,255,.05))}.tab.on{background:var(--bar);color:var(--ink);font-weight:600}
@@ -137,7 +141,7 @@ body.split #ed,body.split #lib{width:var(--lw,50%)}
 #pdiv::after{content:'';width:5px;height:46px;border-radius:3px;background:light-dark(#b9b4bd,#555)}#pdiv.drag::after{background:var(--ac)}
 body.split #mmbar,body.split #selbar,body.split #toast{left:calc(var(--lw,50%) / 2)}body.split #menu{right:calc(100% - var(--lw,50%) + 10px)}
 body.pane #tabs{display:none}
-#tb{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:6px 64px 6px 10px;background:var(--bar);border-bottom:1px solid var(--ln);flex:none}
+#tb{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:6px 112px 6px 10px;background:var(--bar);border-bottom:1px solid var(--ln);flex:none}
 #tb::-webkit-scrollbar{display:none}
 .tbtn{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none;color:var(--ink)}
 .tbtn.on{background:var(--act);color:var(--ac)}.tbtn:disabled{opacity:.3}
@@ -226,8 +230,10 @@ body.pane #tabs{display:none}
     <button class="tbtn" id="ap" title="Staande pagina toevoegen"></button>
     <button class="tbtn" id="al" title="Liggende pagina toevoegen"></button>
     <button class="tbtn" id="pov" title="Paginaoverzicht"></button><span id="pgn"></span>
+    <button class="tbtn" id="rd" title="Leesmodus: werkbalk verbergen"></button>
     <button class="tbtn" id="mo" title="Meer"></button>
   </nav>
+  <button id="rdx" title="Werkbalk weer tonen"></button>
   <nav id="mmtb" hidden></nav>
   <div id="erow"><aside id="pside" hidden></aside><div id="sc"><div id="pages"></div></div></div>
   <div id="mmbar" hidden><button data-n="kid" title="Tak toevoegen (Tab)">+ Tak</button><button data-n="sib" title="Tak op hetzelfde niveau (Enter)">+ Naast</button><button data-n="fold" id="mmfold">Inklappen</button><button data-n="txt" title="In dit vakje typen">Typen</button><button data-n="ocr" id="mmocr" title="Je handschrift in dit vakje omzetten naar getypte tekst">Naar tekst</button><button data-n="uitleg" id="mmuit" title="Uitleg (lagere tekst) in dit vakje">+ Uitleg</button><button data-n="bcol" id="mmbcol" title="Kleur van deze tak"><i class="mpen"></i>Takkleur</button><button data-n="lbl" id="mmlbl" title="Tekstje op de lijn naar dit vakje (bv. &lt; 1 %)">Label</button><span class="msep"></span><button data-n="bo" class="fz" title="Vet" style="font-family:Georgia,serif">B</button><button data-n="it" class="fz" title="Cursief" style="font-family:Georgia,serif;font-style:italic">I</button><button data-n="ul" class="fz" title="Onderstreept" style="font-family:Georgia,serif;text-decoration:underline">U</button><button data-n="fm" title="Tekst kleiner" class="fz">A−</button><button data-n="fp" title="Tekst groter" class="fz big">A+</button><button data-n="al" id="mmal" title="Uitlijnen"></button><span class="msep"></span><button data-n="meer" title="Meer: nummeren, opsomming, herschikken …">⋯</button><button data-n="del" title="Vakje verwijderen (Delete)">Verwijderen</button><button data-n="ok">Klaar</button></div>
@@ -528,7 +534,7 @@ const subF=fid=>folders.filter(f=>(folders.some(x=>x.id===f.p)?f.p:null)===fid);
 function fpath(fid){const out=[];let f=folders.find(x=>x.id===fid),g=0;while(f&&g++<30){out.unshift(f);f=folders.find(x=>x.id===f.p)}return out}
 function descIds(fid){const out=new Set([fid]);let ch=true;while(ch){ch=false;for(const f of folders)if(f.p&&out.has(f.p)&&!out.has(f.id)){out.add(f.id);ch=true}}return out}
 const SORTN={c:'Datum gemaakt',u:'Datum gewijzigd',n:'Naam'},VIEWN={big:'Grote miniaturen',small:'Kleine miniaturen',list:'Lijst'};
-function lib(){if(book)saveVS();
+function lib(){if(book)saveVS();document.body.classList.remove('read');
  if(book&&book.media){const used=new Set(book.pages.flatMap(d=>(d.im||[]).map(m=>m.m)));for(const k in book.media)if(!used.has(k))delete book.media[k]}
  flush();book=null;sel=null;$('#selbar').hidden=true;mmSel=null;$('#mmbar').hidden=true;$('#ed').hidden=true;$('#lib').hidden=false;$('#menu').hidden=true;
  if(curF&&!folders.some(f=>f.id===curF))curF=null;
@@ -1924,6 +1930,12 @@ const scC=()=>{const r=sc.getBoundingClientRect();return[r.left+r.width/2,r.top+
 $('#zi').onclick=()=>zoomAt(z*1.2,...scC());$('#zo').onclick=()=>zoomAt(z/1.2,...scC());
 $('#zl').onclick=()=>{const mw=Math.max(...book.pages.map(d=>dims(d)[0]));zoomAt((sc.clientWidth-40)/mw,...scC())};
 $('#ap').onclick=()=>insPage(cur,'p');$('#al').onclick=()=>insPage(cur,'l');
+/* leesmodus: werkbalk weg, de pen tekent niet; met je vinger scrol en zoom je zoals gewoonlijk */
+const RD_I=sv('<path d="M2 5.5C4.5 4 8 4 12 6c4-2 7.5-2 10-.5V19c-2.5-1.5-6-1.5-10 .5-4-2-7.5-2-10-.5z"/><path d="M12 6v13.5"/>');
+$('#rd').innerHTML=RD_I;$('#rdx').innerHTML=sv('<path d="M3 7h18M3 12h18M3 17h18"/>')+'Werkbalk';
+function readMode(on){document.body.classList.toggle('read',on);if(on){if(sel)clearSel();$('#pop').hidden=true;$('#menu').hidden=true;toast('Leesmodus: tik rechtsboven op Werkbalk om verder te schrijven')}if(book)onScroll()}
+$('#rd').onclick=()=>readMode(true);$('#rdx').onclick=()=>readMode(false);
+$('#erow').addEventListener('pointerdown',e=>{if(document.body.classList.contains('read')&&e.pointerType!=='touch'){e.stopPropagation();e.preventDefault()}},true);
 $('#mo').onclick=e=>{e.stopPropagation();$('#menu').hidden=!$('#menu').hidden};
 document.addEventListener('click',e=>{if(!e.target.closest('#menu'))$('#menu').hidden=true});
 $('#menu').addEventListener('click',async e=>{const m=e.target.closest('[data-m]')?.dataset.m;$('#menu').hidden=true;
