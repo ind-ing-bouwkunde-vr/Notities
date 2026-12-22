@@ -1299,7 +1299,7 @@ function cloudSegs(X,Y,W,H,bs){const b=bs||Math.max(16,Math.min(36,Math.min(W,H)
  for(let i=0;i<N;i++){const a=Q[i],c=Q[(i+1)%N],tx=c[0]-a[0],ty=c[1]-a[1],l=Math.hypot(tx,ty)||1,m=[(a[0]+c[0])/2,(a[1]+c[1])/2];S.push([a,[m[0]+ty/l*l*.62,m[1]-tx/l*l*.62],c])}return S}
 function cloudPath(c,X,Y,W,H,bs){const S=cloudSegs(X,Y,W,H,bs);c.moveTo(...S[0][0]);for(const[,k,e]of S)c.quadraticCurveTo(...k,...e);c.closePath()}
 function cloudPoly(X,Y,W,H,bs){const o=[];for(const[a,k,e]of cloudSegs(X,Y,W,H,bs))for(let i=0;i<8;i++){const t=i/8,u=1-t;o.push([u*u*a[0]+2*u*t*k[0]+t*t*e[0],u*u*a[1]+2*u*t*k[1]+t*t*e[1]])}o.push(o[0]);return o}
-const SHAPES=[['rect','Rechthoek'],['rr','Afgeronde rechthoek'],['el','Ovaal'],['cloud','Wolk (kader)'],['tri','Driehoek'],['dia','Ruit'],['star','Ster'],['heart','Hart'],['line','Lijn'],['arrow','Pijl'],['poly','Gebroken lijn'],['pgon','Eigen vorm (veelhoek)'],['lead','Aanduiding'],['dot','Bolletjes (wapening)']];
+const SHAPES=[['rect','Rechthoek'],['rr','Afgeronde rechthoek'],['el','Ovaal'],['cloud','Wolk (kader)'],['tri','Driehoek'],['dia','Ruit'],['star','Ster'],['heart','Hart'],['line','Lijn'],['arrow','Pijl'],['dim','Maatlijn'],['poly','Gebroken lijn'],['pgon','Eigen vorm (veelhoek)'],['lead','Aanduiding'],['dot','Bolletjes (wapening)']];
 const bandW=s=>s.lw*3;
 /* band: brede strook met een rand in de gekozen kleur; binnenin de gekozen vulling of arcering (bv. koker of huls rond wapening).
    Getekend op een klein hulpcanvas, zodat de binnenkant echt leeg blijft als er geen vulling is. */
@@ -1314,10 +1314,10 @@ function drawBand(c,s){const B=bandW(s),O=B+Math.max(1.6,s.lw*.7),T=c.getTransfo
  else{st(O,s.c);o.globalCompositeOperation='destination-out';st(B,'#000')}
  c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(oc,ox,oy);c.restore()}
 const polyOrLine=(c,s)=>{if(s.t==='poly')polyPath(c,s);else if(ISOPEN(s.t)){c.moveTo(s.x,s.y);c.lineTo(s.x+s.w,s.y+s.h)}else{const P=shPoly(s);c.moveTo(...P[0]);for(const q of P.slice(1))c.lineTo(...q);c.closePath()}};
-const ISOPEN=t=>t==='line'||t==='arrow'||t==='poly'||t==='lead';
+const ISOPEN=t=>t==='line'||t==='arrow'||t==='dim'||t==='poly'||t==='lead';
 const shBox=s=>[Math.min(s.x,s.x+s.w),Math.min(s.y,s.y+s.h),Math.abs(s.w),Math.abs(s.h)];
 function shPath(c,s){const[X,Y,W,H]=shBox(s);c.beginPath();
- if(s.t==='line'||s.t==='arrow'||s.t==='lead'){c.moveTo(s.x,s.y);c.lineTo(s.x+s.w,s.y+s.h);return}
+ if(s.t==='line'||s.t==='arrow'||s.t==='dim'||s.t==='lead'){c.moveTo(s.x,s.y);c.lineTo(s.x+s.w,s.y+s.h);return}
  if(s.t==='poly'){polyPath(c,s);return}
  if(s.t==='pgon'){const P=polyAbs(s);if(P.length){c.moveTo(...P[0]);for(const q of P.slice(1))c.lineTo(...q);c.closePath()}return}
  if(s.t==='rect')c.rect(X,Y,W,H);else if(s.t==='rr'){const r=Math.min(20,W/4,H/4);if(c.roundRect)c.roundRect(X,Y,W,H,r);else c.rect(X,Y,W,H)}
@@ -1332,9 +1332,11 @@ function drawShape(c,s){c.save();shPath(c,s);if(s.t==='dot'){c.fillStyle=s.c;c.f
  if(s.ls==='band'){drawBand(c,s);c.restore();return}
  if(s.ls==='dash')c.setLineDash([s.lw*3.5,s.lw*2.5]);else if(s.ls==='dot')c.setLineDash([.1,s.lw*2.4]);c.stroke();
  if(s.t==='lead'){c.setLineDash([]);c.beginPath();c.arc(s.x,s.y,Math.max(1,s.lw*.75),0,7);c.fill()}
+ if(s.t==='dim'){/* maatlijn: schuine streepjes aan beide uiteinden en korte hulplijnen dwars erop; de maat schrijf je zelf */c.setLineDash([]);const L=Math.hypot(s.w,s.h)||1,ux=s.w/L,uy=s.h/L,nx=-uy,ny=ux,T=4+s.lw*1.6,E=T*1.5;c.beginPath();
+  for(const[px,py]of[[s.x,s.y],[s.x+s.w,s.y+s.h]]){c.moveTo(px-(ux+nx)*T*.7071,py-(uy+ny)*T*.7071);c.lineTo(px+(ux+nx)*T*.7071,py+(uy+ny)*T*.7071);c.moveTo(px-nx*E,py-ny*E);c.lineTo(px+nx*E,py+ny*E)}c.lineWidth=Math.max(s.lw,1.2)*(s.lw<2?1.4:1.15);c.lineCap='butt';c.stroke()}
  if(s.t==='arrow'){c.setLineDash([]);const a=Math.atan2(s.h,s.w),L=8+s.lw*3,ex=s.x+s.w,ey=s.y+s.h;c.beginPath();c.moveTo(ex,ey);c.lineTo(ex-L*Math.cos(a-.45),ey-L*Math.sin(a-.45));c.lineTo(ex-L*Math.cos(a+.45),ey-L*Math.sin(a+.45));c.closePath();c.fill()}
  c.restore()}
-function shPoly(s){const[X,Y,W,H]=shBox(s);if(s.t==='line'||s.t==='arrow'||s.t==='lead')return[[s.x,s.y],[s.x+s.w,s.y+s.h]];if(s.t==='poly')return polyAbs(s);if(s.t==='pgon'){const P=polyAbs(s);return P.length?[...P,P[0]]:P}if(s.t==='cloud')return cloudPoly(X,Y,W,H,s.bs);
+function shPoly(s){const[X,Y,W,H]=shBox(s);if(s.t==='line'||s.t==='arrow'||s.t==='dim'||s.t==='lead')return[[s.x,s.y],[s.x+s.w,s.y+s.h]];if(s.t==='poly')return polyAbs(s);if(s.t==='pgon'){const P=polyAbs(s);return P.length?[...P,P[0]]:P}if(s.t==='cloud')return cloudPoly(X,Y,W,H,s.bs);
  if(s.t==='el'||s.t==='rr'||s.t==='dot')return ell(X+W/2,Y+H/2,W/2,H/2);if(s.t==='tri')return[[X+W/2,Y],[X+W,Y+H],[X,Y+H],[X+W/2,Y]];if(s.t==='dia')return[[X+W/2,Y],[X+W,Y+H/2],[X+W/2,Y+H],[X,Y+H/2],[X+W/2,Y]];
  if(s.t==='rect')return[[X,Y],[X+W,Y],[X+W,Y+H],[X,Y+H],[X,Y]];return genShape(s.t,X,Y,W,H)}
 function shHit(s,x,y,r){const P=shPoly(s);for(let i=1;i<P.length;i++)if(sd(x,y,P[i-1][0],P[i-1][1],P[i][0],P[i][1])<r+(s.ls==='band'?bandW(s)/2+1:s.lw/2))return true;return false}
@@ -1419,7 +1421,7 @@ function shapePop(btn){const k=set.shape,fl=k.fl||'none',ls=k.ls||'solid';
   if(b.dataset.sym){closePop();return placeSymbol(b.dataset.sym)}
   if(b.dataset.symx){const L=symList(),S=L.find(q=>q.id===b.dataset.symx);closePop();dlg({title:'Symbool verwijderen?',text:`"${S?.name||''}" verdwijnt uit Mijn symbolen. Wat je al getekend hebt, blijft staan.`,ok:'Verwijderen',danger:true}).then(ok=>{if(ok){symSave(L.filter(q=>q!==S));toast('Symbool verwijderd')}});return}
   if(b.dataset.snap){set.snap=set.snap===false;saveSet();closePop();return toast('Vastklikken '+(set.snap!==false?'aan':'uit'))}
-  if(b.dataset.v){k.t=b.dataset.v;polyPend=pgPend=null;toast(b.title);if(b.dataset.v==='poly')toast('Gebroken lijn: sleep een stuk, begin het volgende stuk aan het einde. Tik op het laatste punt om te stoppen.');if(b.dataset.v==='lead')toast('Aanduiding: sleep van het punt naar waar de tekst moet komen, en typ.');if(b.dataset.v==='pgon')toast('Eigen vorm: tik de hoekpunten na elkaar aan (of sleep een zijde). Tik op het eerste punt om te sluiten.');if(b.dataset.v==='dot')toast('Tik voor één bolletje, of sleep voor een rij met gelijke tussenafstand.')}
+  if(b.dataset.v){k.t=b.dataset.v;polyPend=pgPend=null;toast(b.title);if(b.dataset.v==='poly')toast('Gebroken lijn: sleep een stuk, begin het volgende stuk aan het einde. Tik op het laatste punt om te stoppen.');if(b.dataset.v==='lead')toast('Aanduiding: sleep van het punt naar waar de tekst moet komen, en typ.');if(b.dataset.v==='pgon')toast('Eigen vorm: tik de hoekpunten na elkaar aan (of sleep een zijde). Tik op het eerste punt om te sluiten.');if(b.dataset.v==='dim')toast('Maatlijn: sleep van het ene punt naar het andere. Ze klikt vast aan de hoeken van je vormen. Achteraf kan je de uiteinden verslepen.');if(b.dataset.v==='dot')toast('Tik voor één bolletje, of sleep voor een rij met gelijke tussenafstand.')}
   if(b.dataset.fl){k.fl=b.dataset.fl;if(k.fl!=='none')delete k.pat}if(b.dataset.ls)k.ls=b.dataset.ls;if(b.dataset.pat){if(b.dataset.pat==='none')delete k.pat;else k.pat=b.dataset.pat}if(b.dataset.rc)k.rc=+b.dataset.rc;if(b.dataset.dd)k.dd=parseFloat(b.dataset.dd);if(b.dataset.dg)k.dg=+b.dataset.dg;saveSet();closePop();
   if(m&&b.dataset.dd){for(const s of m.f)if(s.t==='dot'){const cx=s.x+s.w/2,cy=s.y+s.h/2;s.w=s.h=k.dd;s.x=r1(cx-k.dd/2);s.y=r1(cy-k.dd/2)}push(m.p.d.id,bb);redraw(m.p);save();showSel();return}
   if(m&&(b.dataset.fl||b.dataset.ls||b.dataset.pat||b.dataset.rc)){for(const s of m.f){if(b.dataset.fl){if(k.fl==='none')delete s.fl;else{s.fl=k.fl;delete s.pat}}if(b.dataset.ls){if(k.ls==='solid')delete s.ls;else s.ls=k.ls}if(b.dataset.pat&&(!ISOPEN(s.t)||s.ls==='band')){if(k.pat)s.pat=k.pat;else delete s.pat}if(b.dataset.rc&&s.t==='poly')s.rc=k.rc}push(m.p.d.id,bb);redraw(m.p);save()}})}
@@ -1434,7 +1436,7 @@ function selBox(){if(!sel)return null;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(cons
 
 /* hoekpunten aanpassen: bij één geselecteerde lijn, gebroken lijn of eigen vorm.
    Sleep een punt om het te verplaatsen, dubbeltik om het weg te halen, sleep een tussenbolletje om een punt toe te voegen. */
-const VTX=['poly','pgon','line','arrow','lead'];
+const VTX=['poly','pgon','line','arrow','dim','lead'];
 function vtxGet(f){return f.t==='poly'||f.t==='pgon'?polyAbs(f):f.t==='lead'?[[f.x,f.y]]:[[f.x,f.y],[f.x+f.w,f.y+f.h]]}
 function vtxSet(f,P,p){if(f.t==='poly'||f.t==='pgon')return setPolyAbs(f,P);if(f.t==='lead'){const ex=f.x+f.w,ey=f.y+f.h;f.x=r1(P[0][0]);f.y=r1(P[0][1]);f.w=r1(ex-f.x);f.h=r1(ey-f.y);leadSync(p);return}
  f.x=r1(P[0][0]);f.y=r1(P[0][1]);f.w=r1(P[1][0]-P[0][0]);f.h=r1(P[1][1]-P[0][1])}
