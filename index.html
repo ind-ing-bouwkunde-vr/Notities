@@ -797,18 +797,19 @@ function hlBand(p,x0,x1,cy,R){const M=book?.media||{};let best=null;
   const rows=new Float32Array(H);for(let y=0;y<H;y++){let n=0;for(let xx=0;xx<W;xx++)if(ink((y*W+xx)*4))n++;rows[y]=n}
   const th=Math.max(1,W*.006),on=y=>rows[y]>=th,c0=Math.round((cy-ay)*k);let s0=-1;
   for(let d=0;d<=Math.round(R*.6*k);d++){if(c0-d>=0&&c0-d<H&&on(c0-d)){s0=c0-d;break}if(c0+d<H&&c0+d>=0&&on(c0+d)){s0=c0+d;break}}if(s0<0)continue;
-  const gap=Math.round(1.2*k);let t=s0,b2=s0,g=0;for(let y=s0-1;y>=0;y--){if(on(y)){t=y;g=0}else if(++g>gap)break}g=0;for(let y=s0+1;y<H;y++){if(on(y)){b2=y;g=0}else if(++g>gap)break}
+  const gap=Math.round(1*k);let t=s0,b2=s0,g=0;for(let y=s0-1;y>=0;y--){if(on(y)){t=y;g=0}else if(++g>gap)break}g=0;for(let y=s0+1;y<H;y++){if(on(y)){b2=y;g=0}else if(++g>gap)break}
   const top=ay+t/k,bot=ay+(b2+1)/k;if(bot-top<3||bot-top>R*1.6)continue;
-  let l=-1,r=-1;for(let xx=0;xx<W;xx++){let n=0;for(let y=t;y<=b2;y++)if(ink((y*W+xx)*4))n++;if(n){if(l<0)l=xx;r=xx}}
-  const cand={top,bot,l:l<0?null:ax+l/k,r:r<0?null:ax+(r+1)/k};if(!best||Math.abs((top+bot)/2-cy)<Math.abs((best.top+best.bot)/2-cy))best=cand}
+  const cols=new Uint8Array(W);for(let xx=0;xx<W;xx++){for(let y=t;y<=b2;y++)if(ink((y*W+xx)*4)){cols[xx]=1;break}}
+  const cand={top,bot,ax,k,cols};if(!best||Math.abs((top+bot)/2-cy)<Math.abs((best.top+best.bot)/2-cy))best=cand}
  return best}
 function hlSnap(p,st){const P=st.p,n=P.length/3;if(n<2)return;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;const ys=[];for(let i=0;i<P.length;i+=3){x0=Math.min(x0,P[i]);x1=Math.max(x1,P[i]);y0=Math.min(y0,P[i+1]);y1=Math.max(y1,P[i+1]);ys.push(P[i+1])}
  const dx=x1-x0;if(dx<14||y1-y0>Math.max(st.w*1.2,dx*.3))return;ys.sort((a,b)=>a-b);let cy=ys[ys.length>>1],w=st.w;
  const B=hlBand(p,x0-st.w*.6,x1+st.w*.6,cy,Math.max(st.w*1.3,24));
- if(B){const h=B.bot-B.top;cy=(B.top+B.bot)/2;w=h+Math.max(2.5,h*.35);const e=h*.3;
+ if(B){const h=B.bot-B.top;cy=(B.top+B.bot)/2;w=h+Math.max(1,h*.12);const e=h*.3;
   /* begin en einde op de letters leggen, maar niet doorlopen tot in het vorige of volgende woord */
-  if(B.l!=null&&B.l>x0-e&&B.l<x1)x0=Math.max(B.l-h*.12,x0-e);if(B.r!=null&&B.r<x1+e&&B.r>x0)x1=Math.min(B.r+h*.12,x1+e)}
- const cap=st.tip==='q'?0:w/2;let a=x0+cap*.85,b=x1-cap*.85;if(b<a){a=b=(x0+x1)/2}
+  const C=B.cols,X=i=>B.ax+i/B.k;let i0=-1,i1=-1;for(let i=0;i<C.length;i++){if(!C[i])continue;const xl=X(i),xr=X(i+1);if(i0<0&&xl>=x0-e&&xl<=x1)i0=i;if(xr<=x1+e&&xr>=x0)i1=i}
+  if(i0>=0&&i1>=i0){x0=X(i0)-h*.05;x1=X(i1+1)+h*.05}}
+ const cap=w/2;let a=x0+cap,b=x1-cap;if(b<a){a=b=(x0+x1)/2}
  st.p=[r1(a),r1(cy),.5,r1(b),r1(cy),.5];st.w=r1(w);st.sh=1}
 function simplify(s){const p=s.p,n=p.length/3;if(s.sh||n<5)return;const keep=new Uint8Array(n);keep[0]=keep[n-1]=1;const eps=Math.max(.08,Math.min(.25,s.w*.06)),stack=[[0,n-1]];
  while(stack.length){const[a,b]=stack.pop();let m=0,id=-1;for(let i=a+1;i<b;i++){let d=sd(p[i*3],p[i*3+1],p[a*3],p[a*3+1],p[b*3],p[b*3+1]);const dp=Math.abs(p[i*3+2]-(p[a*3+2]+(p[b*3+2]-p[a*3+2])*(i-a)/(b-a)));if(dp>.12)d=Math.max(d,eps*1.01);if(d>m){m=d;id=i}}if(m>eps&&id>0){keep[id]=1;stack.push([a,id],[id,b])}}
@@ -1892,7 +1893,7 @@ const up=e=>{
   const t=nodeAt(p,a.x,a.y),b=snap(p.d);if(t&&t!==n){link(p,n,t,null,true);push(p.d.id,b);redraw(p);save();showMM();return}
   if(!t){const c=newNode(p,a.x,a.y),main=styleChild(p,n,c);c.x=r1(a.x-c.w/2);c.y=r1(a.y-c.h/2);clampNode(c,p.d);link(p,n,c,c.c);lastEdgeW(p,c,main);push(p.d.id,b);redraw(p);save();selNode(p,c);afterNew(p,c)}return}
  if(a.k==='tap'){if(e.type==='pointerup'&&Math.hypot(e.clientX-a.x,e.clientY-a.y)<10){const p=pageOf(a.pg),[x,y]=loc(e,a.pg);newText(p,x,y)}return}
- if(a.k==='draw'){if(a.st.p.length){if(a.st.sh&&a.st.p.length===3)delete a.st.sh;if(a.st.k==='hl')hlSnap(a.p,a.st);simplify(a.st);a.p.d.s.push(a.st);if(a.p.ctx)drawStroke(a.p.ctx,a.st);if(a.p.hx)drawStroke(a.p.hx,a.st);push(a.p.d.id,a.b);save()}endLive(a.p)}
+ if(a.k==='draw'){if(a.st.p.length){if(a.st.sh&&a.st.p.length===3)delete a.st.sh;if(a.st.k==='hl'&&set.hl.snap!==false)hlSnap(a.p,a.st);simplify(a.st);a.p.d.s.push(a.st);if(a.p.ctx)drawStroke(a.p.ctx,a.st);if(a.p.hx)drawStroke(a.p.hx,a.st);push(a.p.d.id,a.b);save()}endLive(a.p)}
  if(a.k==='er'){if(a.ch){redraw(a.p);push(a.p.d.id,a.b);save()}if(e.pointerType==='touch'||set.tool!=='er'||e.type==='pointercancel')hideEcur()}
  if((a.k==='mv'&&a.moved)||(a.k==='rs'&&a.f)){if(sel.f?.length&&a.k==='mv')attachShapes(sel.p.d,sel.f);for(const s of sel.s){BB.delete(s);s.p=s.p.map((v,i)=>i%3===2?v:r1(v));s.w=Math.round(s.w*100)/100}for(const t of sel.t){t.x=r1(t.x);t.y=r1(t.y)}for(const m of [...sel.im,...sel.n,...sel.f]){m.x=r1(m.x);m.y=r1(m.y);m.w=r1(m.w);m.h=r1(m.h)}push(a.p.d.id,a.b);texts(a.p);redraw(a.p);save();showSel()}
  if(a.k==='cut'){endLive(a.p);if(e.type!=='pointerup')return;const bx=[Math.min(a.sx,a.x),Math.min(a.sy,a.y),Math.max(a.sx,a.x),Math.max(a.sy,a.y)];if(bx[2]-bx[0]<8||bx[3]-bx[1]<8)return toast('Sleep een rechthoek rond wat je wil knippen');cutMenu(a.p,bx,e.clientX,e.clientY);return}
@@ -1978,6 +1979,7 @@ function penPanel(btn){const k=TK();set.fav=set.fav||[];const R=RNG[k],grid=CPAG
  <div class="ppr"><span>Grootte</span><button data-st="w:-1">−</button><input type="range" data-r="w" min="${R[0]}" max="${R[1]}" step="${R[2]}"><button data-st="w:1">+</button><b data-o="w"></b></div>
  <div class="ppr"><span>Dekking</span><button data-st="a:-1">−</button><input type="range" class="chk2" data-r="a" min="5" max="100" step="1"><button data-st="a:1">+</button><b data-o="a"></b></div>
  <label class="ppg"><span>Lijnen recht maken</span><input type="checkbox" data-ln></label>
+ ${k==='hl'?'<label class="ppg"><span>Tekst in PDF netjes markeren</span><input type="checkbox" data-hs></label>':''}
  <div class="ppc">${grid.map(c=>`<button data-c="${c}" style="background:${c}" title="${c}"></button>`).join('')}<button class="cpm" data-more title="Meer kleuren: monsters, spectrum en pipet"></button></div>
  <h4>Favoriete pennen</h4><div class="ppf"></div></div>`,el=>{
   const prev=el.querySelector('.ppn');
@@ -1986,7 +1988,7 @@ function penPanel(btn){const k=TK();set.fav=set.fav||[];const R=RNG[k],grid=CPAG
    el.querySelectorAll('[data-ls]').forEach(b=>b.classList.toggle('on',b.dataset.ls===o.ls));
    el.querySelector('[data-r=w]').value=o.w;el.querySelector('[data-o=w]').textContent=k==='pen'?(+o.w).toFixed(1):Math.round(o.w);
    const ar=el.querySelector('[data-r=a]');ar.value=Math.round(o.a*100);ar.style.setProperty('--cc',o.c);el.querySelector('[data-o=a]').textContent=Math.round(o.a*100)+'%';
-   el.querySelector('[data-ln]').checked=!!set[k].line;
+   el.querySelector('[data-ln]').checked=!!set[k].line;{const hs=el.querySelector('[data-hs]');if(hs)hs.checked=set.hl.snap!==false}
    el.querySelectorAll('.ppc [data-c]').forEach(b=>b.classList.toggle('on',b.dataset.c===o.c));
    const fv=set.fav.filter(f=>f.k===k);el.querySelector('.ppf').innerHTML=fv.map(f=>`<button class="fv" data-fv="${set.fav.indexOf(f)}" title="Tik om te gebruiken"><canvas width="120" height="56"></canvas><i data-fd title="Verwijderen">${I.trash}</i></button>`).join('')+`<button class="fv add" data-fa title="Huidige pen toevoegen">${I.plus}</button>${fv.length?'':'<p>Voeg hier je favoriete pennen toe voor snelle toegang.</p>'}`;
    el.querySelectorAll('.fv[data-fv]').forEach(b=>{const x=b.querySelector('canvas').getContext('2d');x.scale(2,2);previewStroke(x,set.fav[+b.dataset.fv],60,28)})};
@@ -1994,7 +1996,8 @@ function penPanel(btn){const k=TK();set.fav=set.fav||[];const R=RNG[k],grid=CPAG
   const setA=a=>{set[k].a=Math.max(.05,Math.min(1,a))};
   prev.addEventListener('input',e=>{const r=e.target.dataset.r;if(r==='w')setW(+e.target.value);if(r==='a')setA(e.target.value/100);sync()});
   prev.addEventListener('change',()=>saveSet());
-  prev.addEventListener('click',e=>{const t=e.target.closest('button,input[data-ln]');if(!t)return;
+  prev.addEventListener('click',e=>{const t=e.target.closest('button,input[data-ln],input[data-hs]');if(!t)return;
+   if(t.dataset.hs!==undefined){set.hl.snap=t.checked;saveSet();return toast(t.checked?'Markeren over tekst: recht en op maat':'Markeren over tekst: zoals je het tekent')}
    if(t.dataset.ln!==undefined){set[k].line=t.checked;saveSet();return}
    if(t.dataset.pt){if(k==='pen')set.pen.t=t.dataset.pt;else set.hl.tip=t.dataset.pt}
    else if(t.dataset.ls)set.pen.ls=t.dataset.ls;
