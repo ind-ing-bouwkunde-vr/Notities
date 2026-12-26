@@ -1883,7 +1883,7 @@ function tools(){polyPend=pgPend=null;
  const k=TK();if(set.pal[k])pal10(k);const pal=set.pal[k];
  const kc=set.tool==='mm'&&mmSel&&/^#[0-9a-f]{6}$/i.test(mmSel.n.c||'')?kcol(mmSel.n.c):null;
  $('#sws').innerHTML=(kc?`<button class="sw kc${set.pen.c===kc?' on':''}" data-kc="${kc}" style="background:${kc}" title="Kaderkleur: schrijf en typ in de kleur van dit vakje"></button>`:'')+(pal?`<span class="swg">`+pal.map((c,i)=>`<button class="sw${set[k].c===c?' on':''}" data-i="${i}" style="background:${c}" title="Kleur – tik nog eens om deze kleur te wijzigen"></button>`).join('')+`</span><button class="sw cc" id="ce" title="Kleuren en paletten"></button>`
-  :`<span style="font-size:14px;color:var(--mut);padding:0 6px">${k==='sel'?'Omcirkel met de pen, sleep om te verplaatsen':k==='cut'?'Sleep met de pen een rechthoek rond een stuk van je PDF':'Penknop ingedrukt = gum'}</span>`);
+  :'');
  if(!RNG[k]){$('#szs').innerHTML='';return}
  const[a,b,s]=RNG[k];
  $('#szs').innerHTML=`<span class="pws">${set.pw[k].map((w,i)=>`<button class="wp" data-w="${i}" title="${k==='text'?'Vaste tekstgrootte':'Vaste dikte'} ${i+1} – ${k==='pen'||k==='hl'||k==='mm'?'tik nog eens op de pen om de dikte te regelen':'stel ze in met de schuifbalk'}"><i${k==='text'?' class="ta"':''}>${k==='text'?'A':''}</i></button>`).join('')}</span><input type="range" id="rng" min="${a}" max="${b}" step="${s}" value="${set[k].w}" aria-label="${k==='text'?'Tekstgrootte':'Dikte'}"${k==='pen'||k==='hl'||k==='mm'?' hidden':''}><span id="rv"${k==='pen'||k==='hl'||k==='mm'?' hidden':''}></span>`;
