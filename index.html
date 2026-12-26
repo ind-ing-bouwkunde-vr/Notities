@@ -186,7 +186,7 @@ body.pane #tabs{display:none}
 .seg button{height:34px;padding:0 12px;border-radius:8px;font-size:14px;color:var(--mut)}
 .seg button.on{background:var(--bar);color:var(--ac);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .ph select{height:40px;border-radius:10px;border:1px solid var(--ln);background:var(--bar);padding:0 8px;font-size:14px}
-.ph .pb{height:40px;padding:0 10px;border-radius:10px;display:inline-flex;align-items:center;gap:4px;color:var(--ink)}.ph .pb:hover{background:var(--act)}
+.ph .pb{height:40px;padding:0 10px;border-radius:10px;display:inline-flex;align-items:center;gap:4px;color:var(--ink)}.pb.on{background:var(--act);color:var(--ac)}.ph .pb:hover{background:var(--act)}
 .pg{position:relative;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.14),0 10px 28px rgba(0,0,0,.08);overflow:hidden;user-select:none;-webkit-user-select:none}
 .pg canvas{position:absolute;inset:0;width:100%;height:100%}
 .ly{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
@@ -379,6 +379,12 @@ const putFolders=()=>{foldersUpd=Date.now();putFoldersLocal()};
 const delBook=id=>{mem.delete(id);if(!db)return;try{db.transaction('books','readwrite').objectStore('books').delete(id)}catch(e){}};
 
 /* ---------- tekenen ---------- */
+/* hulplijnen in de extra ruimte onder of naast een A4 (lichtgrijze ruitjes, zelfde afstand als Ruitjes) */
+const hasXtra=d=>d.szk==='a4r'||d.szk==='a4o';
+function drawXg(c,d){if(!hasXtra(d))return;const[W,H]=dims(d),[w,h]=DIM[d.o],g=18.9,x0=d.szk==='a4r'?w:0,y0=d.szk==='a4o'?h:0;
+ c.save();c.beginPath();c.rect(x0,y0,W-x0,H-y0);c.clip();c.fillStyle='#fff';c.fillRect(x0,y0,W-x0,H-y0);c.strokeStyle='#d8dae0';c.lineWidth=.7;c.beginPath();
+ for(let x=g;x<W;x+=g){c.moveTo(x,y0);c.lineTo(x,H)}for(let y=g;y<H;y+=g){c.moveTo(x0,y);c.lineTo(W,y)}c.stroke();
+ c.strokeStyle='#c9cbd2';c.lineWidth=.9;c.setLineDash([5,4]);c.beginPath();if(x0){c.moveTo(x0,0);c.lineTo(x0,H)}else{c.moveTo(0,y0);c.lineTo(W,y0)}c.stroke();c.restore()}
 function drawBg(c,bg,W,H){
  c.fillStyle='#fff';c.fillRect(0,0,W,H);
  if(bg==='lines'){c.strokeStyle='#c8d4e8';c.lineWidth=.8;c.beginPath();for(let y=90;y<H-20;y+=30.2){c.moveTo(0,y);c.lineTo(W,y)}c.stroke();c.strokeStyle='#f0b8c8';c.beginPath();c.moveTo(72,0);c.lineTo(72,H);c.stroke()}
@@ -503,7 +509,7 @@ function getImg(mid,src){let im=imgC.get(mid);if(!im){im=new Image();im.onload=(
 function attachShapes(d,list){const ns=d.n||[];for(const f of list||[]){const[X,Y,W,H]=shBox(f),cx=X+W/2,cy=Y+H/2;let hit=null;for(let i=ns.length-1;i>=0;i--){const n=ns[i];if(cx>=n.x&&cx<=n.x+n.w&&cy>=n.y&&cy<=n.y+n.h){hit=n;break}}
  if(hit){f.at=hit.id;f.ox=r1(f.x-hit.x);f.oy=r1(f.y-hit.y)}else{delete f.at;delete f.ox;delete f.oy}}}
 function syncShapes(d){if(!d.f?.length||!d.n?.length)return;let N=null;for(const f of d.f){if(!f.at)continue;N=N||new Map(d.n.map(n=>[n.id,n]));const n=N.get(f.at);if(!n){delete f.at;delete f.ox;delete f.oy;continue}f.x=n.x+f.ox;f.y=n.y+f.oy}}
-function paint(c,d,W,H,txt,M){syncShapes(d);drawBg(c,d.bg,W,H);M=M||book?.media||{};for(const m of d.im||[]){const src=M[m.m];if(!src)continue;const im=getImg(m.m,src);if(im.complete&&im.naturalWidth)c.drawImage(im,m.x,m.y,m.w,m.h)}paintMM(c,d);for(const f of d.f||[])drawShape(c,f);for(const s of d.s)drawStroke(c,s);if(txt)drawTexts(c,d,W)}
+function paint(c,d,W,H,txt,M){syncShapes(d);drawBg(c,d.bg,W,H);if(d.xg)drawXg(c,d);M=M||book?.media||{};for(const m of d.im||[]){const src=M[m.m];if(!src)continue;const im=getImg(m.m,src);if(im.complete&&im.naturalWidth)c.drawImage(im,m.x,m.y,m.w,m.h)}paintMM(c,d);for(const f of d.f||[])drawShape(c,f);for(const s of d.s)drawStroke(c,s);if(txt)drawTexts(c,d,W)}
 
 /* ---------- bibliotheek ---------- */
 let books=[],book=null;
@@ -649,7 +655,7 @@ async function closePane(){if(!paneEl)return;await paneFlush();if(!paneEl)return
 async function swapPane(){if(!paneId||!book)return;const r=paneId,l=book.id;await paneFlush();saveVS();flush();await reloadBook(r);
  paneId=null;const b=books.find(x=>x.id===r);if(!b)return;openTab(b);openPane(l)}
 window.addEventListener('message',e=>{if(e.data?.nt==='close'&&paneEl&&e.source===paneEl.contentWindow)closePane()});
-function tpl(d,i){return`<section class="pw" data-i="${i}"><div class="ph"><b>Pagina ${i+1}</b><button class="pb pset" data-a="set" title="Pagina-instellingen: staand/liggend, formaat, achtergrond">${sv('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>')}</button><span class="pctl"><span class="seg"><button data-a="o" data-v="p" class="${d.o==='p'?'on':''}">Staand</button><button data-a="o" data-v="l" class="${d.o==='l'?'on':''}">Liggend</button></span><select data-a="sz" aria-label="Paginaformaat">${PSZ.map(([v,l])=>`<option value="${v}"${v===pszOf(d)?' selected':''}>${l}</option>`).join('')}</select><select data-a="bg" aria-label="Achtergrond">${BG.map(([v,l])=>`<option value="${v}"${v===d.bg?' selected':''}>${l}</option>`).join('')}</select><button class="pb" data-a="pdf" title="Enkel deze pagina als PDF">${I.dl}</button><button class="pb" data-a="del" title="Pagina verwijderen">${I.trash}</button></span><span class="sp"></span><button class="pb" data-a="ins" title="Lege pagina hierna invoegen">${I.plus}Pagina</button></div><div class="pg"><canvas></canvas><div class="ly"></div></div></section>`}
+function tpl(d,i){return`<section class="pw" data-i="${i}"><div class="ph"><b>Pagina ${i+1}</b><button class="pb pset" data-a="set" title="Pagina-instellingen: staand/liggend, formaat, achtergrond">${sv('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>')}</button><span class="pctl"><span class="seg"><button data-a="o" data-v="p" class="${d.o==='p'?'on':''}">Staand</button><button data-a="o" data-v="l" class="${d.o==='l'?'on':''}">Liggend</button></span><select data-a="sz" aria-label="Paginaformaat">${PSZ.map(([v,l])=>`<option value="${v}"${v===pszOf(d)?' selected':''}>${l}</option>`).join('')}</select><select data-a="bg" aria-label="Achtergrond">${BG.map(([v,l])=>`<option value="${v}"${v===d.bg?' selected':''}>${l}</option>`).join('')}</select><button class="pb pxg${d.xg?' on':''}" data-a="xg" title="Hulplijnen in de extra ruimte onder of naast de pagina">${sv('<path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18"/>')}</button><button class="pb" data-a="pdf" title="Enkel deze pagina als PDF">${I.dl}</button><button class="pb" data-a="del" title="Pagina verwijderen">${I.trash}</button></span><span class="sp"></span><button class="pb" data-a="ins" title="Lege pagina hierna invoegen">${I.plus}Pagina</button></div><div class="pg"><canvas></canvas><div class="ly"></div></div></section>`}
 function build(){SN.clear();
  if(io)io.disconnect();sel=null;$('#selbar').hidden=true;mmSel=null;$('#mmbar').hidden=true;
  pagesEl.innerHTML=book.pages.map(tpl).join('');
@@ -676,7 +682,7 @@ function redraw(p){p.dirty=true;render(p)}
 function redrawRect(p,b){const s=pscale(p);if(!p.vis||!p.ctx||p.s!==s||p.dirty)return redraw(p);const[W,H]=dims(p.d),x0=Math.max(0,b[0]),y0=Math.max(0,b[1]),x1=Math.min(W,b[2]),y1=Math.min(H,b[3]);if(x1<=x0||y1<=y0)return;
  for(const c of [p.ctx,p.hc&&p.hc.style.display!=='none'?p.hx:null]){if(!c)continue;c.save();c.beginPath();c.rect(x0,y0,x1-x0,y1-y0);c.clip();c.clearRect(x0,y0,x1-x0,y1-y0);paint(c,p.d,W,H);c.restore()}}
 function queueErase(a,b){if(b){a.db=a.db?[Math.min(a.db[0],b[0]),Math.min(a.db[1],b[1]),Math.max(a.db[2],b[2]),Math.max(a.db[3],b[3])]:b.slice()}else a.full=true;if(a.er)return;a.er=requestAnimationFrame(()=>{a.er=0;if(a.full){a.full=false;a.db=null;return redraw(a.p)}if(a.db){const d=a.db;a.db=null;redrawRect(a.p,[d[0]-2,d[1]-2,d[2]+2,d[3]+2])}})}
-function refreshPage(p){p.w.querySelectorAll('[data-a=o]').forEach(b=>b.classList.toggle('on',b.dataset.v===p.d.o));p.w.querySelector('select[data-a=bg]').value=p.d.bg;p.w.querySelector('select[data-a=sz]').value=pszOf(p.d);texts(p);layout();redraw(p)}
+function refreshPage(p){p.w.querySelectorAll('[data-a=o]').forEach(b=>b.classList.toggle('on',b.dataset.v===p.d.o));p.w.querySelector('select[data-a=bg]').value=p.d.bg;p.w.querySelector('select[data-a=sz]').value=pszOf(p.d);p.w.querySelector('[data-a=xg]')?.classList.toggle('on',!!p.d.xg);texts(p);layout();redraw(p)}
 
 /* tekstvakken */
 function texts(p){p.ly.innerHTML='';for(const t of p.d.t)mkText(p,t)}
@@ -705,7 +711,7 @@ let lastEd=null;
 function newText(p,x,y){const f=Math.round(set.text.w);const b=snap(p.d);const t={id:uid(),x:r1(Math.max(0,x-4)),y:r1(Math.max(0,y-f*.75)),f,c:set.text.c,v:''};p.d.t.push(t);const ed=mkText(p,t);ed._b=b;ed.focus();return t}
 
 /* ongedaan maken */
-const snap=d=>JSON.stringify({o:d.o,bg:d.bg,...(d.sz?{sz:d.sz,szk:d.szk}:{}),s:d.s,t:d.t,im:d.im||[],n:d.n||[],e:d.e||[],f:d.f||[]});
+const snap=d=>JSON.stringify({o:d.o,bg:d.bg,xg:d.xg||0,...(d.sz?{sz:d.sz,szk:d.szk}:{}),s:d.s,t:d.t,im:d.im||[],n:d.n||[],e:d.e||[],f:d.f||[]});
 const SN=new Map(),snapB=d=>SN.get(d.id)||snap(d);
 function push(pid,b){if(pid==='*')touchDiff(b);else touch(pid);const a=pid==='*'?JSON.stringify(book.pages):snap(book.pages.find(d=>d.id===pid));if(pid==='*')SN.clear();else SN.set(pid,a);undo.push({pid,b,a});if(undo.length>200)undo.shift();redo=[];ub()}
 function apply(e,k){SN.clear();
@@ -727,6 +733,9 @@ window.addEventListener('pagehide',flush);
 pagesEl.addEventListener('click',async e=>{
  const b=e.target.closest('button[data-a]');if(!b)return;const i=+b.closest('.pw').dataset.i;const p=P[i];
  if(b.dataset.a==='o'){if(p.d.o===b.dataset.v)return;const s=snap(p.d);p.d.o=b.dataset.v;if(p.d.szk)setSize(p.d,p.d.szk);for(const t of p.d.t){const[W]=dims(p.d);t.x=Math.min(t.x,W-80)}push(p.d.id,s);refreshPage(p);save()}
+ if(b.dataset.a==='xg'){if(!hasXtra(p.d))return toast('Kies eerst A4 + ruimte onder of A4 + ruimte opzij');const on=!p.d.xg,others=book.pages.filter(d=>d!==p.d&&hasXtra(d)&&!!d.xg!==on);
+  if(others.length&&await dlg({title:on?'Hulplijnen op alle pagina\'s?':'Hulplijnen overal weghalen?',text:on?'Wil je ook op de andere pagina\'s met extra ruimte hulplijnen?':'Wil je ze ook op de andere pagina\'s weghalen?',ok:'Alle pagina\'s',no:'Alleen deze'})){const s=JSON.stringify(book.pages);for(const d of [p.d,...others])on?d.xg=1:delete d.xg;push('*',s);build();save();return}
+  const s0=snap(p.d);on?p.d.xg=1:delete p.d.xg;push(p.d.id,s0);refreshPage(p);save();return}
  if(b.dataset.a==='set'){b.closest('.ph').classList.toggle('open');return}
  if(b.dataset.a==='ins')insPage(i,p.d.o);
  if(b.dataset.a==='pdf')pdf(book,[p.d],`${book.name} - pagina ${i+1}`);
