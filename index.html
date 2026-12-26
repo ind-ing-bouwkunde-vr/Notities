@@ -213,6 +213,7 @@ body.pane #tabs{display:none}
     <button class="tbtn" data-tool="shape" title="Vormen: sleep met de pen om een vorm of kader te tekenen (V)"></button>
     <button class="tbtn" data-tool="mm" title="Mindmap: tik voor een titel, + voegt takken toe, schrijf er met de pen in (K)"></button>
     <button class="tbtn" data-tool="sel" title="Selecteren: omcirkel met de pen (S)"></button>
+    <button class="tbtn" data-tool="cut" title="Knippen: sleep een rechthoek rond een stuk van je PDF of afbeelding"></button>
     <button class="tbtn" id="img" title="Afbeelding invoegen"></button><input type="file" id="imgf" accept="image/*" hidden>
     <span class="sep"></span>
 
@@ -312,6 +313,7 @@ const I={
  plus:sv('<path d="M12 5v14M5 12h14"/>'),
  sel:sv('<path d="M7 17c-3-1.5-4-4-2.5-6.5C6.5 7 12 5.5 16 6.5s5 4 3 6.5-6.5 3.5-10 3" stroke-dasharray="2.6 2.4"/><path d="M8 15l-1 6 3-2"/>'),
  ln:sv('<path d="M5 19L19 5"/><circle cx="5" cy="19" r="1.6" fill="currentColor"/><circle cx="19" cy="5" r="1.6" fill="currentColor"/>'),
+ cut:sv('<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 8.1L20 20M8.1 15.9L20 4"/>'),
  copy:sv('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/>'),
  img:sv('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/>'),
  up:sv('<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>'),
@@ -1514,6 +1516,40 @@ function pasteAt(p,x,y){if(!CLIP)return;const[W,H]=dims(p.d),[bx0,by0,bx1,by1]=C
  push(p.d.id,b);texts(p);redraw(p);save();set.tool='sel';saveSet();tools();sel={p,s:C.s,t:C.t,im:C.im,n:C.n,f:C.f};showSel();toast('Geplakt')}
 function pasteMenu(p,x,y,cx,cy){const a=document.createElement('i');a.style.cssText=`position:fixed;left:${cx}px;top:${cy}px;width:1px;height:1px`;document.body.append(a);
  openPop(a,`<button class="po" data-v="paste">${I.copy}<span>Hier plakken</span></button>`,null,()=>{closePop();pasteAt(p,x,y)});a.remove()}
+/* ---------- lang drukken: plakken (uit de app of van het klembord van je tablet) ---------- */
+function anchorAt(cx,cy){const a=document.createElement('i');a.style.cssText=`position:fixed;left:${cx}px;top:${cy}px;width:1px;height:1px`;document.body.append(a);setTimeout(()=>a.remove(),0);return a}
+function lpMenu(p,x,y,cx,cy){try{navigator.vibrate?.(15)}catch(e){}
+ openPop(anchorAt(cx,cy),`${CLIP?`<button class="po" data-v="app">${I.copy}<span>Hier plakken</span></button>`:''}<button class="po" data-v="clip">${I.copy}<span>Plakken van het klembord</span></button><p class="mhint" style="margin:2px 8px 6px">Het klembord: een afbeelding of tekst die je in een andere app kopieerde.</p>`,null,
+  b=>{closePop();if(b.dataset.v==='app')return pasteAt(p,x,y);if(b.dataset.v==='clip')clipPaste(p,x,y)})}
+async function clipPaste(p,x,y){
+ try{const items=await navigator.clipboard.read();for(const it of items){const ty=it.types.find(t=>t.startsWith('image/'));if(ty)return insImgAt(p,await it.getType(ty),x,y)}
+  for(const it of items)if(it.types.includes('text/plain')){const tx=await(await it.getType('text/plain')).text();if(tx.trim())return insTextAt(p,tx,x,y)}
+  return toast(CLIP?'Het klembord is leeg. Kies Hier plakken voor wat je in de app kopieerde.':'Het klembord is leeg')}
+ catch(err){try{const tx=await navigator.clipboard.readText();if(tx&&tx.trim())return insTextAt(p,tx,x,y)}catch(e2){}toast('Het klembord lezen lukt niet. Sta het toe als je browser het vraagt, en probeer opnieuw.')}}
+async function insImgAt(p,blob,x,y){try{const{src,w,h}=await shrink(blob,1800);const mid=uid();book.media=book.media||{};book.media[mid]=src;const[W,H]=dims(p.d);let iw=Math.min(W*.6,w),ih=iw*h/w;if(ih>H*.6){ih=H*.6;iw=ih*w/h}
+  const m={id:uid(),m:mid,x:r1(Math.max(0,Math.min(W-iw,x-iw/2))),y:r1(Math.max(0,Math.min(H-ih,y-ih/2))),w:r1(iw),h:r1(ih)};const b=snap(p.d);(p.d.im=p.d.im||[]).push(m);push(p.d.id,b);redraw(p);save();
+  set.tool='sel';saveSet();tools();sel={p,s:[],t:[],im:[m],n:[],f:[]};showSel();toast('Geplakt: sleep om te verplaatsen, sleep de hoek om te schalen')}catch(err){toast('Deze afbeelding kon niet geplakt worden')}}
+function insTextAt(p,tx,x,y){const f=Math.round(set.text.w),b=snap(p.d),t={id:uid(),x:r1(Math.max(0,x)),y:r1(Math.max(0,y)),f,c:set.text.c,v:tx.replace(/\r\n?/g,'\n')};p.d.t.push(t);push(p.d.id,b);texts(p);redraw(p);save();toast('Tekst geplakt')}
+sc.addEventListener('contextmenu',e=>{if(e.target.closest('.pg')&&!e.target.closest('.tb,.mme,input,textarea'))e.preventDefault()});
+
+/* ---------- knippen: een stuk van de PDF (of een afbeelding) als losse afbeelding ---------- */
+function cutPreview(a){const c=a.p.lx,[W,H]=dims(a.p.d);if(!c)return;c.clearRect(0,0,W,H);const x0=Math.min(a.sx,a.x),y0=Math.min(a.sy,a.y),w=Math.abs(a.x-a.sx),h=Math.abs(a.y-a.sy);
+ c.save();c.fillStyle='rgba(138,45,90,.08)';c.fillRect(x0,y0,w,h);c.strokeStyle='#8a2d5a';c.lineWidth=1.6/z;c.setLineDash([7/z,5/z]);c.strokeRect(x0,y0,w,h);c.restore()}
+function cutMenu(p,bx,cx,cy){
+ openPop(anchorAt(cx,cy),`<button class="po" data-v="cut">${I.cut}<span>Uitknippen en verplaatsen</span></button><button class="po" data-v="copy">${I.copy}<span>Kopie maken</span></button><p class="mhint" style="margin:2px 8px 6px">Uitknippen laat een witte plek achter in de PDF.</p>`,null,
+  b=>{closePop();grabCut(p,bx,b.dataset.v==='cut')})}
+const imgReady=im=>im.complete?Promise.resolve():new Promise(r=>{im.addEventListener('load',r,{once:true});im.addEventListener('error',r,{once:true})});
+async function grabCut(p,[x0,y0,x1,y1],cut){const d=p.d,M=book.media||{};
+ const L=(d.im||[]).filter(m=>M[m.m]&&m.x<x1&&m.x+m.w>x0&&m.y<y1&&m.y+m.h>y0);if(!L.length)return toast('Hier staat geen PDF of afbeelding om te knippen');
+ for(const m of L)await imgReady(getImg(m.m,M[m.m]));
+ const w=x1-x0,h=y1-y0;let k=1;for(const m of L){const im=getImg(m.m,M[m.m]);if(im.naturalWidth)k=Math.max(k,im.naturalWidth/m.w)}k=Math.min(k,3,Math.sqrt(12e6/(w*h)));
+ const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));const x=c.getContext('2d');x.imageSmoothingQuality='high';
+ for(const m of L){const im=getImg(m.m,M[m.m]);if(im.naturalWidth)x.drawImage(im,(m.x-x0)*k,(m.y-y0)*k,m.w*k,m.h*k)}
+ const b=snap(d),mid=uid();M[mid]=c.toDataURL('image/png');book.media=M;
+ if(cut)for(const m of L){const im=getImg(m.m,M[m.m]);if(!im.naturalWidth)continue;const sx=im.naturalWidth/m.w,sy=im.naturalHeight/m.h,c2=document.createElement('canvas');c2.width=im.naturalWidth;c2.height=im.naturalHeight;const x2=c2.getContext('2d');x2.drawImage(im,0,0);
+  x2.fillStyle='#fff';x2.fillRect((x0-m.x)*sx,(y0-m.y)*sy,w*sx,h*sy);const jp=/^data:image\/jpe?g/.test(M[m.m]),nm=uid();M[nm]=jp?c2.toDataURL('image/jpeg',.92):c2.toDataURL('image/png');m.m=nm}
+ const n={id:uid(),m:mid,x:r1(x0),y:r1(y0),w:r1(w),h:r1(h)};(d.im=d.im||[]).push(n);push(d.id,b);redraw(p);save();
+ set.tool='sel';saveSet();tools();sel={p,s:[],t:[],im:[n],n:[],f:[]};showSel();toast(cut?'Uitgeknipt: sleep het stuk naar waar je het wil':'Kopie gemaakt: sleep ze naar waar je ze wil')}
 function pasteCenter(){if(!CLIP||!P[cur])return;const p=P[cur],r=p.pg.getBoundingClientRect(),sr=sc.getBoundingClientRect(),[W,H]=dims(p.d);
  const cx=Math.max(r.left,sr.left)/2+Math.min(r.right,sr.right)/2,cy=Math.max(r.top,sr.top)/2+Math.min(r.bottom,sr.bottom)/2;pasteAt(p,Math.max(0,Math.min(W,(cx-r.left)/z)),Math.max(0,Math.min(H,(cy-r.top)/z)))}
 function showSel(){
@@ -1658,6 +1694,9 @@ sc.addEventListener('pointerdown',e=>{
   if(e.target.closest('.mme'))return;
   cancelAnimationFrame(inert);
   touches.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t0:performance.now(),pg:e.target.closest('.pg'),plus:e.target.closest('.mmp')});
+  /* lang drukken met één vinger op een pagina: plakmenu */
+  {const tt=touches.get(e.pointerId);if(touches.size===1&&tt.pg&&!document.body.classList.contains('read'))tt.lpT=setTimeout(()=>{if(touches.get(e.pointerId)!==tt||touches.size!==1||pinch)return;tt.lp=true;vel={x:0,y:0};const p=pageOf(tt.pg);if(!p)return;const[x,y]=loc({clientX:tt.x0,clientY:tt.y0},tt.pg);lpMenu(p,x,y,tt.x0,tt.y0)},550);
+   else for(const q of touches.values()){clearTimeout(q.lpT);q.lpT=0}}
   vel={x:0,y:0};if(touches.size===2)pinch=center();
   return;
  }
@@ -1690,6 +1729,7 @@ sc.addEventListener('pointerdown',e=>{
    act={k:'pgon',p,id:e.pointerId,sx,sy,x:sx,y:sy,b:snap(p.d),pp};startLive(p);pgonPreview(act);return}
   if(set.shape.t==='dot'){polyPend=null;const[sx,sy]=snapPt(p,x,y);act={k:'dots',p,id:e.pointerId,sx,sy,x:sx,y:sy,b:snap(p.d)};startLive(p);dotPreview(act);return}
   polyPend=null;const[sx,sy]=snapPt(p,x,y);act={k:'shp',p,id:e.pointerId,sx,sy,x:sx,y:sy,b:snap(p.d)};startLive(p);return}
+ if(set.tool==='cut'&&!erase){clearSel();act={k:'cut',p,id:e.pointerId,sx:x,sy:y,x,y};startLive(p);return}
  if(set.tool==='sel'&&!erase){
   if(sel&&sel.p===p&&Math.hypot(x-sel.box[2],y-sel.box[3])<26/z){const[ox,oy,x1,y1]=sel.box;act={k:'rs',p,id:e.pointerId,b:snap(p.d),ox,oy,w0:x1-ox,h0:y1-oy,o:{s:sel.s.map(s=>[s.p.slice(),s.w]),t:sel.t.map(t=>[t.x,t.y,t.f]),im:sel.im.map(m=>[m.x,m.y,m.w,m.h]),n:sel.n.map(n=>[n.x,n.y,n.w,n.h,n.f]),f:sel.f.map(f=>[f.x,f.y,f.w,f.h,f.lw])},free:sel.f.length&&!sel.s.length&&!sel.t.length&&!sel.im.length&&!sel.n.length};return}
   if(sel&&sel.p===p&&x>sel.box[0]&&x<sel.box[2]&&y>sel.box[1]&&y<sel.box[3]){act={k:'mv',p,id:e.pointerId,b:snap(p.d),lx:x,ly:y,moved:false};return}
@@ -1703,7 +1743,7 @@ sc.addEventListener('pointermove',e=>{if(act&&act.k==='fdrag'&&e.pointerId===act
   else{a.t.x=Math.max(0,Math.min(W-40,a.t.x+dx));a.t.y=Math.max(0,Math.min(H-20,a.t.y+dy));a.tb.style.left=a.t.x+'px';a.tb.style.top=a.t.y+'px';if(pageLeads(a.p))queueRedraw(a.p)}
   a.lx+=dx;a.ly+=dy;return}
  if(e.pointerType!=='touch'){const erasing=act&&act.k==='er',hov=!act&&(set.tool==='er'||(e.buttons&2)||(e.buttons&32))&&e.target.closest?.('.pg');if(erasing||hov){const o=erasing&&act.pb?pbOff():[0,0];showEcur(e.clientX+o[0],e.clientY+o[1])}else if(!$('#ecur').hidden)hideEcur()}
- if(e.pointerType==='touch'){const t=touches.get(e.pointerId);if(!t)return;const dx=e.clientX-t.x,dy=e.clientY-t.y;t.x=e.clientX;t.y=e.clientY;
+ if(e.pointerType==='touch'){const t=touches.get(e.pointerId);if(!t)return;if(t.lpT&&Math.hypot(e.clientX-t.x0,e.clientY-t.y0)>10){clearTimeout(t.lpT);t.lpT=0}if(t.lp)return;const dx=e.clientX-t.x,dy=e.clientY-t.y;t.x=e.clientX;t.y=e.clientY;
   if(pinch&&touches.size>=2){const c=center();zoomAt(z*c.d/pinch.d,c.x,c.y);sc.scrollLeft-=c.x-pinch.x;sc.scrollTop-=c.y-pinch.y;pinch=c}
   else if(touches.size===1){if(dy<0&&atEnd()){t.pull=(t.pull||0)-dy;if(t.pull>90&&!t.pulled){t.pulled=1;overscroll()}}sc.scrollLeft-=dx;sc.scrollTop-=dy;const now=performance.now(),dt=Math.max(8,now-(lastMove||now-16));vel={x:vel.x*.5+dx/dt*16*.5,y:vel.y*.5+dy/dt*16*.5};lastMove=now}
   return}
@@ -1724,6 +1764,7 @@ sc.addEventListener('pointermove',e=>{if(act&&act.k==='fdrag'&&e.pointerId===act
   if(sel.f.length&&set.snap!==false){if(!act.b0){act.b0=shapesBox(sel.f);act.sx0=act.lx;act.sy0=act.ly;act.ap=[0,0];act.sk=new Set(sel.f)}
    const[tx,ty]=snapShift(act.p,act.b0,x-act.sx0,y-act.sy0,act.sk);selMove(tx-act.ap[0],ty-act.ap[1]);act.ap=[tx,ty]}
   else selMove(x-act.lx,y-act.ly);act.lx=x;act.ly=y;act.moved=true;queueRedraw(act.p);return}
+ if(act.k==='cut'){const[x,y]=loc(e,act.p.pg),[W,H]=dims(act.p.d);act.x=Math.max(0,Math.min(W,x));act.y=Math.max(0,Math.min(H,y));cutPreview(act);return}
  if(act.k==='lasso'){const[x,y]=loc(e,pg);act.pts.push([x,y]);queueLasso();return}
  if(act.k==='ntap')return;
  if(act.k==='pgon'){let[x,y]=loc(e,pg);[x,y]=snapPt(act.p,x,y,act.pp?new Set([act.pp.s]):null);act.x=x;act.y=y;pgonPreview(act);return}
@@ -1755,7 +1796,7 @@ const up=e=>{
   if(a.moved){if(a.ns)for(const m of a.ns){m.x=r1(m.x);m.y=r1(m.y)}else{a.t.x=r1(a.t.x);a.t.y=r1(a.t.y)}push(a.p.d.id,a.b);redraw(a.p);save();if(a.ns)selNode(a.p,a.n)}
   else if(e.type==='pointerup'){if(a.ns){if(chevHit(a.n,a.sx,a.sy)){selNode(a.p,a.n);setHide(a.p,a.n,!a.n.hide)}else if(mmSel&&mmSel.n===a.n&&!writeMode())editNode(a.p,a.n);else selNode(a.p,a.n)}else a.tb.querySelector('.ed')?.focus()}
   return}
- if(e.pointerType==='touch'){const t=touches.get(e.pointerId);if(!t)return;touches.delete(e.pointerId);
+ if(e.pointerType==='touch'){const t=touches.get(e.pointerId);if(!t)return;touches.delete(e.pointerId);clearTimeout(t.lpT);if(t.lp)return;
   if(pinch){if(touches.size<2)pinch=null;return}
   if(!touches.size&&e.type==='pointerup'){
    const tap=Math.hypot(e.clientX-t.x0,e.clientY-t.y0)<10&&performance.now()-t.t0<350;
@@ -1791,6 +1832,7 @@ const up=e=>{
  if(a.k==='draw'){if(a.st.p.length){if(a.st.sh&&a.st.p.length===3)delete a.st.sh;simplify(a.st);a.p.d.s.push(a.st);if(a.p.ctx)drawStroke(a.p.ctx,a.st);if(a.p.hx)drawStroke(a.p.hx,a.st);push(a.p.d.id,a.b);save()}endLive(a.p)}
  if(a.k==='er'){if(a.ch){redraw(a.p);push(a.p.d.id,a.b);save()}if(e.pointerType==='touch'||set.tool!=='er'||e.type==='pointercancel')hideEcur()}
  if((a.k==='mv'&&a.moved)||(a.k==='rs'&&a.f)){if(sel.f?.length&&a.k==='mv')attachShapes(sel.p.d,sel.f);for(const s of sel.s){BB.delete(s);s.p=s.p.map((v,i)=>i%3===2?v:r1(v));s.w=Math.round(s.w*100)/100}for(const t of sel.t){t.x=r1(t.x);t.y=r1(t.y)}for(const m of [...sel.im,...sel.n,...sel.f]){m.x=r1(m.x);m.y=r1(m.y);m.w=r1(m.w);m.h=r1(m.h)}push(a.p.d.id,a.b);texts(a.p);redraw(a.p);save();showSel()}
+ if(a.k==='cut'){endLive(a.p);if(e.type!=='pointerup')return;const bx=[Math.min(a.sx,a.x),Math.min(a.sy,a.y),Math.max(a.sx,a.x),Math.max(a.sy,a.y)];if(bx[2]-bx[0]<8||bx[3]-bx[1]<8)return toast('Sleep een rechthoek rond wat je wil knippen');cutMenu(a.p,bx,e.clientX,e.clientY);return}
  if(a.k==='lasso'){endLive(a.p);const poly=a.pts;{let mx=0;for(const[x,y]of poly)mx=Math.max(mx,Math.hypot(x-poly[0][0],y-poly[0][1]));if(mx<8/z){if(CLIP&&e.type==='pointerup')pasteMenu(a.p,poly[0][0],poly[0][1],e.clientX,e.clientY);return}}if(poly.length<3)return;const d=a.p.d;
   /* alles wat de lasso raakt telt mee, ook als het maar half binnen ligt */
   let lx0=1e9,ly0=1e9,lx1=-1e9,ly1=-1e9;for(const[x,y]of poly){lx0=Math.min(lx0,x);ly0=Math.min(ly0,y);lx1=Math.max(lx1,x);ly1=Math.max(ly1,y)}
@@ -1841,7 +1883,7 @@ function tools(){polyPend=pgPend=null;
  const k=TK();if(set.pal[k])pal10(k);const pal=set.pal[k];
  const kc=set.tool==='mm'&&mmSel&&/^#[0-9a-f]{6}$/i.test(mmSel.n.c||'')?kcol(mmSel.n.c):null;
  $('#sws').innerHTML=(kc?`<button class="sw kc${set.pen.c===kc?' on':''}" data-kc="${kc}" style="background:${kc}" title="Kaderkleur: schrijf en typ in de kleur van dit vakje"></button>`:'')+(pal?`<span class="swg">`+pal.map((c,i)=>`<button class="sw${set[k].c===c?' on':''}" data-i="${i}" style="background:${c}" title="Kleur – tik nog eens om deze kleur te wijzigen"></button>`).join('')+`</span><button class="sw cc" id="ce" title="Kleuren en paletten"></button>`
-  :`<span style="font-size:14px;color:var(--mut);padding:0 6px">${k==='sel'?'Omcirkel met de pen, sleep om te verplaatsen':'Penknop ingedrukt = gum'}</span>`);
+  :`<span style="font-size:14px;color:var(--mut);padding:0 6px">${k==='sel'?'Omcirkel met de pen, sleep om te verplaatsen':k==='cut'?'Sleep met de pen een rechthoek rond een stuk van je PDF':'Penknop ingedrukt = gum'}</span>`);
  if(!RNG[k]){$('#szs').innerHTML='';return}
  const[a,b,s]=RNG[k];
  $('#szs').innerHTML=`<span class="pws">${set.pw[k].map((w,i)=>`<button class="wp" data-w="${i}" title="${k==='text'?'Vaste tekstgrootte':'Vaste dikte'} ${i+1} – ${k==='pen'||k==='hl'||k==='mm'?'tik nog eens op de pen om de dikte te regelen':'stel ze in met de schuifbalk'}"><i${k==='text'?' class="ta"':''}>${k==='text'?'A':''}</i></button>`).join('')}</span><input type="range" id="rng" min="${a}" max="${b}" step="${s}" value="${set[k].w}" aria-label="${k==='text'?'Tekstgrootte':'Dikte'}"${k==='pen'||k==='hl'||k==='mm'?' hidden':''}><span id="rv"${k==='pen'||k==='hl'||k==='mm'?' hidden':''}></span>`;
