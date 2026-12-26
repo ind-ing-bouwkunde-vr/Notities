@@ -781,6 +781,31 @@ function insPage(after,o){const s=JSON.stringify(book.pages);book.pages.splice(a
 const touches=new Map();let act=null,pinch=null,vel={x:0,y:0},lastMove=0,inert=0;
 const loc=(e,pg)=>{const r=pg.getBoundingClientRect();return[(e.clientX-r.left)/z,(e.clientY-r.top)/z]};
 const pageOf=pg=>P.find(p=>p.pg===pg);
+/* markeerstift over tekst: een ongeveer horizontale streep wordt recht, en over tekst in de PDF (of een afbeelding)
+   past ze zich aan de hoogte van de tekstregel aan: een beetje erboven en een beetje eronder */
+function hlBand(p,x0,x1,cy,R){const M=book?.media||{};let best=null;
+ for(const m of p.d.im||[]){const src=M[m.m];if(!src||cy<m.y||cy>m.y+m.h||x1<m.x||x0>m.x+m.w)continue;const im=getImg(m.m,src);if(!im.complete||!im.naturalWidth)continue;
+  const ax=Math.max(m.x,x0),bx=Math.min(m.x+m.w,x1),ay=Math.max(m.y,cy-R),by=Math.min(m.y+m.h,cy+R),k=2,W=Math.max(1,Math.round((bx-ax)*k)),H=Math.max(1,Math.round((by-ay)*k));
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});const sx=im.naturalWidth/m.w,sy=im.naturalHeight/m.h;
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);try{x.drawImage(im,(ax-m.x)*sx,(ay-m.y)*sy,(bx-ax)*sx,(by-ay)*sy,0,0,W,H)}catch(e){continue}
+  let D;try{D=x.getImageData(0,0,W,H).data}catch(e){continue}
+  const ink=(i)=>{const r=D[i],g=D[i+1],b=D[i+2];return .3*r+.59*g+.11*b<150};
+  const rows=new Float32Array(H);for(let y=0;y<H;y++){let n=0;for(let xx=0;xx<W;xx++)if(ink((y*W+xx)*4))n++;rows[y]=n}
+  const th=Math.max(1,W*.006),on=y=>rows[y]>=th,c0=Math.round((cy-ay)*k);let s0=-1;
+  for(let d=0;d<=Math.round(R*.6*k);d++){if(c0-d>=0&&c0-d<H&&on(c0-d)){s0=c0-d;break}if(c0+d<H&&c0+d>=0&&on(c0+d)){s0=c0+d;break}}if(s0<0)continue;
+  const gap=Math.round(1.2*k);let t=s0,b2=s0,g=0;for(let y=s0-1;y>=0;y--){if(on(y)){t=y;g=0}else if(++g>gap)break}g=0;for(let y=s0+1;y<H;y++){if(on(y)){b2=y;g=0}else if(++g>gap)break}
+  const top=ay+t/k,bot=ay+(b2+1)/k;if(bot-top<3||bot-top>R*1.6)continue;
+  let l=-1,r=-1;for(let xx=0;xx<W;xx++){let n=0;for(let y=t;y<=b2;y++)if(ink((y*W+xx)*4))n++;if(n){if(l<0)l=xx;r=xx}}
+  const cand={top,bot,l:l<0?null:ax+l/k,r:r<0?null:ax+(r+1)/k};if(!best||Math.abs((top+bot)/2-cy)<Math.abs((best.top+best.bot)/2-cy))best=cand}
+ return best}
+function hlSnap(p,st){const P=st.p,n=P.length/3;if(n<2)return;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;const ys=[];for(let i=0;i<P.length;i+=3){x0=Math.min(x0,P[i]);x1=Math.max(x1,P[i]);y0=Math.min(y0,P[i+1]);y1=Math.max(y1,P[i+1]);ys.push(P[i+1])}
+ const dx=x1-x0;if(dx<14||y1-y0>Math.max(st.w*1.2,dx*.3))return;ys.sort((a,b)=>a-b);let cy=ys[ys.length>>1],w=st.w;
+ const B=hlBand(p,x0-st.w*.6,x1+st.w*.6,cy,Math.max(st.w*1.3,24));
+ if(B){const h=B.bot-B.top;cy=(B.top+B.bot)/2;w=h+Math.max(2.5,h*.35);const e=h*.3;
+  /* begin en einde op de letters leggen, maar niet doorlopen tot in het vorige of volgende woord */
+  if(B.l!=null&&B.l>x0-e&&B.l<x1)x0=Math.max(B.l-h*.12,x0-e);if(B.r!=null&&B.r<x1+e&&B.r>x0)x1=Math.min(B.r+h*.12,x1+e)}
+ const cap=st.tip==='q'?0:w/2;let a=x0+cap*.85,b=x1-cap*.85;if(b<a){a=b=(x0+x1)/2}
+ st.p=[r1(a),r1(cy),.5,r1(b),r1(cy),.5];st.w=r1(w);st.sh=1}
 function simplify(s){const p=s.p,n=p.length/3;if(s.sh||n<5)return;const keep=new Uint8Array(n);keep[0]=keep[n-1]=1;const eps=Math.max(.08,Math.min(.25,s.w*.06)),stack=[[0,n-1]];
  while(stack.length){const[a,b]=stack.pop();let m=0,id=-1;for(let i=a+1;i<b;i++){let d=sd(p[i*3],p[i*3+1],p[a*3],p[a*3+1],p[b*3],p[b*3+1]);const dp=Math.abs(p[i*3+2]-(p[a*3+2]+(p[b*3+2]-p[a*3+2])*(i-a)/(b-a)));if(dp>.12)d=Math.max(d,eps*1.01);if(d>m){m=d;id=i}}if(m>eps&&id>0){keep[id]=1;stack.push([a,id],[id,b])}}
  const o=[];for(let i=0;i<n;i++)if(keep[i])o.push(p[i*3],p[i*3+1],p[i*3+2]);s.p=o}
@@ -1829,7 +1854,7 @@ const up=e=>{
   const t=nodeAt(p,a.x,a.y),b=snap(p.d);if(t&&t!==n){link(p,n,t,null,true);push(p.d.id,b);redraw(p);save();showMM();return}
   if(!t){const c=newNode(p,a.x,a.y),main=styleChild(p,n,c);c.x=r1(a.x-c.w/2);c.y=r1(a.y-c.h/2);clampNode(c,p.d);link(p,n,c,c.c);lastEdgeW(p,c,main);push(p.d.id,b);redraw(p);save();selNode(p,c);afterNew(p,c)}return}
  if(a.k==='tap'){if(e.type==='pointerup'&&Math.hypot(e.clientX-a.x,e.clientY-a.y)<10){const p=pageOf(a.pg),[x,y]=loc(e,a.pg);newText(p,x,y)}return}
- if(a.k==='draw'){if(a.st.p.length){if(a.st.sh&&a.st.p.length===3)delete a.st.sh;simplify(a.st);a.p.d.s.push(a.st);if(a.p.ctx)drawStroke(a.p.ctx,a.st);if(a.p.hx)drawStroke(a.p.hx,a.st);push(a.p.d.id,a.b);save()}endLive(a.p)}
+ if(a.k==='draw'){if(a.st.p.length){if(a.st.sh&&a.st.p.length===3)delete a.st.sh;if(a.st.k==='hl')hlSnap(a.p,a.st);simplify(a.st);a.p.d.s.push(a.st);if(a.p.ctx)drawStroke(a.p.ctx,a.st);if(a.p.hx)drawStroke(a.p.hx,a.st);push(a.p.d.id,a.b);save()}endLive(a.p)}
  if(a.k==='er'){if(a.ch){redraw(a.p);push(a.p.d.id,a.b);save()}if(e.pointerType==='touch'||set.tool!=='er'||e.type==='pointercancel')hideEcur()}
  if((a.k==='mv'&&a.moved)||(a.k==='rs'&&a.f)){if(sel.f?.length&&a.k==='mv')attachShapes(sel.p.d,sel.f);for(const s of sel.s){BB.delete(s);s.p=s.p.map((v,i)=>i%3===2?v:r1(v));s.w=Math.round(s.w*100)/100}for(const t of sel.t){t.x=r1(t.x);t.y=r1(t.y)}for(const m of [...sel.im,...sel.n,...sel.f]){m.x=r1(m.x);m.y=r1(m.y);m.w=r1(m.w);m.h=r1(m.h)}push(a.p.d.id,a.b);texts(a.p);redraw(a.p);save();showSel()}
  if(a.k==='cut'){endLive(a.p);if(e.type!=='pointerup')return;const bx=[Math.min(a.sx,a.x),Math.min(a.sy,a.y),Math.max(a.sx,a.x),Math.max(a.sy,a.y)];if(bx[2]-bx[0]<8||bx[3]-bx[1]<8)return toast('Sleep een rechthoek rond wat je wil knippen');cutMenu(a.p,bx,e.clientX,e.clientY);return}
