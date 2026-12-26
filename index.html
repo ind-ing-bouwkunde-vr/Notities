@@ -1593,18 +1593,19 @@ sc.addEventListener('contextmenu',e=>{if(e.target.closest('.pg')&&!e.target.clos
 function cutPreview(a){const c=a.p.lx,[W,H]=dims(a.p.d);if(!c)return;c.clearRect(0,0,W,H);const x0=Math.min(a.sx,a.x),y0=Math.min(a.sy,a.y),w=Math.abs(a.x-a.sx),h=Math.abs(a.y-a.sy);
  c.save();c.fillStyle='rgba(138,45,90,.08)';c.fillRect(x0,y0,w,h);c.strokeStyle='#8a2d5a';c.lineWidth=1.6/z;c.setLineDash([7/z,5/z]);c.strokeRect(x0,y0,w,h);c.restore()}
 function cutMenu(p,bx,cx,cy){
- openPop(anchorAt(cx,cy),`<button class="po" data-v="cut">${I.cut}<span>Uitknippen en verplaatsen</span></button><button class="po" data-v="copy">${I.copy}<span>Kopie maken</span></button><p class="mhint" style="margin:2px 8px 6px">Uitknippen laat een witte plek achter in de PDF.</p>`,null,
-  b=>{closePop();grabCut(p,bx,b.dataset.v==='cut')})}
+ openPop(anchorAt(cx,cy),`<button class="po" data-v="cut">${I.cut}<span>Uitknippen en verplaatsen</span></button><button class="po" data-v="copy">${I.copy}<span>Kopie maken</span></button><button class="po" data-v="del">${I.trash}<span>Verwijderen</span></button><p class="mhint" style="margin:2px 8px 6px">Uitknippen en verwijderen laten een witte plek achter in de PDF.</p>`,null,
+  b=>{closePop();grabCut(p,bx,b.dataset.v==='cut'||b.dataset.v==='del',b.dataset.v==='del')})}
 const imgReady=im=>im.complete?Promise.resolve():new Promise(r=>{im.addEventListener('load',r,{once:true});im.addEventListener('error',r,{once:true})});
-async function grabCut(p,[x0,y0,x1,y1],cut){const d=p.d,M=book.media||{};
+async function grabCut(p,[x0,y0,x1,y1],cut,only){const d=p.d,M=book.media||{};
  const L=(d.im||[]).filter(m=>M[m.m]&&m.x<x1&&m.x+m.w>x0&&m.y<y1&&m.y+m.h>y0);if(!L.length)return toast('Hier staat geen PDF of afbeelding om te knippen');
  for(const m of L)await imgReady(getImg(m.m,M[m.m]));
  const w=x1-x0,h=y1-y0;let k=1;for(const m of L){const im=getImg(m.m,M[m.m]);if(im.naturalWidth)k=Math.max(k,im.naturalWidth/m.w)}k=Math.min(k,3,Math.sqrt(12e6/(w*h)));
  const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));const x=c.getContext('2d');x.imageSmoothingQuality='high';
  for(const m of L){const im=getImg(m.m,M[m.m]);if(im.naturalWidth)x.drawImage(im,(m.x-x0)*k,(m.y-y0)*k,m.w*k,m.h*k)}
- const b=snap(d),mid=uid();M[mid]=c.toDataURL('image/png');book.media=M;
+ const b=snap(d),mid=uid();if(!only)M[mid]=c.toDataURL('image/png');book.media=M;
  if(cut)for(const m of L){const im=getImg(m.m,M[m.m]);if(!im.naturalWidth)continue;const sx=im.naturalWidth/m.w,sy=im.naturalHeight/m.h,c2=document.createElement('canvas');c2.width=im.naturalWidth;c2.height=im.naturalHeight;const x2=c2.getContext('2d');x2.drawImage(im,0,0);
   x2.fillStyle='#fff';x2.fillRect((x0-m.x)*sx,(y0-m.y)*sy,w*sx,h*sy);const jp=/^data:image\/jpe?g/.test(M[m.m]),nm=uid();M[nm]=jp?c2.toDataURL('image/jpeg',.92):c2.toDataURL('image/png');m.m=nm}
+ if(only){push(d.id,b);redraw(p);save();return toast('Verwijderd uit de PDF')}
  const n={id:uid(),m:mid,x:r1(x0),y:r1(y0),w:r1(w),h:r1(h)};(d.im=d.im||[]).push(n);push(d.id,b);redraw(p);save();
  set.tool='sel';saveSet();tools();sel={p,s:[],t:[],im:[n],n:[],f:[]};showSel();toast(cut?'Uitgeknipt: sleep het stuk naar waar je het wil':'Kopie gemaakt: sleep ze naar waar je ze wil')}
 function pasteCenter(){if(!CLIP||!P[cur])return;const p=P[cur],r=p.pg.getBoundingClientRect(),sr=sc.getBoundingClientRect(),[W,H]=dims(p.d);
