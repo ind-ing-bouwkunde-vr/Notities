@@ -139,8 +139,10 @@ body.split #rdx{right:calc(100% - var(--lw,50%) + 14px)}
 .tn{overflow:hidden;text-overflow:ellipsis}.tx{width:28px;height:28px;border-radius:8px;font-size:19px;line-height:1;color:var(--mut);flex:none;display:grid;place-items:center}.tx:hover{background:var(--act)}
 .tadd{width:34px;height:34px;border-radius:10px;font-size:22px;color:var(--mut);flex:none}.tadd:hover{background:var(--act)}
 .tsp{flex:1}.tspl{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;margin-bottom:2px;border-radius:10px;font-size:14px;color:var(--mut);flex:none;white-space:nowrap}.tspl svg{width:18px;height:18px}.tspl.on{background:var(--act);color:var(--ac)}
-body.split #ed,body.split #lib{width:var(--lw,50%)}
-#pane{position:fixed;top:0;right:0;height:100%;width:calc(100% - var(--lw,50%));border:0;border-left:1px solid var(--ln);z-index:4;background:var(--bg)}
+body.split #lib,body.split #erow{width:var(--lw,50%)}
+body.split #erow{position:relative}body.split:not(.ract) #erow::after,body.split.ract #pane{outline:2px solid color-mix(in srgb,var(--ac) 55%,transparent);outline-offset:-2px}body.split:not(.ract) #erow::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:7}
+body.pane.shared #tb,body.pane.shared #rdx{display:none}
+#pane{position:fixed;top:0;right:0;height:100%;box-sizing:border-box;width:calc(100% - var(--lw,50%));border:0;border-left:1px solid var(--ln);z-index:4;background:var(--bg)}
 #pdiv{position:fixed;top:0;bottom:0;left:calc(var(--lw,50%) - 9px);width:18px;z-index:6;cursor:col-resize;touch-action:none;display:grid;place-items:center}
 #pdiv::after{content:'';width:5px;height:46px;border-radius:3px;background:light-dark(#b9b4bd,#555)}#pdiv.drag::after{background:var(--ac)}
 body.split #mmbar,body.split #selbar,body.split #toast{left:calc(var(--lw,50%) / 2)}body.split #menu{right:calc(100% - var(--lw,50%) + 10px)}
@@ -355,7 +357,7 @@ for(const k of ['pen','hl','text','er']){set[k]=set[k]||{};if(typeof set[k].w!==
 if(!set.shape)set.shape={c:'#1d1d1f',w:3,t:'cloud',fl:'none'};
 for(const k of ['pen','hl','text','mm','shape'])if(!Array.isArray(set.pal?.[k])||set.pal[k].length<5){set.pal=set.pal||{};set.pal[k]=[...PAL[k]]}
 set.pw=set.pw||{};for(const k in PW){if(!Array.isArray(set.pw[k])||set.pw[k].length!==3)set.pw[k]=[...PW[k]];if(typeof set[k].pi!=='number'){const i=set.pw[k].indexOf(set[k].w);set[k].pi=i<0?1:i;set.pw[k][set[k].pi]=set[k].w}}
-const saveSet=()=>{try{localStorage.setItem('nt-set',JSON.stringify(set))}catch(e){}};
+const saveSet=()=>{try{localStorage.setItem('nt-set',JSON.stringify(set))}catch(e){}try{window.ntSync&&window.ntSync()}catch(e){}};
 
 /* ---------- opslag ---------- */
 let db=null;const mem=new Map();
@@ -548,7 +550,7 @@ function descIds(fid){const out=new Set([fid]);let ch=true;while(ch){ch=false;fo
 const SORTN={c:'Datum gemaakt',u:'Datum gewijzigd',n:'Naam'},VIEWN={big:'Grote miniaturen',small:'Kleine miniaturen',list:'Lijst'};
 function lib(){endCrop();if(book)saveVS();document.body.classList.remove('read');
  if(book&&book.media){const used=new Set(book.pages.flatMap(d=>(d.im||[]).map(m=>m.m)));for(const k in book.media)if(!used.has(k))delete book.media[k]}
- flush();book=null;sel=null;$('#selbar').hidden=true;mmSel=null;$('#mmbar').hidden=true;$('#ed').hidden=true;$('#lib').hidden=false;$('#menu').hidden=true;
+ flush();book=null;sel=null;$('#selbar').hidden=true;mmSel=null;$('#mmbar').hidden=true;$('#ed').hidden=true;$('#lib').hidden=false;$('#menu').hidden=true;if(!PANE)setTimeout(paneLayout,0);
  if(curF&&!folders.some(f=>f.id===curF))curF=null;
  const F=folders.find(f=>f.id===curF);
  $('#lhd').innerHTML=`<div class="lt"><h1></h1></div><div class="la2"><button id="nb2">${I.newnote}Notitie maken</button><label for="pdfl">${I.pdfi}PDF importeren</label><button id="edm" class="${editLib?'on':''}">${I.check}${editLib?'Klaar':'Bewerk'}</button><button id="vw">${I.grid}Weergeven</button><div class="srch"><input id="q" type="search" placeholder="Zoeken" value="${esc(libQ)}" aria-label="Zoeken"><span>${I.search}</span></div><button id="lm" title="Meer">${I.mo}</button></div>`;
@@ -627,7 +629,7 @@ $('#imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
 const sc=$('#sc'),pagesEl=$('#pages');
 let P=[],z=1,undo=[],redo=[],cur=0,io=null,rt=0,st=0;
 const dpr=()=>window.devicePixelRatio||1;
-function open(b){book=b;b.op=Date.now();putBook(b);undo=[];redo=[];cur=0;$('#lib').hidden=true;$('#ed').hidden=false;$('#ttl').textContent=b.name;renderTabs();$('#pside').hidden=!set.side;$('#pov').classList.toggle('on',!!set.side);build();
+function open(b){book=b;b.op=Date.now();putBook(b);undo=[];redo=[];cur=0;$('#lib').hidden=true;$('#ed').hidden=false;$('#ttl').textContent=b.name;renderTabs();if(!PANE)setTimeout(paneLayout,0);$('#pside').hidden=!set.side;$('#pov').classList.toggle('on',!!set.side);build();
  const mw=Math.max(...b.pages.map(d=>dims(d)[0]));z=Math.max(.35,Math.min(1.3,(sc.clientWidth-40)/mw));layout();sc.scrollTop=0;sc.scrollLeft=0;ub();onScroll()}
 /* ---------- tabbladen: meerdere notitieboeken open, en twee naast elkaar ---------- */
 const PRM=new URLSearchParams(location.search),PANE=PRM.get('pane')==='1';if(PANE)document.body.classList.add('pane');
@@ -656,11 +658,31 @@ async function openPane(id){if(!id||(book&&book.id===id))return;flush();await pa
  if(!paneEl){paneEl=document.createElement('iframe');paneEl.id='pane';paneEl.title='Notitie rechts';document.body.append(paneEl);pdiv=document.createElement('div');pdiv.id='pdiv';pdiv.title='Sleep om de breedte te regelen';document.body.append(pdiv);
   pdiv.addEventListener('pointerdown',e=>{e.preventDefault();pdiv.setPointerCapture(e.pointerId);pdiv.classList.add('drag');const mv=ev=>{const f=Math.max(25,Math.min(75,ev.clientX/innerWidth*100));document.body.style.setProperty('--lw',f+'%')},up=()=>{pdiv.classList.remove('drag');pdiv.removeEventListener('pointermove',mv);pdiv.removeEventListener('pointerup',up);pdiv.removeEventListener('pointercancel',up);if(book){layout();onScroll()}};
    pdiv.addEventListener('pointermove',mv);pdiv.addEventListener('pointerup',up);pdiv.addEventListener('pointercancel',up)})}
- paneId=id;paneEl.src=u.href;document.body.classList.add('split');if(book){layout();onScroll()}renderTabs()}
-async function closePane(){if(!paneEl)return;await paneFlush();if(!paneEl)return;const id=paneId;paneEl.remove();pdiv.remove();paneEl=pdiv=null;paneId=null;document.body.classList.remove('split');if(book){layout();onScroll()}renderTabs();setTimeout(()=>reloadBook(id),400)}
+ paneId=id;paneEl.onload=()=>{paneLayout();try{paneEl.contentWindow.ntSet?.(JSON.stringify(set))}catch(e){}};paneEl.src=u.href;document.body.classList.add('split');paneLayout();setSide(false);if(book){layout();onScroll()}renderTabs()}
+async function closePane(){if(!paneEl)return;await paneFlush();if(!paneEl)return;const id=paneId;paneEl.remove();pdiv.remove();paneEl=pdiv=null;paneId=null;setSide(false);document.body.classList.remove('split','ract');if(book){layout();onScroll()}renderTabs();setTimeout(()=>reloadBook(id),400)}
 async function swapPane(){if(!paneId||!book)return;const r=paneId,l=book.id;await paneFlush();saveVS();flush();await reloadBook(r);
  paneId=null;const b=books.find(x=>x.id===r);if(!b)return;openTab(b);openPane(l)}
-window.addEventListener('message',e=>{if(e.data?.nt==='close'&&paneEl&&e.source===paneEl.contentWindow)closePane()});
+window.addEventListener('message',e=>{if(!paneEl||e.source!==paneEl.contentWindow)return;const t=e.data?.nt;if(t==='close')closePane();if(t==='act')setSide('r');if(t==='upd'&&rAct)mirror()});
+/* gedeelde werkbalk: bij twee notities naast elkaar staat er één werkbalk bovenaan. Pen, kleur en dikte gelden voor beide kanten;
+   ongedaan maken, zoomen, pagina's en het ⋯-menu werken op de kant waar je het laatst iets deed (die heeft een gekleurde rand). */
+let rAct=false,syncLock=false,fwdFile=null;
+const pDoc=()=>{try{return paneEl?.contentDocument||null}catch(e){return null}};
+function paneLayout(){if(!paneEl)return;const shared=!$('#ed').hidden,top=shared?$('#erow').getBoundingClientRect().top:0;
+ paneEl.style.top=top+'px';paneEl.style.height=`calc(100% - ${top}px)`;if(pdiv){pdiv.style.top=top+'px'}try{pDoc()?.body.classList.toggle('shared',shared)}catch(e){}}
+function setSide(r){if(rAct===r)return;rAct=r;document.body.classList.toggle('ract',r);if(r)mirror();else if(book){ub();$('#zl').textContent=Math.round(z*100)+'%';$('#pgn').textContent=`${cur+1}/${P.length}`}}
+function mirror(){const d=pDoc();if(!d)return;for(const id of ['zl','pgn'])$('#'+id).textContent=d.getElementById(id)?.textContent||'';for(const id of ['un','re'])$('#'+id).disabled=!!d.getElementById(id)?.disabled}
+if(!PANE){window.ntSync=()=>{if(syncLock||!paneEl)return;try{paneEl.contentWindow.ntSet?.(JSON.stringify(set))}catch(e){}};
+ window.ntFromPane=j=>{syncLock=true;try{const o=JSON.parse(j);for(const k in o)set[k]=o[k];try{localStorage.setItem('nt-set',JSON.stringify(set))}catch(e){}if(book)tools()}catch(e){}syncLock=false};
+ $('#erow').addEventListener('pointerdown',()=>setSide(false),true);
+ $('#tb').addEventListener('click',e=>{if(!paneEl||!rAct)return;const b=e.target.closest('button');if(!b)return;
+  if(['un','re','zo','zi','zl','ap','al','pov'].includes(b.id)){e.stopImmediatePropagation();e.preventDefault();pDoc()?.getElementById(b.id)?.click();setTimeout(mirror,60);return}
+  if(b.id==='img')fwdFile='imgf'},true);
+ $('#menu').addEventListener('click',e=>{if(!paneEl||!rAct)return;const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;if(m==='pdfi'){fwdFile='pdff';return}
+  e.stopImmediatePropagation();$('#menu').hidden=true;pDoc()?.querySelector(`#menu [data-m="${m}"]`)?.click()},true);
+ /* bestanden kiezen kan alleen hier; het gekozen bestand gaat dan naar de rechterkant */
+ document.addEventListener('change',e=>{const id=e.target.id;if(!fwdFile||(id!=='imgf'&&id!=='pdff'))return;const want=fwdFile;fwdFile=null;if(id!==want||!e.target.files.length)return;
+  e.stopImmediatePropagation();const inp=pDoc()?.getElementById(id);if(!inp)return;const dt=new DataTransfer();for(const f of e.target.files)dt.items.add(f);inp.files=dt.files;e.target.value='';inp.dispatchEvent(new Event('change',{bubbles:true}))},true)}
+window.addEventListener('resize',()=>paneLayout());
 function tpl(d,i){return`<section class="pw" data-i="${i}"><div class="ph"><b>Pagina ${i+1}</b><button class="pb pset" data-a="set" title="Pagina-instellingen: staand/liggend, formaat, achtergrond">${sv('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>')}</button><span class="pctl"><span class="seg"><button data-a="o" data-v="p" class="${d.o==='p'?'on':''}">Staand</button><button data-a="o" data-v="l" class="${d.o==='l'?'on':''}">Liggend</button></span><select data-a="sz" aria-label="Paginaformaat">${PSZ.map(([v,l])=>`<option value="${v}"${v===pszOf(d)?' selected':''}>${l}</option>`).join('')}</select><select data-a="bg" aria-label="Achtergrond">${BG.map(([v,l])=>`<option value="${v}"${v===d.bg?' selected':''}>${l}</option>`).join('')}</select><button class="pb pxg${d.xg?' on':''}" data-a="xg" title="Hulplijnen in de extra ruimte onder of naast de pagina">${sv('<path d="M4 6h16M4 10h16M4 14h16M4 18h16"/>')}</button><button class="pb" data-a="pdf" title="Enkel deze pagina als PDF">${I.dl}</button><button class="pb" data-a="del" title="Pagina verwijderen">${I.trash}</button></span><span class="sp"></span><button class="pb" data-a="ins" title="Lege pagina hierna invoegen">${I.plus}Pagina</button></div><div class="pg"><canvas></canvas><div class="ly"></div></div></section>`}
 function build(){SN.clear();endCrop();
  if(io)io.disconnect();sel=null;$('#selbar').hidden=true;mmSel=null;$('#mmbar').hidden=true;
@@ -2056,7 +2078,7 @@ $('#ap').onclick=()=>insPage(cur,'p');$('#al').onclick=()=>insPage(cur,'l');
 /* leesmodus: werkbalk weg, de pen tekent niet; met je vinger scrol en zoom je zoals gewoonlijk */
 const RD_I=sv('<path d="M2 5.5C4.5 4 8 4 12 6c4-2 7.5-2 10-.5V19c-2.5-1.5-6-1.5-10 .5-4-2-7.5-2-10-.5z"/><path d="M12 6v13.5"/>');
 $('#rd').innerHTML=RD_I;$('#rdx').innerHTML=sv('<path d="M3 7h18M3 12h18M3 17h18"/>')+'Werkbalk';
-function readMode(on){document.body.classList.toggle('read',on);if(on){if(sel)clearSel();$('#pop').hidden=true;$('#menu').hidden=true;toast('Leesmodus: tik rechtsboven op Werkbalk om verder te schrijven')}if(book)onScroll()}
+function readMode(on){document.body.classList.toggle('read',on);setTimeout(paneLayout,0);if(on){if(sel)clearSel();$('#pop').hidden=true;$('#menu').hidden=true;toast('Leesmodus: tik rechtsboven op Werkbalk om verder te schrijven')}if(book)onScroll()}
 $('#rd').onclick=()=>readMode(true);$('#rdx').onclick=()=>readMode(false);
 $('#erow').addEventListener('pointerdown',e=>{if(document.body.classList.contains('read')&&e.pointerType!=='touch'){e.stopPropagation();e.preventDefault()}},true);
 /* werkbalk op één rij: met een muiswiel scrol je ze naar links en rechts */
@@ -2332,7 +2354,8 @@ try{if('serviceWorker'in navigator&&location.protocol==='https:')navigator.servi
 document.fonts?.load('400 18px Kalam').then(()=>document.fonts.load('700 18px Kalam')).then(()=>{try{if(book){for(const n of P.flatMap(p=>p.d.n||[]))sizeNode(n);P.forEach(p=>{p.dirty=true;if(p.vis)redraw(p)})}}catch(e){}});
 (async()=>{await openDB();books=await allBooks();folders=await getFolders();trash=books.filter(b=>b.del);books=books.filter(b=>!b.del);for(const b of trash.filter(b=>Date.now()-b.del>30*DAY))delBook(b.id);trash=trash.filter(b=>Date.now()-b.del<=30*DAY);if(!PANE&&!books.length&&!trash.length){const b=sample();books=[b];putBook(b)}
  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
- tools();ub();if(PANE){window.ntFlush=flush;$('#back').innerHTML=sv('<path d="M6 6l12 12M18 6L6 18"/>');$('#back').title='Rechterkant sluiten';$('#back').onclick=()=>{flush();parent.postMessage({nt:'close'},'*')};const b=books.find(x=>x.id===PRM.get('nb'));if(b)open(b);else lib()}else lib()})();
+ tools();ub();if(PANE){window.ntFlush=flush;window.ntSet=j=>{try{const o=JSON.parse(j);for(const k in o)set[k]=o[k];window.ntLock=1;tools();window.ntLock=0}catch(e){}};window.ntSync=()=>{if(window.ntLock)return;try{parent.ntFromPane?.(JSON.stringify(set))}catch(e){}};
+  document.addEventListener('pointerdown',()=>parent.postMessage({nt:'act'},'*'),true);document.addEventListener('pointerup',()=>setTimeout(()=>parent.postMessage({nt:'upd'},'*'),80),true);$('#back').innerHTML=sv('<path d="M6 6l12 12M18 6L6 18"/>');$('#back').title='Rechterkant sluiten';$('#back').onclick=()=>{flush();parent.postMessage({nt:'close'},'*')};const b=books.find(x=>x.id===PRM.get('nb'));if(b)open(b);else lib()}else lib()})();
 }
 </script>
 </body>
