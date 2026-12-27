@@ -1584,9 +1584,14 @@ function selMore(btn){if(!sel)return;const p=sel.p,all=[...sel.s,...sel.t,...sel
    push(p.d.id,bb);redraw(p);save();showSel()}})}
 /* ---------- kopiëren en plakken (ook naar een ander notitieboek) ---------- */
 let CLIP=null;
+/* knipsels delen tussen notities, tabbladen en de twee kanten van Naast elkaar; ook na herstarten blijft het laatste knipsel bewaard */
+const clipBC='BroadcastChannel' in window?new BroadcastChannel('nt-clip'):null;
+function shareClip(){if(!CLIP)return;const o={clip:CLIP,t:Date.now()};try{clipBC?.postMessage(o)}catch(e){}try{db&&db.transaction('meta','readwrite').objectStore('meta').put({id:'clip',...o})}catch(e){}}
+if(clipBC)clipBC.onmessage=e=>{if(e.data?.clip)CLIP=e.data.clip};
+setTimeout(function loadClip(n){if(!db)return n<20&&setTimeout(()=>loadClip((n||0)+1),250);try{const q=db.transaction('meta').objectStore('meta').get('clip');q.onsuccess=()=>{if(!CLIP&&q.result?.clip)CLIP=q.result.clip}}catch(e){}},300);
 function copySel(cut){if(!sel)return;const d=sel.p.d,ids=new Set(sel.n.map(n=>n.id)),[x0,y0,x1,y1]=selBox(),media={};
  for(const m of sel.im)if(book.media?.[m.m])media[m.m]=book.media[m.m];
- CLIP=JSON.parse(JSON.stringify({s:sel.s,t:sel.t,im:sel.im,n:sel.n,f:sel.f,e:(d.e||[]).filter(e=>ids.has(e.a)&&ids.has(e.b)),box:[x0,y0,x1,y1]}));CLIP.media=media;
+ CLIP=JSON.parse(JSON.stringify({s:sel.s,t:sel.t,im:sel.im,n:sel.n,f:sel.f,e:(d.e||[]).filter(e=>ids.has(e.a)&&ids.has(e.b)),box:[x0,y0,x1,y1]}));CLIP.media=media;shareClip();
  const n=sel.s.length+sel.t.length+sel.im.length+sel.n.length+sel.f.length;
  if(cut){$('#selbar [data-s=del]').click();toast('Geknipt: tik met de lasso op een lege plek om te plakken')}else toast(`${n} item${n===1?'':'s'} gekopieerd: tik met de lasso op een lege plek (ook in een ander notitieboek) om te plakken`)}
 function pasteAt(p,x,y){if(!CLIP)return;const[W,H]=dims(p.d),[bx0,by0,bx1,by1]=CLIP.box,w=bx1-bx0,h=by1-by0;
