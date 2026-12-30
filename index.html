@@ -437,8 +437,25 @@ function fountain(c,s){const p=s.p,n=p.length/3;
  /* kleine bolletjes in scherpe bochten, zodat er geen hoekjes uitvallen */
  for(let i=1;i<m-1;i++){const ax=cx[i]-cx[i-1],ay=cy[i]-cy[i-1],bx=cx[i+1]-cx[i],by=cy[i+1]-cy[i],cr2=(ax*bx+ay*by)/((Math.hypot(ax,ay)*Math.hypot(bx,by))||1);if(cr2<.3){c.beginPath();c.arc(cx[i],cy[i],cr[i],0,7);c.fill()}}}
 function resample(P,st){const R=[P[0]];let acc=0;for(let i=1;i<P.length;i++){let[ax,ay]=P[i-1];const[bx,by]=P[i];let d=Math.hypot(bx-ax,by-ay);while(d>0&&acc+d>=st){const t=(st-acc)/d;ax+=(bx-ax)*t;ay+=(by-ay)*t;R.push([ax,ay]);d=Math.hypot(bx-ax,by-ay);acc=0}acc+=d}R.push(P[P.length-1]);return R}
+/* potlood: het grafiet blijft op de korrel van het papier liggen. De korrel zit vast aan de pagina; harder duwen geeft een bredere, donkerdere en vollere lijn */
+let GRAIN=null,PLC=null;
+function grain(){if(GRAIN)return GRAIN;let z=7;const N=512,R=()=>(z=(z*16807)%2147483647)/2147483647,a=new Float32Array(N*N);for(let i=0;i<a.length;i++)a[i]=R();
+ const blur=(src,dx,dy)=>{const o=new Float32Array(N*N);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const u=(y-dy+N)%N*N+(x-dx+N)%N,v=(y+dy+N)%N*N+(x+dx+N)%N;o[y*N+x]=(src[u]+2*src[y*N+x]+src[v])/4}return o};
+ const b0=blur(blur(a,1,0),0,1),b1=blur(blur(blur(blur(b0,2,0),0,2),2,2),2,-2),b=b0.map((v,i)=>(v-.5)+(b1[i]-.5)*1.5),srt=Float32Array.from(b).sort(),lo=srt[N*N*.03|0],hi=srt[N*N*.8|0],cv=document.createElement('canvas');cv.width=cv.height=N;const x=cv.getContext('2d'),im=x.createImageData(N,N);
+ for(let i=0;i<b.length;i++){const t=Math.max(0,Math.min(1,(b[i]-lo)/(hi-lo)));im.data[i*4+3]=255*(.12+.88*t)}x.putImageData(im,0,0);return GRAIN=cv}
+function pencil(c,s){const p=s.p,n=p.length/3,m=c.getTransform(),pad=s.w*2+8;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<p.length;i+=3){x0=Math.min(x0,p[i]);x1=Math.max(x1,p[i]);y0=Math.min(y0,p[i+1]);y1=Math.max(y1,p[i+1])}
+ const X0=Math.floor(Math.max(0,m.a*(x0-pad)+m.e)),Y0=Math.floor(Math.max(0,m.d*(y0-pad)+m.f)),w=Math.ceil(Math.min(c.canvas.width,m.a*(x1+pad)+m.e))-X0,h=Math.ceil(Math.min(c.canvas.height,m.d*(y1+pad)+m.f))-Y0;if(w<=0||h<=0)return;
+ PLC=PLC||document.createElement('canvas');PLC.width=w;PLC.height=h;const t=PLC.getContext('2d');t.setTransform(m.a,m.b,m.c,m.d,m.e-X0,m.f-Y0);t.lineCap=t.lineJoin='round';t.strokeStyle=s.c;
+ if(s.ls||s.sh){let q=0;for(let i=0;i<n;i++)q+=p[i*3+2];q/=n;t.globalAlpha=1;drawStroke(t,{...s,pt:'bal',a:undefined});t.globalCompositeOperation='destination-in';t.globalAlpha=.5+.45*q;t.fillStyle='#000';t.fillRect(x0-pad,y0-pad,x1-x0+pad*2,y1-y0+pad*2)}
+ else{/* eerst een bleke brede rand, dan de donkere kern; elk stukje vervangt het vorige zodat er geen bolletjes ontstaan */
+  for(const[fw,fa]of[[1.2,.3],[1,.55],[.78,.8],[.52,1]]){let sx=p[0],sy=p[1],q=p[2];
+   for(let i=n>1?1:0;i<n;i++){const x=p[i*3],y=p[i*3+1];q+=(p[i*3+2]-q)*.5;t.beginPath();t.moveTo(sx,sy);
+    if(i<n-1){const mx=(x+p[i*3+3])/2,my=(y+p[i*3+4])/2;t.quadraticCurveTo(x,y,mx,my);sx=mx;sy=my}else t.lineTo(x+(n===1?.1:0),y);
+    t.lineWidth=s.w*(.6+.75*q)*fw;t.globalAlpha=1;t.globalCompositeOperation='destination-out';t.stroke();t.globalCompositeOperation='source-over';t.globalAlpha=Math.min(.95,.42+.62*q)*fa;t.stroke()}}}
+ t.globalAlpha=1;t.globalCompositeOperation='destination-in';const pat=t.createPattern(grain(),'repeat');pat.setTransform(new DOMMatrix().scale(.42));t.fillStyle=pat;t.fillRect(x0-pad,y0-pad,x1-x0+pad*2,y1-y0+pad*2);
+ c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha*=s.a??1;c.drawImage(PLC,X0,Y0);c.restore()}
 function drawStroke(c,s){
- const p=s.p,n=p.length/3;if(!n)return;if(s.k==='hl'&&s.tip==='q'){if(!s._o)return alphaStroke(c,s,s.a??.38,'multiply');return hlSquare(c,s)}if(s.k!=='hl'&&s.a!=null&&s.a<1)return alphaStroke(c,s);c.save();c.lineCap='round';c.lineJoin='round';c.strokeStyle=c.fillStyle=s.c;
+ const p=s.p,n=p.length/3;if(!n)return;if(s.k!=='hl'&&s.pt==='pot')return pencil(c,s);if(s.k==='hl'&&s.tip==='q'){if(!s._o)return alphaStroke(c,s,s.a??.38,'multiply');return hlSquare(c,s)}if(s.k!=='hl'&&s.a!=null&&s.a<1)return alphaStroke(c,s);c.save();c.lineCap='round';c.lineJoin='round';c.strokeStyle=c.fillStyle=s.c;
  if(s.ls&&s.k!=='hl'&&n>1){/* soort lijn: streepjes, stippels of golvend */
   let q=0;for(let i=0;i<n;i++)q+=p[i*3+2];q/=n;const w=s.w*(.35+.9*q);c.lineWidth=w;
   if(s.ls==='wave'){const P=[];for(let i=0;i<n;i++)P.push([p[i*3],p[i*3+1]]);const Rr=resample(P,1.2),amp=w*.6+1.4,per=w*5+22;let acc=0;c.beginPath();
@@ -461,11 +478,6 @@ function drawStroke(c,s){
    if(pa){c.moveTo(pa[0],pa[1]);c.lineTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.lineTo(pb[0],pb[1]);c.closePath()}else if(n===1){c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1])}
    pa=a;pb=b}
   c.fill();c.stroke();c.restore();return}
- if(pt==='pot'){/* potlood: zachte, korrelige lijn */
-  const path=()=>{c.beginPath();c.moveTo(p[0],p[1]);if(n===1)c.lineTo(p[0]+.1,p[1]);for(let i=1;i<n-1;i++)c.quadraticCurveTo(p[i*3],p[i*3+1],(p[i*3]+p[i*3+3])/2,(p[i*3+1]+p[i*3+4])/2);if(n>1)c.lineTo(p[n*3-3],p[n*3-2])};
-  let q=0;for(let i=0;i<n;i++)q+=p[i*3+2];q/=n;
-  c.globalAlpha=.45+.35*q;c.lineWidth=s.w*.9;path();c.stroke();
-  c.globalAlpha=.3;c.lineWidth=s.w*.45;c.translate(.35,.3);path();c.stroke();c.restore();return}
  if(pt==='vul'){fountain(c,s);c.restore();return}
  const wd=pt==='bal'?q=>s.w*(.75+.35*q):pt==='pns'?q=>s.w*(.12+1.9*q*q):q=>s.w*(.35+.9*q);
  if(n===1){c.beginPath();c.arc(p[0],p[1],wd(p[2])/2,0,7);c.fill();c.restore();return}
