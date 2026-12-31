@@ -195,6 +195,7 @@ body.pane #tabs{display:none}
 .ph .pb{height:40px;padding:0 10px;border-radius:10px;display:inline-flex;align-items:center;gap:4px;color:var(--ink)}.pb.on{background:var(--act);color:var(--ac)}.ph .pb:hover{background:var(--act)}
 .pg{position:relative;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.14),0 10px 28px rgba(0,0,0,.08);overflow:hidden;user-select:none;-webkit-user-select:none}
 .pg canvas{position:absolute;inset:0;width:100%;height:100%}
+.ffe{position:absolute;pointer-events:auto;box-sizing:border-box;margin:0;border:0;padding:0 2px;border-radius:2px;background:#fff;outline:2px solid var(--ac);resize:none;overflow:hidden;font-family:Helvetica,Arial,sans-serif;user-select:text;-webkit-user-select:text;z-index:5;color-scheme:light}
 .ly{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
 .tb{position:absolute;padding:2px 4px;border-radius:4px}
 .tt .tb{pointer-events:auto;outline:1px dashed rgba(138,45,90,.35)}
@@ -525,11 +526,57 @@ function drawTexts(c,d,W){
 }
 const imgC=new Map();let lt=0;
 function getImg(mid,src){let im=imgC.get(mid);if(!im){im=new Image();im.onload=()=>{if(book)P.forEach(p=>(p.d.im||[]).some(x=>x.m===mid)&&redraw(p));else if(!$('#lib').hidden){clearTimeout(lt);lt=setTimeout(lib,150)}};if(/^data:image\//.test(src))im.src=src;imgC.set(mid,im)}return im}
+/* invulvelden uit een pdf-formulier. Ze horen bij de afbeelding van de pagina (m.ff), met plaats en lettergrootte als deel van de breedte en hoogte daarvan,
+   zodat ze meebewegen, mee gekopieerd en mee ongedaan gemaakt worden. k: t = tekst, c = aankruisvak, r = keuzerondje, s = keuzelijst */
+const FFONT='Helvetica,Arial,sans-serif';let ffEd=null;
+const ffBox=(m,f)=>[m.x+f.x*m.w,m.y+f.y*m.h,f.w*m.w,f.h*m.h];
+const ffSize=(m,f,h)=>f.f?f.f*m.h:f.ml?Math.min(h*.7,m.h*.0131):Math.max(5,Math.min(h*.68,m.h*.0166));
+function ffWrap(c,v,mw){const L=[];for(const para of v.split('\n')){let line='';for(let w of para.split(' ')){const t=line?line+' '+w:w;if(c.measureText(t).width<=mw){line=t;continue}if(line)L.push(line);
+  while(w.length>1&&c.measureText(w).width>mw){let i=w.length-1;while(i>1&&c.measureText(w.slice(0,i)).width>mw)i--;L.push(w.slice(0,i));w=w.slice(i)}line=w}L.push(line)}return L}
+function drawField(c,m,f){const[x,y,w,h]=ffBox(m,f);c.save();
+ if(f.bd){c.strokeStyle=f.bd;c.lineWidth=1;c.strokeRect(x+.5,y+.5,w-1,h-1)}
+ if(GUIDE){c.fillStyle='rgba(58,110,220,.1)';c.fillRect(x,y,w,h)}
+ if(f.k==='c'||f.k==='r'){if(f.v){const s=Math.min(w,h),cx=x+w/2,cy=y+h/2;c.strokeStyle=c.fillStyle=f.c||'#1d1d1f';if(f.k==='r'){c.beginPath();c.arc(cx,cy,s*.27,0,7);c.fill()}
+   else{c.lineWidth=Math.max(1.2,s*.15);c.lineCap=c.lineJoin='round';c.beginPath();c.moveTo(cx-s*.3,cy+s*.02);c.lineTo(cx-s*.08,cy+s*.26);c.lineTo(cx+s*.34,cy-s*.3);c.stroke()}}c.restore();return}
+ if(f.k==='s'&&GUIDE){c.fillStyle='rgba(58,110,220,.7)';const q=Math.min(8,h*.4),ax=x+w-q-2,ay=y+h/2-q*.25;c.beginPath();c.moveTo(ax,ay);c.lineTo(ax+q,ay);c.lineTo(ax+q/2,ay+q*.6);c.fill()}
+ if(!f.v||ffEd?.f===f){c.restore();return}
+ let fs=ffSize(m,f,h);const font=()=>c.font=`${fs}px ${FFONT}`;font();c.fillStyle=f.c||'#1d1d1f';c.beginPath();c.rect(x,y-1,w,h+2);c.clip();const al=f.al||0;
+ if(f.ml){let L=ffWrap(c,f.v,w-4),lh=f.lh?f.lh*m.h:0,lo=f.lh?f.lo*m.h:0;const mn=fs*.6;if(lh&&lo+L.length*lh>h+lh*.3)lh=lo=0;while(!lh&&L.length*fs*1.25>h+1&&fs>mn){fs*=.94;font();L=ffWrap(c,f.v,w-4)}c.textBaseline='middle';c.textAlign=['left','center','right'][al];const tx=al===1?x+w/2:al===2?x+w-2:x+2;L.forEach((l,i)=>c.fillText(l,tx,y+lo+(lh||fs*1.25)*(i+.5)))}
+ else if(f.cb){const q=w/f.cb;c.textBaseline='middle';c.textAlign='center';[...f.v].forEach((ch,i)=>c.fillText(ch,x+q*(i+.5),y+h/2))}
+ else{const tw=c.measureText(f.v).width;if(tw>w-4){fs=Math.max(5,fs*(w-4)/tw);font()}c.textBaseline='middle';c.textAlign=['left','center','right'][al];c.fillText(f.v,al===1?x+w/2:al===2?x+w-2:x+2,y+h/2)}
+ c.restore()}
+/* het invulveld op deze plek (kleine vakjes krijgen wat extra ruimte rondom) */
+function ffAt(p,x,y,only){let best=null,bd=1e9;for(const m of p.d.im||[])for(const f of m.ff||[]){const chk=f.k==='c'||f.k==='r';if(only&&!chk)continue;const[a,b,w,h]=ffBox(m,f),pad=chk?Math.max(2,9/z):2/z;
+  if(x<a-pad||x>a+w+pad||y<b-pad||y>b+h+pad)continue;const d=Math.hypot(Math.max(a-x,0,x-a-w),Math.max(b-y,0,y-b-h));if(d<bd){bd=d;best={m,f}}}return best}
+/* velden met dezelfde naam in dezelfde pdf krijgen dezelfde inhoud */
+function ffTwins(f,p,v){let other=false;if(f.n&&f.k!=='r')for(const d of book.pages)for(const m of d.im||[])for(const g of m.ff||[])if(g!==f&&g.n===f.n&&g.k===f.k&&g.v!==v){g.v=v;if(d!==p.d)other=d}return other}
+const ffRedraw=(p,all)=>all?P.forEach(q=>{q.dirty=true;if(q.vis)redraw(q)}):redraw(p);
+function ffSet(p,f,v){const all=f.n&&f.k!=='r',b=all?JSON.stringify(book.pages):snap(p.d);if(f.k==='r')for(const m of p.d.im||[])for(const g of m.ff||[])if(g.k==='r'&&g.n===f.n)g.v=0;f.v=v;ffTwins(f,p,v);push(all?'*':p.d.id,b);ffRedraw(p,all);save()}
+function ffTap(p,x,y,only){if(document.body.classList.contains('read'))return false;const q=ffAt(p,x,y,only);if(!q)return false;const{m,f}=q;if(sel)clearSel();
+ if(f.k==='c'||f.k==='r'){ffClose();ffSet(p,f,f.v&&f.k==='c'?0:1)}
+ else if(f.k==='s'){ffClose();const[a,b,,h]=ffBox(m,f),r=p.pg.getBoundingClientRect();openPop(anchorAt(r.left+a*z,r.top+(b+h)*z),`<button class="po" data-v=""><span>(leeg)</span></button>`+(f.op||[]).map((o,i)=>`<button class="po${o===f.v?' on':''}" data-v="${i+1}"><span>${esc(o)}</span></button>`).join(''),null,b=>{closePop();ffSet(p,f,b.dataset.v?f.op[b.dataset.v-1]:'')})}
+ else ffEdit(p,m,f);
+ return true}
+function ffClose(){ffEd?.el.blur()}
+function ffEdit(p,m,f){if(ffEd?.f===f)return ffEd.el.focus();ffClose();const[x,y,w,h]=ffBox(m,f),fs=ffSize(m,f,h),el=document.createElement(f.ml?'textarea':'input'),all=!!f.n,b0=all?JSON.stringify(book.pages):snap(p.d),v0=f.v||'';
+ el.className='ffe';el.value=v0;if(f.mx)el.maxLength=f.mx;el.autocomplete='off';el.enterKeyHint=f.ml?'enter':'next';el.setAttribute('aria-label','Invulveld');
+ Object.assign(el.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px',fontSize:fs+'px',lineHeight:f.ml?(f.lh?f.lh*m.h+'px':1.25):h+'px',paddingTop:f.lh?f.lo*m.h+'px':0,color:f.c||'#1d1d1f',textAlign:['left','center','right'][f.al||0],outlineWidth:Math.max(1,1.5/z)+'px'});
+ if(f.ml)el.style.overflowY='auto';
+ const ed=ffEd={p,m,f,el};let done=false;
+ el.addEventListener('input',()=>{f.v=el.value;ffTwins(f,p,f.v);touch(p.d.id);save()});
+ el.addEventListener('keydown',e=>{e.stopPropagation();if(e.isComposing)return;if(e.key==='Escape'){e.preventDefault();el.blur()}else if(e.key==='Tab'||(e.key==='Enter'&&!f.ml)){e.preventDefault();ffNext(ed,e.shiftKey?-1:1)}});
+ el.addEventListener('blur',()=>{if(done)return;done=true;f.v=el.value;ffTwins(f,p,f.v);if(ffEd===ed)ffEd=null;el.remove();if(f.v!==v0){push(all?'*':p.d.id,b0);save()}ffRedraw(p,all&&f.v!==v0)});
+ p.ly.append(el);redraw(p);el.focus({preventScroll:true});el.setSelectionRange(v0.length,v0.length);
+ /* niet achter het toetsenbord of buiten beeld */
+ const show=()=>{if(ffEd!==ed)return;const r=el.getBoundingClientRect(),s=sc.getBoundingClientRect(),vh=Math.min(s.bottom,window.visualViewport?visualViewport.offsetTop+visualViewport.height:innerHeight);if(r.bottom>vh-20)sc.scrollTop+=r.bottom-vh+Math.min(120,(vh-s.top)/3);else if(r.top<s.top+8)sc.scrollTop-=s.top-r.top+80;if(r.left<s.left)sc.scrollLeft-=s.left-r.left+20;else if(r.right>s.right&&r.width<s.width)sc.scrollLeft+=r.right-s.right+20};show();setTimeout(show,400)}
+function ffNext(ed,dir){const L=[];for(const p of P)for(const m of p.d.im||[])for(const f of m.ff||[])if(f.k==='t')L.push({p,m,f});const q=L[L.findIndex(o=>o.f===ed.f)+dir];q?ffEdit(q.p,q.m,q.f):ed.el.blur()}
+/* velden overzetten als de afbeelding een ander kader krijgt (bijsnijden, knippen) */
+function ffMove(ff,a,b,inside){const out=[];for(const f of ff||[]){const x=a.x+f.x*a.w,y=a.y+f.y*a.h,w=f.w*a.w,h=f.h*a.h,cx=x+w/2,cy=y+h/2;if((cx>=b.x&&cx<=b.x+b.w&&cy>=b.y&&cy<=b.y+b.h)!==inside)continue;out.push(inside?{...f,x:(x-b.x)/b.w,y:(y-b.y)/b.h,w:w/b.w,h:h/b.h,...(f.f?{f:f.f*a.h/b.h}:{f:f.k==='t'||f.k==='s'?ffSize(a,f,h)/b.h:0})}:f)}return out}
 /* vormen die je op een mindmapvak zet, horen bij dat vak en bewegen mee */
 function attachShapes(d,list){const ns=d.n||[];for(const f of list||[]){const[X,Y,W,H]=shBox(f),cx=X+W/2,cy=Y+H/2;let hit=null;for(let i=ns.length-1;i>=0;i--){const n=ns[i];if(cx>=n.x&&cx<=n.x+n.w&&cy>=n.y&&cy<=n.y+n.h){hit=n;break}}
  if(hit){f.at=hit.id;f.ox=r1(f.x-hit.x);f.oy=r1(f.y-hit.y)}else{delete f.at;delete f.ox;delete f.oy}}}
 function syncShapes(d){if(!d.f?.length||!d.n?.length)return;let N=null;for(const f of d.f){if(!f.at)continue;N=N||new Map(d.n.map(n=>[n.id,n]));const n=N.get(f.at);if(!n){delete f.at;delete f.ox;delete f.oy;continue}f.x=n.x+f.ox;f.y=n.y+f.oy}}
-function paint(c,d,W,H,txt,M){syncShapes(d);drawBg(c,d.bg,W,H);if(d.xg)drawXg(c,d);M=M||book?.media||{};for(const m of d.im||[]){const src=M[m.m];if(!src)continue;const im=getImg(m.m,src);if(im.complete&&im.naturalWidth)c.drawImage(im,m.x,m.y,m.w,m.h)}paintMM(c,d);for(const f of d.f||[])drawShape(c,f);for(const s of d.s)drawStroke(c,s);if(txt)drawTexts(c,d,W)}
+function paint(c,d,W,H,txt,M){syncShapes(d);drawBg(c,d.bg,W,H);if(d.xg)drawXg(c,d);M=M||book?.media||{};for(const m of d.im||[]){const src=M[m.m];if(!src)continue;const im=getImg(m.m,src);if(im.complete&&im.naturalWidth)c.drawImage(im,m.x,m.y,m.w,m.h);if(m.ff)for(const f of m.ff)drawField(c,m,f)}paintMM(c,d);for(const f of d.f||[])drawShape(c,f);for(const s of d.s)drawStroke(c,s);if(txt)drawTexts(c,d,W)}
 
 /* ---------- bibliotheek ---------- */
 let books=[],book=null;
@@ -573,7 +620,7 @@ function lib(){endCrop();if(book)saveVS();document.body.classList.remove('read')
 function body(){if(trashView)return trashBody();const q=libQ.trim().toLowerCase(),k=set.lib.sort;
  const srt=(a,b)=>{const v=k==='n'?a.name.localeCompare(b.name,'nl',{numeric:true}):k==='u'?a.upd-b.upd:created(a)-created(b);return set.lib.asc?v:-v};
  const fl=q?[]:subF(curF).sort((a,b)=>a.name.localeCompare(b.name,'nl',{numeric:true}));
- const list=(q?books.filter(b=>b.name.toLowerCase().includes(q)||b.pages.some(d=>(d.t||[]).some(t=>(t.v||'').toLowerCase().includes(q)))):books.filter(b=>inFolder(b)===curF)).sort(srt);
+ const list=(q?books.filter(b=>b.name.toLowerCase().includes(q)||b.pages.some(d=>((d.t||[]).some(t=>(t.v||'').toLowerCase().includes(q))||(d.im||[]).some(m=>m.ff?.some(f=>typeof f.v==='string'&&f.v.toLowerCase().includes(q)))))):books.filter(b=>inFolder(b)===curF)).sort(srt);
  const cnt=f=>books.filter(b=>b.f===f.id).length+subF(f.id).length,chk=id=>editLib?`<i class="chk"></i>`:'';
  const fc=fl.map(f=>`<button class="fc${libSel.has('f:'+f.id)?' sel':''}" data-fid="${esc(f.id)}" style="--fc:${esc(f.c||'#f2b705')}"><i class="tab"></i>${chk()}<b>${cnt(f)}</b><span></span></button>`).join('');
  const dt=b=>fmtD(k==='u'?b.upd:created(b));
@@ -1575,7 +1622,7 @@ async function applyCrop(){if(!crop)return;const{p,m,r}=crop,M=book.media,im=get
  const[x0,y0,x1,y1]=r;if(Math.abs(x0-m.x)<.5&&Math.abs(y0-m.y)<.5&&Math.abs(x1-m.x-m.w)<.5&&Math.abs(y1-m.y-m.h)<.5){sel={p,s:[],t:[],im:[m],n:[],f:[]};showSel();return}
  if(!im.naturalWidth)return toast('Deze afbeelding kon niet bijgesneden worden');const sx=im.naturalWidth/m.w,sy=im.naturalHeight/m.h,c=document.createElement('canvas');
  c.width=Math.max(1,Math.round((x1-x0)*sx));c.height=Math.max(1,Math.round((y1-y0)*sy));c.getContext('2d').drawImage(im,(x0-m.x)*sx,(y0-m.y)*sy,c.width,c.height,0,0,c.width,c.height);
- const b=snap(p.d),nm=uid();M[nm]=/^data:image\/jpe?g/.test(M[m.m])?c.toDataURL('image/jpeg',.92):c.toDataURL('image/png');m.m=nm;m.x=r1(x0);m.y=r1(y0);m.w=r1(x1-x0);m.h=r1(y1-y0);
+ const b=snap(p.d),o0={x:m.x,y:m.y,w:m.w,h:m.h},nm=uid();M[nm]=/^data:image\/jpe?g/.test(M[m.m])?c.toDataURL('image/jpeg',.92):c.toDataURL('image/png');m.m=nm;m.x=r1(x0);m.y=r1(y0);m.w=r1(x1-x0);m.h=r1(y1-y0);if(m.ff)m.ff=ffMove(m.ff,o0,m,true);
  push(p.d.id,b);redraw(p);save();sel={p,s:[],t:[],im:[m],n:[],f:[]};showSel();toast('Bijgesneden')}
 $('#erow').addEventListener('pointerdown',e=>{if(crop&&e.pointerType!=='touch'&&!e.target.closest('.crop')){e.stopPropagation();e.preventDefault()}},true);
 function selMore(btn){if(!sel)return;const p=sel.p,all=[...sel.s,...sel.t,...sel.im,...sel.f],n=all.length,gs=new Set(all.map(o=>o.g)),grouped=n>1&&gs.size===1&&all[0].g,one=sel.f.length===1&&n===1?sel.f[0]:null;
@@ -1650,8 +1697,9 @@ async function grabCut(p,[x0,y0,x1,y1],cut,only){const d=p.d,M=book.media||{};
  const b=snap(d),mid=uid();if(!only)M[mid]=c.toDataURL('image/png');book.media=M;
  if(cut)for(const m of L){const im=getImg(m.m,M[m.m]);if(!im.naturalWidth)continue;const sx=im.naturalWidth/m.w,sy=im.naturalHeight/m.h,c2=document.createElement('canvas');c2.width=im.naturalWidth;c2.height=im.naturalHeight;const x2=c2.getContext('2d');x2.drawImage(im,0,0);
   x2.fillStyle='#fff';x2.fillRect((x0-m.x)*sx,(y0-m.y)*sy,w*sx,h*sy);const jp=/^data:image\/jpe?g/.test(M[m.m]),nm=uid();M[nm]=jp?c2.toDataURL('image/jpeg',.92):c2.toDataURL('image/png');m.m=nm}
+ const bx={x:x0,y:y0,w,h},cf=cut?L.flatMap(m=>ffMove(m.ff,m,bx,true)):[];if(cut)for(const m of L)if(m.ff)m.ff=ffMove(m.ff,m,bx,false);
  if(only){push(d.id,b);redraw(p);save();return toast('Verwijderd uit de PDF')}
- const n={id:uid(),m:mid,x:r1(x0),y:r1(y0),w:r1(w),h:r1(h)};(d.im=d.im||[]).push(n);push(d.id,b);redraw(p);save();
+ const n={id:uid(),m:mid,x:r1(x0),y:r1(y0),w:r1(w),h:r1(h),...(cf.length?{ff:cf}:{})};(d.im=d.im||[]).push(n);push(d.id,b);redraw(p);save();
  set.tool='sel';saveSet();tools();sel={p,s:[],t:[],im:[n],n:[],f:[]};showSel();toast(cut?'Uitgeknipt: sleep het stuk naar waar je het wil':'Kopie gemaakt: sleep ze naar waar je ze wil')}
 function pasteCenter(){if(!CLIP||!P[cur])return;const p=P[cur],r=p.pg.getBoundingClientRect(),sr=sc.getBoundingClientRect(),[W,H]=dims(p.d);
  const cx=Math.max(r.left,sr.left)/2+Math.min(r.right,sr.right)/2,cy=Math.max(r.top,sr.top)/2+Math.min(r.bottom,sr.bottom)/2;pasteAt(p,Math.max(0,Math.min(W,(cx-r.left)/z)),Math.max(0,Math.min(H,(cy-r.top)/z)))}
@@ -1786,7 +1834,10 @@ $('#selbar').addEventListener('click',e=>{const a=e.target.closest('[data-s]')?.
  if(a==='ok')clearSel();
 });
 
+let ffDn=null;
+sc.addEventListener('pointermove',e=>{if(ffDn&&e.pointerId===ffDn.id&&Math.hypot(e.clientX-ffDn.x,e.clientY-ffDn.y)>5)ffDn.far=true},true);
 sc.addEventListener('pointerdown',e=>{
+ ffDn={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),ed:!!ffEd};if(e.target.closest('.ffe')&&(e.pointerType!=='pen'||set.tool==='text'))return;
  if(e.pointerType==='touch'){
   if(act&&act.k!=='tap')return;
   /* vakjes en tekstvakken verslepen met je vinger */
@@ -1903,11 +1954,14 @@ const up=e=>{
   if(pinch){if(touches.size<2)pinch=null;return}
   if(!touches.size&&e.type==='pointerup'){
    const tap=Math.hypot(e.clientX-t.x0,e.clientY-t.y0)<10&&performance.now()-t.t0<350;
+   if(tap&&t.pg){const p=pageOf(t.pg);if(p){const[x,y]=loc(e,t.pg);if(!(set.tool==='mm'&&nodeAt(p,x,y,4))&&ffTap(p,x,y))return}if(ffEd){ffClose();return}}
    if(tap&&set.tool==='mm'&&t.pg){const p=pageOf(t.pg);if(p){const[x,y]=loc(e,t.pg);if(document.activeElement?.classList.contains('mme'))document.activeElement.blur();mmTap(p,x,y,t.plus)}return}
    if(tap&&set.tool==='text'&&t.pg){const p=pageOf(t.pg);if(p){const[x,y]=loc(e,t.pg);newText(p,x,y)}return}
    if(performance.now()-lastMove<80)inertia()}
   return}
  if(!act||e.pointerId!==act.id)return;const a=act;act=null;clearTimeout(a.ht);
+ /* kort tikken met muis of pen op een invulveld. Met de pen in schrijfmodus enkel op aankruisvakken, zodat een punt op de i geen tekstveld opent */
+ if(e.type==='pointerup'&&ffDn&&['draw','lasso','tap','cut'].includes(a.k)&&!a.shaped&&performance.now()-ffDn.t<350&&!ffDn.far){const pg=a.pg||a.p?.pg,p=pg&&pageOf(pg);if(p){const[x,y]=loc(e,pg);if(ffTap(p,x,y,e.pointerType==='pen'&&a.k==='draw')){if(a.p)endLive(a.p);return}if(ffDn.ed&&e.pointerType==='mouse'){if(a.p)endLive(a.p);return}}}
  if(a.k==='ntap'){if(e.type==='pointerup')mmTap(a.p,a.x,a.y,null);return}
  if(a.k==='pgon'){endLive(a.p);if(e.type!=='pointerup')return;const dr=Math.hypot(a.x-a.sx,a.y-a.sy)>=8/z;let P=a.pp?polyAbs(a.pp.s):[];
   if(a.pp){P.push([a.sx,a.sy]);if(dr)P.push([a.x,a.y])}else{P=[[a.sx,a.sy]];if(dr)P.push([a.x,a.y])}
@@ -2252,21 +2306,39 @@ $('#imgf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f|
  catch(err){toast('Deze afbeelding kon niet gelezen worden')}};
 const PJ='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 async function loadPdfJs(){if(window.pdfjsLib)return;await loadJs(PJ+'pdf.worker.min.js');await loadJs(PJ+'pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=PJ+'pdf.worker.min.js'}
-async function pdfPages(file,media){
+/* staan er schrijflijntjes in een groot tekstvak, dan komt de getypte tekst netjes op die lijntjes: lh = regelafstand, lo = begin van de eerste regel */
+function ffLines(c,f,W,H){const x=Math.round(f.x*W),y=Math.round(f.y*H),w=Math.round(f.w*W),h=Math.round(f.h*H);if(w<20||h<20)return;const y1=Math.min(H,y+h+5),D=c.getImageData(x,y,w,y1-y).data,R=[],N=40;
+ const lum=(i,j)=>{const o=(j*w+i)*4;return D[o]*.3+D[o+1]*.59+D[o+2]*.11};let bg=0;for(let i=0;i<N;i++)bg=Math.max(bg,lum(Math.floor((i+.5)*w/N),4));
+ for(let j=3;j<y1-y;j++){let n=0;for(let i=0;i<N;i++)if(lum(Math.floor((i+.5)*w/N),j)<bg-18)n++;if(n>N*.85){const l=R[R.length-1];if(l&&j-l.b<=2)l.b=j;else R.push({a:j,b:j})}}
+ const M=R.map(r=>(r.a+r.b)/2);if(!M.length)return;const df=M.slice(1).map((v,i)=>v-M[i]).sort((a,b)=>a-b),lh=df.length?df[df.length>>1]:M[0];if(lh<12||lh>h*.9||df.some(d=>Math.abs(d-lh)>lh*.15))return;
+ f.lh=Math.round(lh/H*1e5)/1e5;f.lo=Math.round(Math.max(0,M[0]-lh)/H*1e5)/1e5}
+async function pdfFields(pg,v0,key){let A=[];try{A=await pg.getAnnotations({intent:'display'})}catch(e){}const out=[],r5=v=>Math.round(v*1e5)/1e5,hex=c=>c&&c.length>=3?'#'+[c[0],c[1],c[2]].map(v=>Math.round(v).toString(16).padStart(2,'0')).join(''):null;
+ for(const a of A){if(a.subtype!=='Widget'||a.hidden||(a.annotationFlags&34)||a.pushButton||a.readOnly)continue;const k=a.fieldType==='Tx'?'t':a.fieldType==='Ch'?'s':a.checkBox?'c':a.radioButton?'r':null;if(!k)continue;
+  const[x0,y0,x1,y1]=v0.convertToViewportRectangle(a.rect),x=Math.min(x0,x1),y=Math.min(y0,y1),w=Math.abs(x1-x0),h=Math.abs(y1-y0);if(w<2||h<2)continue;
+  const f={k,x:r5(x/v0.width),y:r5(y/v0.height),w:r5(w/v0.width),h:r5(h/v0.height),n:key+'|'+(a.fieldName||a.id)},dv=a.fieldValue,DA=a.defaultAppearanceData;
+  if(k==='c')f.v=dv&&dv!=='Off'&&dv===a.exportValue?1:0;else if(k==='r')f.v=dv&&dv===a.buttonValue?1:0;else f.v=(Array.isArray(dv)?dv[0]:dv)||'';
+  if(k==='s'){f.op=(a.options||[]).map(o=>o.displayValue??o.exportValue);const o=(a.options||[]).find(o=>o.exportValue===f.v);if(o)f.v=o.displayValue??f.v}
+  if(k==='t'){f.v=String(f.v).replace(/\r\n?/g,'\n');if(a.multiLine)f.ml=1;if(a.maxLen)f.mx=a.maxLen;if(a.comb&&a.maxLen)f.cb=a.maxLen}
+  if(k==='t'||k==='s'){if(a.textAlignment)f.al=a.textAlignment;if(DA?.fontSize)f.f=r5(DA.fontSize/v0.height);const c=hex(DA?.fontColor);if(c&&c!=='#000000')f.c=c}
+  if(a.borderColor&&a.borderStyle?.width)f.bd=hex(a.borderColor);out.push(f)}
+ return out}
+async function pdfPages(file,media){const key=uid();
  toast('PDF wordt geopend…');await loadPdfJs();
  const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise,out=[];
  for(let i=1;i<=doc.numPages;i++){toast(`PDF inlezen: pagina ${i} van ${doc.numPages}`);
   const pg=await doc.getPage(i),v0=pg.getViewport({scale:1}),o=v0.width>v0.height?'l':'p',[W,H]=DIM[o];
   const k=Math.min(W/v0.width,H/v0.height),v=pg.getViewport({scale:k*2.2}),c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);
-  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:v}).promise;
+  const x=c.getContext('2d'),ff=await pdfFields(pg,v0,key);x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:v,annotationMode:ff.length?2:1}).promise;for(const f of ff)if(f.ml)ffLines(x,f,c.width,c.height);
   const mid=uid();media[mid]=c.toDataURL('image/jpeg',.85);c.width=c.height=0;
-  const iw=v0.width*k,ih=v0.height*k;out.push({id:uid(),o,bg:'blank',s:[],t:[],im:[{id:uid(),m:mid,x:r1((W-iw)/2),y:r1((H-ih)/2),w:r1(iw),h:r1(ih),lk:1}]})}
- return out}
+  const iw=v0.width*k,ih=v0.height*k;out.push({id:uid(),o,bg:'blank',s:[],t:[],im:[{id:uid(),m:mid,x:r1((W-iw)/2),y:r1((H-ih)/2),w:r1(iw),h:r1(ih),lk:1,...(ff.length?{ff}:{})}]})}
+ /* enkel namen die meer dan eens voorkomen, moeten gekoppeld blijven */
+ const cnt={},all=out.flatMap(d=>d.im[0].ff||[]);for(const f of all)cnt[f.n]=(cnt[f.n]||0)+1;for(const f of all)if(f.k!=='r'&&cnt[f.n]<2)delete f.n;out.fields=all.length;return out}
+const FFTIP=pages=>pages.fields?' Tik op een blauw vak om te typen, of schrijf erin met je pen.':'';
 $('#pdff').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!book)return;
- try{book.media=book.media||{};const pages=await pdfPages(f,book.media);const s=JSON.stringify(book.pages),at=cur;book.pages.splice(at+1,0,...pages);push('*',s);build();save();toast(pages.length+" pagina's toegevoegd");const p=P[at+1];if(p)sc.scrollTo({top:p.w.offsetTop-12,behavior:'smooth'})}
+ try{book.media=book.media||{};const pages=await pdfPages(f,book.media);const s=JSON.stringify(book.pages),at=cur;book.pages.splice(at+1,0,...pages);push('*',s);build();save();toast(pages.length+" pagina's toegevoegd."+FFTIP(pages));const p=P[at+1];if(p)sc.scrollTo({top:p.w.offsetTop-12,behavior:'smooth'})}
  catch(err){toast('Deze PDF kon niet geopend worden')}};
 $('#pdfl').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
- try{const media={},pages=await pdfPages(f,media);const b={id:uid(),name:f.name.replace(/\.pdf$/i,'')||'PDF',upd:Date.now(),media,pages};if(curF)b.f=curF;books.push(b);putBook(b);openTab(b);toast(pages.length+" pagina's geïmporteerd")}
+ try{const media={},pages=await pdfPages(f,media);const b={id:uid(),name:f.name.replace(/\.pdf$/i,'')||'PDF',upd:Date.now(),media,pages};if(curF)b.f=curF;books.push(b);putBook(b);openTab(b);toast(pages.length+" pagina's geïmporteerd."+FFTIP(pages))}
  catch(err){toast('Deze PDF kon niet geopend worden')}};
 
 /* wijzigingen per pagina bijhouden (voor ongedaan maken) */
