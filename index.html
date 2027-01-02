@@ -130,6 +130,7 @@ svg{width:22px;height:22px;display:block}
 <style>
 #ed{height:100%;display:flex;flex-direction:column}
 #tb::-webkit-scrollbar{display:none}#tb>*{flex:none}#tb #rd,#tb #mo{position:sticky;top:auto;z-index:2;background:var(--bar);box-shadow:-8px 0 0 0 var(--bar),-20px 0 12px -6px var(--bar),8px 0 0 0 var(--bar)}#tb #rd{right:50px;margin-left:auto}#tb #mo{right:0}
+#lnb{position:fixed;bottom:22px;z-index:12;height:44px;padding:0 16px 0 12px;border-radius:22px;display:flex;align-items:center;gap:8px;font-size:14px;background:var(--bar);color:var(--ink);border:1px solid var(--ln);box-shadow:0 4px 16px rgba(0,0,0,.18)}#lnb[hidden]{display:none}#lnb svg{width:20px;height:20px}#sc.lnk,#sc.lnk .pg,#sc.lnk .pg *{cursor:pointer!important}
 #rdx{display:none;position:fixed;top:12px;right:14px;z-index:12;height:44px;padding:0 14px 0 12px;border-radius:22px;align-items:center;gap:8px;font-size:14px;background:color-mix(in srgb,var(--bar) 88%,transparent);color:var(--ink);border:1px solid var(--ln);box-shadow:0 4px 16px rgba(0,0,0,.14);opacity:.75}#rdx:hover{opacity:1}#rdx svg{width:20px;height:20px}
 body.read .ph{visibility:hidden}body.read #tabs,body.read #tb,body.read #pside,body.read #selbar,body.read #mmbar,body.read #menu{display:none!important}body.read #rdx{display:flex}
 body.split #rdx{right:calc(100% - var(--lw,50%) + 14px)}
@@ -241,7 +242,7 @@ body.pane #tabs{display:none}
     <button class="tbtn" id="rd" title="Leesmodus: werkbalk verbergen"></button>
     <button class="tbtn" id="mo" title="Meer"></button>
   </nav>
-  <button id="rdx" title="Werkbalk weer tonen"></button>
+  <button id="rdx" title="Werkbalk weer tonen"></button><button id="lnb" hidden></button>
   <nav id="mmtb" hidden></nav>
   <div id="erow"><aside id="pside" hidden></aside><div id="sc"><div id="pages"></div></div></div>
   <div id="mmbar" hidden><button data-n="kid" title="Tak toevoegen (Tab)">+ Tak</button><button data-n="sib" title="Tak op hetzelfde niveau (Enter)">+ Naast</button><button data-n="fold" id="mmfold">Inklappen</button><button data-n="txt" title="In dit vakje typen">Typen</button><button data-n="ocr" id="mmocr" title="Je handschrift in dit vakje omzetten naar getypte tekst">Naar tekst</button><button data-n="uitleg" id="mmuit" title="Uitleg (lagere tekst) in dit vakje">+ Uitleg</button><button data-n="bcol" id="mmbcol" title="Kleur van deze tak"><i class="mpen"></i>Takkleur</button><button data-n="lbl" id="mmlbl" title="Tekstje op de lijn naar dit vakje (bv. &lt; 1 %)">Label</button><span class="msep"></span><button data-n="bo" class="fz" title="Vet" style="font-family:Georgia,serif">B</button><button data-n="it" class="fz" title="Cursief" style="font-family:Georgia,serif;font-style:italic">I</button><button data-n="ul" class="fz" title="Onderstreept" style="font-family:Georgia,serif;text-decoration:underline">U</button><button data-n="fm" title="Tekst kleiner" class="fz">A−</button><button data-n="fp" title="Tekst groter" class="fz big">A+</button><button data-n="al" id="mmal" title="Uitlijnen"></button><span class="msep"></span><button data-n="meer" title="Meer: nummeren, opsomming, herschikken …">⋯</button><button data-n="del" title="Vakje verwijderen (Delete)">Verwijderen</button><button data-n="ok">Klaar</button></div>
@@ -253,6 +254,7 @@ body.pane #tabs{display:none}
     <button data-m="tf"><span class="mi"></span>Lettertype voor getypte tekst</button>
     <button data-m="pt"><span class="mi"></span>Pen testen</button>
     <button data-m="pdfi"><span class="mi"></span>PDF importeren (na deze pagina)</button><input type="file" id="pdff" accept="application/pdf,.pdf" hidden>
+    <button data-m="pdfk"><span class="mi"></span>Links en invulvelden ophalen uit PDF</button><input type="file" id="pdfk" accept="application/pdf,.pdf" hidden>
   </div>
 </section>
 
@@ -552,7 +554,17 @@ function ffAt(p,x,y,only){let best=null,bd=1e9;for(const m of p.d.im||[])for(con
 function ffTwins(f,p,v){let other=false;if(f.n&&f.k!=='r')for(const d of book.pages)for(const m of d.im||[])for(const g of m.ff||[])if(g!==f&&g.n===f.n&&g.k===f.k&&g.v!==v){g.v=v;if(d!==p.d)other=d}return other}
 const ffRedraw=(p,all)=>all?P.forEach(q=>{q.dirty=true;if(q.vis)redraw(q)}):redraw(p);
 function ffSet(p,f,v){const all=f.n&&f.k!=='r',b=all?JSON.stringify(book.pages):snap(p.d);if(f.k==='r')for(const m of p.d.im||[])for(const g of m.ff||[])if(g.k==='r'&&g.n===f.n)g.v=0;f.v=v;ffTwins(f,p,v);push(all?'*':p.d.id,b);ffRedraw(p,all);save()}
-function ffTap(p,x,y,only){if(document.body.classList.contains('read'))return false;const q=ffAt(p,x,y,only);if(!q)return false;const{m,f}=q;if(sel)clearSel();
+/* klikbare links uit een pdf, zoals een inhoudstafel (m.ln, plaats als deel van de afbeelding). to = de naam van de doelpagina (m.pk), ty = hoogte op die pagina, u = webadres */
+function lnAt(p,x,y){for(const m of p.d.im||[])for(const l of m.ln||[]){const[a,b,w,h]=ffBox(m,l);if(x>=a-2&&x<=a+w+2&&y>=b-2&&y<=b+h+2)return l}return null}
+function lnTap(p,x,y){const l=lnAt(p,x,y);if(!l)return false;
+ if(l.u){const t=document.createElement('a');t.href=l.u;t.target='_blank';t.rel='noopener noreferrer';document.body.append(t);t.click();t.remove();return true}
+ const i=P.findIndex(q=>(q.d.im||[]).some(m=>m.pk===l.to));if(i<0){toast('Die pagina staat niet meer in deze notitie');return true}
+ ffClose();cancelAnimationFrame(inert);const q=P[i],m=q.d.im.find(m=>m.pk===l.to),from={top:sc.scrollTop/z,left:sc.scrollLeft/z,n:P.indexOf(p)+1};
+ sc.scrollTop+=q.pg.getBoundingClientRect().top-sc.getBoundingClientRect().top+(l.ty?(m.y+l.ty*m.h)*z:0)-14;lnBack(from);return true}
+/* na een sprong kun je met een knop terug naar waar je was */
+let lnT=0;function lnBack(from){const b=$('#lnb');clearTimeout(lnT);if(!from){b.hidden=true;return}const r=sc.getBoundingClientRect();b.style.left=r.left+14+'px';b.innerHTML=sv('<path d="M9 7l-5 5 5 5M4 12h11a5 5 0 0 1 0 10"/>')+`<span>Terug naar pagina ${from.n}</span>`;b.hidden=false;
+ b.onclick=()=>{b.hidden=true;sc.scrollTo({top:from.top*z,left:from.left*z})};lnT=setTimeout(()=>{b.hidden=true},12000)}
+function ffTap(p,x,y,only){if(document.body.classList.contains('read'))return lnTap(p,x,y);const q=ffAt(p,x,y,only);if(!q)return!only&&set.tool!=='text'&&lnTap(p,x,y);const{m,f}=q;if(sel)clearSel();
  if(f.k==='c'||f.k==='r'){ffClose();ffSet(p,f,f.v&&f.k==='c'?0:1)}
  else if(f.k==='s'){ffClose();const[a,b,,h]=ffBox(m,f),r=p.pg.getBoundingClientRect();openPop(anchorAt(r.left+a*z,r.top+(b+h)*z),`<button class="po" data-v=""><span>(leeg)</span></button>`+(f.op||[]).map((o,i)=>`<button class="po${o===f.v?' on':''}" data-v="${i+1}"><span>${esc(o)}</span></button>`).join(''),null,b=>{closePop();ffSet(p,f,b.dataset.v?f.op[b.dataset.v-1]:'')})}
  else ffEdit(p,m,f);
@@ -571,7 +583,7 @@ function ffEdit(p,m,f){if(ffEd?.f===f)return ffEd.el.focus();ffClose();const[x,y
  const show=()=>{if(ffEd!==ed)return;const r=el.getBoundingClientRect(),s=sc.getBoundingClientRect(),vh=Math.min(s.bottom,window.visualViewport?visualViewport.offsetTop+visualViewport.height:innerHeight);if(r.bottom>vh-20)sc.scrollTop+=r.bottom-vh+Math.min(120,(vh-s.top)/3);else if(r.top<s.top+8)sc.scrollTop-=s.top-r.top+80;if(r.left<s.left)sc.scrollLeft-=s.left-r.left+20;else if(r.right>s.right&&r.width<s.width)sc.scrollLeft+=r.right-s.right+20};show();setTimeout(show,400)}
 function ffNext(ed,dir){const L=[];for(const p of P)for(const m of p.d.im||[])for(const f of m.ff||[])if(f.k==='t')L.push({p,m,f});const q=L[L.findIndex(o=>o.f===ed.f)+dir];q?ffEdit(q.p,q.m,q.f):ed.el.blur()}
 /* velden overzetten als de afbeelding een ander kader krijgt (bijsnijden, knippen) */
-function ffMove(ff,a,b,inside){const out=[];for(const f of ff||[]){const x=a.x+f.x*a.w,y=a.y+f.y*a.h,w=f.w*a.w,h=f.h*a.h,cx=x+w/2,cy=y+h/2;if((cx>=b.x&&cx<=b.x+b.w&&cy>=b.y&&cy<=b.y+b.h)!==inside)continue;out.push(inside?{...f,x:(x-b.x)/b.w,y:(y-b.y)/b.h,w:w/b.w,h:h/b.h,...(f.f?{f:f.f*a.h/b.h}:{f:f.k==='t'||f.k==='s'?ffSize(a,f,h)/b.h:0})}:f)}return out}
+function ffMove(ff,a,b,inside){const out=[];for(const f of ff||[]){const x=a.x+f.x*a.w,y=a.y+f.y*a.h,w=f.w*a.w,h=f.h*a.h,cx=x+w/2,cy=y+h/2;if((cx>=b.x&&cx<=b.x+b.w&&cy>=b.y&&cy<=b.y+b.h)!==inside)continue;out.push(inside?{...f,x:(x-b.x)/b.w,y:(y-b.y)/b.h,w:w/b.w,h:h/b.h,...(!f.k?{}:f.f?{f:f.f*a.h/b.h}:{f:f.k==='t'||f.k==='s'?ffSize(a,f,h)/b.h:0})}:f)}return out}
 /* vormen die je op een mindmapvak zet, horen bij dat vak en bewegen mee */
 function attachShapes(d,list){const ns=d.n||[];for(const f of list||[]){const[X,Y,W,H]=shBox(f),cx=X+W/2,cy=Y+H/2;let hit=null;for(let i=ns.length-1;i>=0;i--){const n=ns[i];if(cx>=n.x&&cx<=n.x+n.w&&cy>=n.y&&cy<=n.y+n.h){hit=n;break}}
  if(hit){f.at=hit.id;f.ox=r1(f.x-hit.x);f.oy=r1(f.y-hit.y)}else{delete f.at;delete f.ox;delete f.oy}}}
@@ -607,7 +619,7 @@ const subF=fid=>folders.filter(f=>(folders.some(x=>x.id===f.p)?f.p:null)===fid);
 function fpath(fid){const out=[];let f=folders.find(x=>x.id===fid),g=0;while(f&&g++<30){out.unshift(f);f=folders.find(x=>x.id===f.p)}return out}
 function descIds(fid){const out=new Set([fid]);let ch=true;while(ch){ch=false;for(const f of folders)if(f.p&&out.has(f.p)&&!out.has(f.id)){out.add(f.id);ch=true}}return out}
 const SORTN={c:'Datum gemaakt',u:'Datum gewijzigd',n:'Naam'},VIEWN={big:'Grote miniaturen',small:'Kleine miniaturen',list:'Lijst'};
-function lib(){endCrop();if(book)saveVS();document.body.classList.remove('read');
+function lib(){lnBack(null);endCrop();if(book)saveVS();document.body.classList.remove('read');
  if(book&&book.media){const used=new Set(book.pages.flatMap(d=>(d.im||[]).map(m=>m.m)));for(const k in book.media)if(!used.has(k))delete book.media[k]}
  flush();book=null;sel=null;$('#selbar').hidden=true;mmSel=null;$('#mmbar').hidden=true;$('#ed').hidden=true;$('#lib').hidden=false;$('#menu').hidden=true;if(!PANE)setTimeout(paneLayout,0);
  if(curF&&!folders.some(f=>f.id===curF))curF=null;
@@ -736,10 +748,10 @@ if(!PANE){window.ntSync=()=>{if(syncLock||!paneEl)return;try{paneEl.contentWindo
  $('#tb').addEventListener('click',e=>{if(!paneEl||!rAct)return;const b=e.target.closest('button');if(!b)return;
   if(['un','re','zo','zi','zl','ap','al','pov'].includes(b.id)){e.stopImmediatePropagation();e.preventDefault();pDoc()?.getElementById(b.id)?.click();setTimeout(mirror,60);return}
   if(b.id==='img')fwdFile='imgf'},true);
- $('#menu').addEventListener('click',e=>{if(!paneEl||!rAct)return;const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;if(m==='pdfi'){fwdFile='pdff';return}
+ $('#menu').addEventListener('click',e=>{if(!paneEl||!rAct)return;const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;if(m==='pdfi'||m==='pdfk'){fwdFile=m==='pdfi'?'pdff':'pdfk';return}
   e.stopImmediatePropagation();$('#menu').hidden=true;pDoc()?.querySelector(`#menu [data-m="${m}"]`)?.click()},true);
  /* bestanden kiezen kan alleen hier; het gekozen bestand gaat dan naar de rechterkant */
- document.addEventListener('change',e=>{const id=e.target.id;if(!fwdFile||(id!=='imgf'&&id!=='pdff'))return;const want=fwdFile;fwdFile=null;if(id!==want||!e.target.files.length)return;
+ document.addEventListener('change',e=>{const id=e.target.id;if(!fwdFile||(id!=='imgf'&&id!=='pdff'&&id!=='pdfk'))return;const want=fwdFile;fwdFile=null;if(id!==want||!e.target.files.length)return;
   e.stopImmediatePropagation();const inp=pDoc()?.getElementById(id);if(!inp)return;const dt=new DataTransfer();for(const f of e.target.files)dt.items.add(f);inp.files=dt.files;e.target.value='';inp.dispatchEvent(new Event('change',{bubbles:true}))},true)}
 window.addEventListener('resize',()=>paneLayout());
 function tpl(d,i){return`<section class="pw" data-i="${i}"><div class="ph"><b>Pagina ${i+1}</b><button class="pb pset" data-a="set" title="Pagina-instellingen: staand/liggend, formaat, achtergrond">${sv('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>')}</button><span class="pctl"><span class="seg"><button data-a="o" data-v="p" class="${d.o==='p'?'on':''}">Staand</button><button data-a="o" data-v="l" class="${d.o==='l'?'on':''}">Liggend</button></span><select data-a="sz" aria-label="Paginaformaat">${PSZ.map(([v,l])=>`<option value="${v}"${v===pszOf(d)?' selected':''}>${l}</option>`).join('')}</select><select data-a="bg" aria-label="Achtergrond">${BG.map(([v,l])=>`<option value="${v}"${v===d.bg?' selected':''}>${l}</option>`).join('')}</select><button class="pb pxg${d.xg?' on':''}" data-a="xg" title="Hulplijnen in de extra ruimte onder of naast de pagina">${sv('<path d="M4 6h16M4 10h16M4 14h16M4 18h16"/>')}</button><button class="pb" data-a="pdf" title="Enkel deze pagina als PDF">${I.dl}</button><button class="pb" data-a="del" title="Pagina verwijderen">${I.trash}</button></span><span class="sp"></span><button class="pb" data-a="ins" title="Lege pagina hierna invoegen">${I.plus}Pagina</button></div><div class="pg"><canvas></canvas><div class="ly"></div></div></section>`}
@@ -1622,7 +1634,7 @@ async function applyCrop(){if(!crop)return;const{p,m,r}=crop,M=book.media,im=get
  const[x0,y0,x1,y1]=r;if(Math.abs(x0-m.x)<.5&&Math.abs(y0-m.y)<.5&&Math.abs(x1-m.x-m.w)<.5&&Math.abs(y1-m.y-m.h)<.5){sel={p,s:[],t:[],im:[m],n:[],f:[]};showSel();return}
  if(!im.naturalWidth)return toast('Deze afbeelding kon niet bijgesneden worden');const sx=im.naturalWidth/m.w,sy=im.naturalHeight/m.h,c=document.createElement('canvas');
  c.width=Math.max(1,Math.round((x1-x0)*sx));c.height=Math.max(1,Math.round((y1-y0)*sy));c.getContext('2d').drawImage(im,(x0-m.x)*sx,(y0-m.y)*sy,c.width,c.height,0,0,c.width,c.height);
- const b=snap(p.d),o0={x:m.x,y:m.y,w:m.w,h:m.h},nm=uid();M[nm]=/^data:image\/jpe?g/.test(M[m.m])?c.toDataURL('image/jpeg',.92):c.toDataURL('image/png');m.m=nm;m.x=r1(x0);m.y=r1(y0);m.w=r1(x1-x0);m.h=r1(y1-y0);if(m.ff)m.ff=ffMove(m.ff,o0,m,true);
+ const b=snap(p.d),o0={x:m.x,y:m.y,w:m.w,h:m.h},nm=uid();M[nm]=/^data:image\/jpe?g/.test(M[m.m])?c.toDataURL('image/jpeg',.92):c.toDataURL('image/png');m.m=nm;m.x=r1(x0);m.y=r1(y0);m.w=r1(x1-x0);m.h=r1(y1-y0);if(m.ff)m.ff=ffMove(m.ff,o0,m,true);if(m.ln)m.ln=ffMove(m.ln,o0,m,true);
  push(p.d.id,b);redraw(p);save();sel={p,s:[],t:[],im:[m],n:[],f:[]};showSel();toast('Bijgesneden')}
 $('#erow').addEventListener('pointerdown',e=>{if(crop&&e.pointerType!=='touch'&&!e.target.closest('.crop')){e.stopPropagation();e.preventDefault()}},true);
 function selMore(btn){if(!sel)return;const p=sel.p,all=[...sel.s,...sel.t,...sel.im,...sel.f],n=all.length,gs=new Set(all.map(o=>o.g)),grouped=n>1&&gs.size===1&&all[0].g,one=sel.f.length===1&&n===1?sel.f[0]:null;
@@ -1697,7 +1709,7 @@ async function grabCut(p,[x0,y0,x1,y1],cut,only){const d=p.d,M=book.media||{};
  const b=snap(d),mid=uid();if(!only)M[mid]=c.toDataURL('image/png');book.media=M;
  if(cut)for(const m of L){const im=getImg(m.m,M[m.m]);if(!im.naturalWidth)continue;const sx=im.naturalWidth/m.w,sy=im.naturalHeight/m.h,c2=document.createElement('canvas');c2.width=im.naturalWidth;c2.height=im.naturalHeight;const x2=c2.getContext('2d');x2.drawImage(im,0,0);
   x2.fillStyle='#fff';x2.fillRect((x0-m.x)*sx,(y0-m.y)*sy,w*sx,h*sy);const jp=/^data:image\/jpe?g/.test(M[m.m]),nm=uid();M[nm]=jp?c2.toDataURL('image/jpeg',.92):c2.toDataURL('image/png');m.m=nm}
- const bx={x:x0,y:y0,w,h},cf=cut?L.flatMap(m=>ffMove(m.ff,m,bx,true)):[];if(cut)for(const m of L)if(m.ff)m.ff=ffMove(m.ff,m,bx,false);
+ const bx={x:x0,y:y0,w,h},cf=cut?L.flatMap(m=>ffMove(m.ff,m,bx,true)):[];if(cut)for(const m of L){if(m.ff)m.ff=ffMove(m.ff,m,bx,false);if(m.ln)m.ln=ffMove(m.ln,m,bx,false)}
  if(only){push(d.id,b);redraw(p);save();return toast('Verwijderd uit de PDF')}
  const n={id:uid(),m:mid,x:r1(x0),y:r1(y0),w:r1(w),h:r1(h),...(cf.length?{ff:cf}:{})};(d.im=d.im||[]).push(n);push(d.id,b);redraw(p);save();
  set.tool='sel';saveSet();tools();sel={p,s:[],t:[],im:[n],n:[],f:[]};showSel();toast(cut?'Uitgeknipt: sleep het stuk naar waar je het wil':'Kopie gemaakt: sleep ze naar waar je ze wil')}
@@ -1835,6 +1847,8 @@ $('#selbar').addEventListener('click',e=>{const a=e.target.closest('[data-s]')?.
 });
 
 let ffDn=null;
+sc.addEventListener('click',e=>{if(e.pointerType==='touch'||!document.body.classList.contains('read'))return;const pg=e.target.closest('.pg'),p=pg&&pageOf(pg);if(p)lnTap(p,...loc(e,pg))});
+sc.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||e.buttons)return;const pg=e.target.closest('.pg'),p=pg&&pageOf(pg);sc.classList.toggle('lnk',!!p&&(set.tool!=='text'||document.body.classList.contains('read'))&&(p.d.im||[]).some(m=>m.ln)&&!!lnAt(p,...loc(e,pg)))},{passive:true});
 sc.addEventListener('pointermove',e=>{if(ffDn&&e.pointerId===ffDn.id&&Math.hypot(e.clientX-ffDn.x,e.clientY-ffDn.y)>5)ffDn.far=true},true);
 sc.addEventListener('pointerdown',e=>{
  ffDn={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),ed:!!ffEd};if(e.target.closest('.ffe')&&(e.pointerType!=='pen'||set.tool==='text'))return;
@@ -2019,7 +2033,7 @@ sc.addEventListener('scroll',onScroll,{passive:true});sc.addEventListener('scrol
 /* ---------- werkbalk ---------- */
 ['back','un','re','zo','zi','ap','al','mo','img'].forEach(id=>$('#'+id).innerHTML=I[id==='back'?'back':id]);$('#pov').innerHTML=I.pages;
 document.querySelectorAll('[data-tool]').forEach(b=>b.innerHTML=I[b.dataset.tool]);
-const mi=document.querySelectorAll('#menu .mi');mi[0].outerHTML=I.dl;mi[1].outerHTML=I.edit;mi[2].outerHTML=I.grid;mi[3].outerHTML=I.pen;mi[4].outerHTML=I.up;
+const mi=document.querySelectorAll('#menu .mi');mi[0].outerHTML=I.dl;mi[1].outerHTML=I.edit;mi[2].outerHTML=I.grid;mi[3].outerHTML=sv('<path d="M5 7V5h14v2M12 5v14M9 19h6"/>');mi[4].outerHTML=I.pen;mi[5].outerHTML=I.up;mi[6].outerHTML=sv('<path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/>');
 $('#selbar [data-s=dup]').insertAdjacentHTML('afterbegin',I.copy);$('#selbar [data-s=del] .si').outerHTML=I.trash;
 const OPT={shape:['t',SHAPES],mm:['sh',Object.entries(SHN)],pen:['t',[['vul','Vulpen'],['bal','Balpen'],['pot','Potlood'],['pns','Penseel'],['kal','Kalligrafie']]],hl:['tip',[['r','Ronde punt'],['q','Vierkante punt']]],er:['m',[['el','Hele lijnen gommen'],['st','Enkel onder de gum']]]};
 if(!set.pen.t)set.pen.t='vul';if(!set.hl.tip)set.hl.tip='r';if(!set.er.m)set.er.m='el';
@@ -2160,6 +2174,7 @@ $('#menu').addEventListener('click',async e=>{const m=e.target.closest('[data-m]
  if(m==='pdf')pdf();
  if(m==='tf')fontPick();
  if(m==='pdfi')$('#pdff').click();
+ if(m==='pdfk'&&await dlg({title:'Links en invulvelden ophalen',text:'Voor een PDF die al in deze notitie staat. Kies dezelfde PDF opnieuw: de links en invulvelden komen erbij, je notities blijven staan.',ok:'PDF kiezen'}))$('#pdfk').click();
  if(m==='pt')penTest();
  if(m==='ren')rename(book,()=>{$('#ttl').textContent=book.name;renderTabs()});
  if(m==='bga'){const r=await dlg({title:'Achtergrond voor alle pagina\'s',ok:'Toepassen',fields:[{id:'bg',type:'select',label:'Achtergrond',value:book.pages[cur].bg,opts:BG}]});if(!r)return;const s=JSON.stringify(book.pages);book.pages.forEach(d=>d.bg=r.bg);push('*',s);build();save()}
@@ -2322,18 +2337,42 @@ async function pdfFields(pg,v0,key){let A=[];try{A=await pg.getAnnotations({inte
   if(k==='t'||k==='s'){if(a.textAlignment)f.al=a.textAlignment;if(DA?.fontSize)f.f=r5(DA.fontSize/v0.height);const c=hex(DA?.fontColor);if(c&&c!=='#000000')f.c=c}
   if(a.borderColor&&a.borderStyle?.width)f.bd=hex(a.borderColor);out.push(f)}
  return out}
+/* links op een pagina: naar een andere plek in dezelfde pdf of naar een website */
+async function pdfLinks(doc,pg,v0,key,no){let A=[];try{A=await pg.getAnnotations({intent:'display'})}catch(e){}const out=[],r5=v=>Math.round(v*1e5)/1e5;
+ for(const a of A){if((a.subtype!=='Link'&&!a.pushButton)||a.hidden)continue;const[x0,y0,x1,y1]=v0.convertToViewportRectangle(a.rect),l={x:r5(Math.min(x0,x1)/v0.width),y:r5(Math.min(y0,y1)/v0.height),w:r5(Math.abs(x1-x0)/v0.width),h:r5(Math.abs(y1-y0)/v0.height)};if(!l.w||!l.h)continue;
+  if(a.url){if(/^(https?|mailto):/i.test(a.url))out.push({...l,u:a.url});continue}
+  let n=-1,ty=0;try{let d=a.dest;if(typeof d==='string')d=await doc.getDestination(d);
+   if(Array.isArray(d)){n=typeof d[0]==='number'?d[0]:await doc.getPageIndex(d[0]);const t=d[1]?.name,top=t==='XYZ'?d[3]:t==='FitH'||t==='FitBH'?d[2]:t==='FitR'?d[5]:null;
+    if(typeof top==='number'&&n>=0&&n<doc.numPages){const v=(await doc.getPage(n+1)).getViewport({scale:1});ty=Math.max(0,Math.min(.97,v.convertToViewportPoint(t==='XYZ'||t==='FitR'?d[2]||0:0,top)[1]/v.height))}}
+   else if(a.action)n={NextPage:no+1,PrevPage:no-1,FirstPage:0,LastPage:doc.numPages-1}[a.action]??-1}catch(e){n=-1}
+  if(n>=0&&n<doc.numPages)out.push({...l,to:key+'#'+n,...(ty>.01?{ty:r5(ty)}:{})})}
+ return out}
+/* namen van velden die maar een keer voorkomen zijn niet nodig; de andere blijven gekoppeld */
+function ffNames(all){const cnt={};for(const f of all)cnt[f.n]=(cnt[f.n]||0)+1;for(const f of all)if(f.k!=='r'&&cnt[f.n]<2)delete f.n}
+/* een pdf die al in de notitie stond: links en invulvelden alsnog toevoegen, zonder iets aan de notities te veranderen */
+async function pdfRelink(file){toast('PDF wordt gelezen…');await loadPdfJs();const key=uid(),doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+ const V=[];for(let i=1;i<=doc.numPages;i++)V.push((await doc.getPage(i)).getViewport({scale:1}));
+ const L=book.pages.flatMap(d=>(d.im||[]).filter(m=>m.lk).slice(0,1).map(m=>({d,m}))),same=(m,v)=>Math.abs(m.w/m.h-v.width/v.height)<.01;let at=-1;
+ for(let i=0;i+V.length<=L.length;i++)if(V.every((v,j)=>same(L[i+j].m,v))&&(at<0||L[i].d===book.pages[cur]))at=i;
+ if(at<0)return toast('Dit lijkt niet dezelfde PDF: het aantal pagina\'s klopt niet');
+ const M=book.media||{},res=[];for(let i=0;i<V.length;i++){const pg=await doc.getPage(i+1),{m}=L[at+i],ff=m.ff?[]:await pdfFields(pg,V[i],key),ln=await pdfLinks(doc,pg,V[i],key,i);
+  if(ff.some(f=>f.ml)){const im=getImg(m.m,M[m.m]);await imgReady(im);if(im.naturalWidth){const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');x.drawImage(im,0,0);for(const f of ff)if(f.ml)ffLines(x,f,c.width,c.height);c.width=c.height=0}}
+  res.push({ff,ln})}
+ const nf=res.reduce((a,r)=>a+r.ff.length,0),nl=res.reduce((a,r)=>a+r.ln.length,0);if(!nf&&!nl)return toast('In deze PDF zitten geen links of nieuwe invulvelden');
+ ffNames(res.flatMap(r=>r.ff));const b=JSON.stringify(book.pages);res.forEach(({ff,ln},i)=>{const m=L[at+i].m;m.pk=key+'#'+i;if(ff.length)m.ff=ff;if(ln.length)m.ln=ln;else delete m.ln});push('*',b);P.forEach(p=>{p.dirty=true;if(p.vis)redraw(p)});save();
+ toast(`Toegevoegd: ${nl} link${nl===1?'':'s'} en ${nf} invulveld${nf===1?'':'en'}`)}
 async function pdfPages(file,media){const key=uid();
  toast('PDF wordt geopend…');await loadPdfJs();
  const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise,out=[];
  for(let i=1;i<=doc.numPages;i++){toast(`PDF inlezen: pagina ${i} van ${doc.numPages}`);
   const pg=await doc.getPage(i),v0=pg.getViewport({scale:1}),o=v0.width>v0.height?'l':'p',[W,H]=DIM[o];
   const k=Math.min(W/v0.width,H/v0.height),v=pg.getViewport({scale:k*2.2}),c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);
-  const x=c.getContext('2d'),ff=await pdfFields(pg,v0,key);x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:v,annotationMode:ff.length?2:1}).promise;for(const f of ff)if(f.ml)ffLines(x,f,c.width,c.height);
+  const x=c.getContext('2d'),ff=await pdfFields(pg,v0,key),ln=await pdfLinks(doc,pg,v0,key,i-1);x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:v,annotationMode:ff.length?2:1}).promise;for(const f of ff)if(f.ml)ffLines(x,f,c.width,c.height);
   const mid=uid();media[mid]=c.toDataURL('image/jpeg',.85);c.width=c.height=0;
-  const iw=v0.width*k,ih=v0.height*k;out.push({id:uid(),o,bg:'blank',s:[],t:[],im:[{id:uid(),m:mid,x:r1((W-iw)/2),y:r1((H-ih)/2),w:r1(iw),h:r1(ih),lk:1,...(ff.length?{ff}:{})}]})}
- /* enkel namen die meer dan eens voorkomen, moeten gekoppeld blijven */
- const cnt={},all=out.flatMap(d=>d.im[0].ff||[]);for(const f of all)cnt[f.n]=(cnt[f.n]||0)+1;for(const f of all)if(f.k!=='r'&&cnt[f.n]<2)delete f.n;out.fields=all.length;return out}
+  const iw=v0.width*k,ih=v0.height*k;out.push({id:uid(),o,bg:'blank',s:[],t:[],im:[{id:uid(),m:mid,x:r1((W-iw)/2),y:r1((H-ih)/2),w:r1(iw),h:r1(ih),lk:1,pk:key+'#'+(i-1),...(ff.length?{ff}:{}),...(ln.length?{ln}:{})}]})}
+ const all=out.flatMap(d=>d.im[0].ff||[]);ffNames(all);out.fields=all.length;return out}
 const FFTIP=pages=>pages.fields?' Tik op een blauw vak om te typen, of schrijf erin met je pen.':'';
+$('#pdfk').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!book)return;try{await pdfRelink(f)}catch(err){toast('Deze PDF kon niet geopend worden')}};
 $('#pdff').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!book)return;
  try{book.media=book.media||{};const pages=await pdfPages(f,book.media);const s=JSON.stringify(book.pages),at=cur;book.pages.splice(at+1,0,...pages);push('*',s);build();save();toast(pages.length+" pagina's toegevoegd."+FFTIP(pages));const p=P[at+1];if(p)sc.scrollTo({top:p.w.offsetTop-12,behavior:'smooth'})}
  catch(err){toast('Deze PDF kon niet geopend worden')}};
